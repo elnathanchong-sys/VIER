@@ -1,0 +1,46 @@
+@inject Helper hp
+
+<footer class="site-footer">
+
+    <div class="footer-content">
+
+        <!-- hotel name + address -->
+        <div class="footer-brand">
+            <a href="/Home/Index" class="logo">Vier</a>
+            <p>
+                Jalan Tunku Abdul Rahman, Asia City,<br />
+                88000 Kota Kinabalu, Sabah, Malaysia
+            </p>
+        </div>
+
+        <div class="footer-links">
+            <h3>@hp.T("Explore")</h3>
+            <a href="/Home/Index">Home</a>
+            <a href="/Booking/Select">@hp.T("OurRooms")</a>
+            <a href="/Home/Offers">@hp.T("Offers")</a>
+            <a href="/About">@hp.T("About")</a>
+        </div>
+
+        <div class="footer-links">
+            <h3>@hp.T("Support")</h3>
+            <a href="/Payment/Manage">@hp.T("ManageBooking")</a>
+            <a href="/Problem/Report">@hp.T("ReportProblem")</a>
+            <a href="/Problem/Track">Track a request</a>
+            <a href="/Account/Login">@hp.T("StaffLogin")</a>
+        </div>
+
+        <!-- contact details -->
+        <div class="footer-contact">
+            <h3>@hp.T("ContactUs")</h3>
+            <p><i class="bx bx-phone"></i> <a href="tel:+6088356000">+60 123456789</a></p>
+            <p><i class="bx bx-envelope"></i> <a href="mailto:stay@vier.com">contact@vier.com</a></p>
+            <p><i class="bx bx-time"></i> Front desk open 24 hours</p>
+        </div>
+
+    </div>
+
+    <div class="footer-bottom">
+        <p>&copy; @DateTime.Now.Year VIER Hotels &amp; Resorts Sdn. Bhd. @hp.T("Rights")</p>
+    </div>
+
+</footer>

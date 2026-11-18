@@ -7,18 +7,22 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Content Remove="_ViewStart.cshtml" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="Extensions.cs" />
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Controllers\" />
     <Folder Include="Data\" />
     <Folder Include="Models\" />
-    <Folder Include="Views\" />
-    <Folder Include="wwwroot\css\" />
     <Folder Include="wwwroot\images\" />
-    <Folder Include="wwwroot\js\" />
     <Folder Include="wwwroot\uploads\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="_ViewStart.cshtml" />
   </ItemGroup>
 
 </Project>

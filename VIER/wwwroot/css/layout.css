@@ -1,0 +1,40 @@
+﻿/* Centre the content (max 1200px wide) */
+.container {
+    width: min(1200px, 100% - 32px);
+    margin-inline: auto;
+}
+
+.container-narrow {
+    width: min(760px, 100% - 32px);
+    margin-inline: auto;
+}
+
+/* Normal pages get space above and below their content */
+main.page {
+    padding: 40px 0 72px;
+    min-height: 60vh;
+}
+
+/* ---------- Page heading ---------- */
+.page-head {
+    margin-bottom: 28px;
+}
+
+    .page-head p {
+        color: var(--muted);
+        max-width: 680px;
+    }
+
+.breadcrumb {
+    font-size: .85rem;
+    color: var(--muted);
+    margin-bottom: 10px;
+}
+
+    .breadcrumb a {
+        color: inherit;
+    }
+
+.flash {
+    padding-top: 18px;
+}

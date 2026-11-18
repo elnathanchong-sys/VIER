@@ -1,0 +1,123 @@
+@inject Helper hp
+@{
+    // which page are we on (for the underline in the menu)
+    string controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    // after changing language/currency go back to this same page
+    string returnUrl = Context.Request.Path + Context.Request.QueryString;
+
+    string lang = hp.CurrentLanguage();
+    string currency = hp.CurrentCurrency();
+
+    // home page sets this so the header is see-through on top of the pictures
+    bool overlay = ViewBag.HeaderOverlay == true;
+}
+
+<header class="site-header @(overlay ? "overlay" : "")">
+
+    <div class="header-top">
+
+        <!-- left side: language + currency -->
+        <div class="header-left">
+
+            <div class="dropdown">
+                <button type="button" class="dropdown-btn">
+                    <i class="bx bx-globe"></i>
+                    @Helper.Languages[lang]
+                    <i class="bx bx-chevron-down"></i>
+                </button>
+                <div class="dropdown-menu">
+                    <p class="dropdown-title">@hp.T("Language")</p>
+                    <form asp-controller="Preference" asp-action="SetLanguage" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        @foreach (var l in Helper.Languages)
+                        {
+                            <button type="submit" name="code" value="@l.Key" class="@(l.Key == lang ? "selected" : "")">@l.Value</button>
+                        }
+                    </form>
+                </div>
+            </div>
+
+            <div class="dropdown">
+                <button type="button" class="dropdown-btn">
+                    <i class="bx bx-money"></i>
+                    @currency
+                    <i class="bx bx-chevron-down"></i>
+                </button>
+                <div class="dropdown-menu">
+                    <p class="dropdown-title">@hp.T("Currency")</p>
+                    <form asp-controller="Preference" asp-action="SetCurrency" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        @foreach (var c in Helper.Currencies)
+                        {
+                            <button type="submit" name="code" value="@c.Key" class="@(c.Key == currency ? "selected" : "")">@c.Key</button>
+                        }
+                    </form>
+                    <p class="dropdown-note">You will still be charged in MYR. Other currencies are just an estimate.</p>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- middle: logo -->
+        <a href="/Home/Index" class="logo">Vier</a>
+
+        <!-- right side: manage booking, dark mode, login -->
+        <div class="header-right">
+
+            <a href="/Payment/Manage" class="header-link">@hp.T("ManageBooking")</a>
+
+            <button type="button" class="theme-toggle">
+                <i class="bx bx-moon"></i>
+            </button>
+
+            @if (User.Identity != null && User.Identity.IsAuthenticated)
+            {
+                <div class="dropdown">
+                    <button type="button" class="dropdown-btn">
+                        <i class="bx bx-user-circle"></i>
+                        @User.Identity.Name
+                        <i class="bx bx-chevron-down"></i>
+                    </button>
+                    <div class="dropdown-menu">
+                        @if (User.IsInRole("Guest"))
+                        {
+                            <a href="/Payment/Manage">My stays</a>
+                            <a href="/Problem/Report">@hp.T("ReportProblem")</a>
+                        }
+                        else
+                        {
+                            <a href="/Account/StaffHome">Staff area</a>
+                        }
+                        <form asp-controller="Account" asp-action="Logout" method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit">@hp.T("SignOut")</button>
+                        </form>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <a href="/Account/Register" class="header-link">@hp.T("Join")</a>
+                <span class="header-line">|</span>
+                <a href="/Account/Login" class="header-link">
+                    @hp.T("SignIn")
+                    <i class="bx bx-user-circle user-icon"></i>
+                </a>
+            }
+
+        </div>
+    </div>
+
+    <!-- menu -->
+    <nav class="main-nav">
+        <a href="/Booking/Select" class="@(controller == "Booking" ? "active" : "")">@hp.T("Hotels")</a>
+        <a href="/Home/Offers" class="@(action == "Offers" ? "active" : "")">@hp.T("Offers")</a>
+        <a href="/Home/Brands" class="@(action == "Brands" ? "active" : "")">@hp.T("Brands")</a>
+        <a href="/About" class="@(controller == "About" ? "active" : "")">@hp.T("About")</a>
+    </nav>
+
+</header>

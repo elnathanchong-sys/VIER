@@ -1,0 +1,66 @@
+@inject Helper hp
+@{
+    bool overlay = ViewBag.HeaderOverlay == true; // home page: header floats over the photos
+    string lang = hp.CurrentLanguage();
+}
+<!DOCTYPE html>
+<html lang="@lang">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=1280" />
+    <title>@(ViewBag.Title == null ? "VIER Hotel Kota Kinabalu" : ViewBag.Title + " | VIER")</title>
+
+    @* load this first so the page does not flash white in dark mode *@
+    <script src="/js/darklight.js"></script>
+
+    @*Google Fonts*@
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Monsieur+La+Doulaise&family=PT+Serif:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+
+    @*Icons*@
+    <link href="https://cdn.jsdelivr.net/npm/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+    <link rel="stylesheet" href="/css/darklight.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/layout.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/header.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/footer.css" asp-append-version="true" />
+    @RenderSection("Styles", required: false)
+</head>
+<body>
+
+    <partial name="_Header" />
+
+    @* Flash Messages*@
+    @if (TempData["Info"] != null || TempData["Error"] != null || TempData["Warning"] != null)
+    {
+        <div class="container flash" style="@(overlay ? "position:relative;z-index:5;padding-top:150px;margin-bottom:-130px" : "")">
+            @if (TempData["Info"] != null)
+            {
+                <div class="alert alert-info"><i class="bx bx-check-circle"></i><span>@TempData["Info"]</span><button type="button" class="alert-close">&times;</button></div>
+            }
+            @if (TempData["Warning"] != null)
+            {
+                <div class="alert alert-warning"><i class="bx bx-error"></i><span>@TempData["Warning"]</span><button type="button" class="alert-close">&times;</button></div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-error"><i class="bx bx-error-circle"></i><span>@TempData["Error"]</span><button type="button" class="alert-close">&times;</button></div>
+            }
+        </div>
+    }
+
+    <main>
+        @RenderBody()
+    </main>
+
+    <partial name="_Footer" />
+
+    <script src="/js/jquery.min.js"></script>
+    <script src="/js/app.js" asp-append-version="true"></script>
+    <script src="/js/header.js" asp-append-version="true"></script>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>
