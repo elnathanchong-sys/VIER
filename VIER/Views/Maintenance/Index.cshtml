@@ -1,0 +1,255 @@
+@model MaintenanceBoardVM
+@{
+    ViewBag.Title = "Maintenance Board";
+    Layout = "_StaffLayout";
+
+    // status tabs (empty = all)
+    string[] tabs = ["", "Queued", "Assigned", "In Progress", "Completed", "Cancelled"];
+    int all = Model.Counts.Values.Sum();
+}
+
+@section Styles {
+    @* the board uses the same card / bar styles as housekeeping *@
+    <link rel="stylesheet" href="/css/housekeeping.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/maintenance.css" asp-append-version="true" />
+}
+
+<!-- technician cards -->
+<div class="glass-card hk-section">
+    <div class="section-head">
+        <div>
+            <h2>Technicians</h2>
+            <p class="section-sub">Each technician can have up to @TaskDispatcher.MaxJobs jobs. New requests go to whoever is free.</p>
+        </div>
+        <button type="button" class="pill-btn dark" data-open="#createModal">
+            <i class="bx bx-plus"></i> Log request
+        </button>
+    </div>
+
+    <div class="staff-grid">
+        @foreach (var s in Model.Staff)
+        {
+            <div class="staff-card">
+                <div class="staff-avatar">@s.Name.Substring(0, 1)</div>
+                <p class="staff-name">@s.Name</p>
+
+                @if (s.IsBusy)
+                {
+                    <span class="state busy"><i class="bx bxs-circle"></i> Fixing room @s.CurrentRoom</span>
+                }
+                else
+                {
+                    <span class="state free"><i class="bx bxs-circle"></i> Available</span>
+                }
+
+                <!-- workload bar (tech-fill-0 to tech-fill-2 sets the width in css) -->
+                <div class="load-bar"><div class="load-fill tech-fill-@s.OpenTasks"></div></div>
+                <p class="load-text"><i class="bx bx-wrench"></i> @s.OpenTasks / @TaskDispatcher.MaxJobs jobs</p>
+            </div>
+        }
+
+        @if (Model.Staff.Count == 0)
+        {
+            <p class="empty">No technicians yet.</p>
+        }
+    </div>
+</div>
+
+<!-- request table -->
+<div class="glass-card hk-section">
+    <div class="section-head">
+        <h2>Maintenance requests</h2>
+
+        <!-- search by room -->
+        <form method="get" asp-action="Index" class="search-box">
+            <input type="hidden" name="status" value="@Model.Status" />
+            <i class="bx bx-search"></i>
+            <input type="text" name="search" value="@Model.Search" placeholder="Search room number" maxlength="6" />
+            @if (!string.IsNullOrEmpty(Model.Search))
+            {
+                <a href="/Maintenance/Index?status=@Model.Status" class="search-clear" title="Clear search"><i class="bx bx-x"></i></a>
+            }
+        </form>
+    </div>
+
+    <!-- status tabs -->
+    <div class="tabs">
+        @foreach (var tab in tabs)
+        {
+            int count = tab == "" ? all : Model.Counts.GetValueOrDefault(tab);
+            string active = (Model.Status ?? "") == tab ? "active" : "";
+            <a href="/Maintenance/Index?status=@tab&search=@Model.Search" class="tab @active">
+                @(tab == "" ? "All" : tab) <span class="tab-count">@count</span>
+            </a>
+        }
+    </div>
+
+    @if (Model.Requests.Count == 0)
+    {
+        <div class="empty">
+            <i class="bx bx-wrench"></i>
+            <p>No requests here.</p>
+        </div>
+    }
+    else
+    {
+        <table class="glass-table">
+            <thead>
+                <tr>
+                    <th>Ticket</th>
+                    <th>Room</th>
+                    <th>Problem</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Technician</th>
+                    <th>Reported</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Requests)
+                {
+                    <tr class="@(r.Status == "Queued" ? "row-queued" : "")">
+                        <td class="nowrap mono">@r.TicketNo</td>
+                        <td><span class="room-no">@r.RoomNumber</span></td>
+                        <td class="problem">
+                            <span class="category"><i class="bx bx-cog"></i> @r.Category</span>
+                            <span class="note">@r.Description</span>
+                        </td>
+                        <td><span class="badge priority-@r.Priority.ToLower()">@r.Priority</span></td>
+                        <td>
+                            <span class="badge status-@r.Status.Replace(" ", "-").ToLower()">@r.Status</span>
+                            @if (r.Status == "Completed")
+                            {
+                                <span class="note fix-note"><i class="bx bx-check"></i> @r.FixNote</span>
+                            }
+                            @if (r.Status == "Cancelled")
+                            {
+                                <span class="note">@r.CancelReason</span>
+                            }
+                        </td>
+                        <td>
+                            @if (r.AssignedTo != null)
+                            {
+                                <span>@r.AssignedTo.Name</span>
+                            }
+                            else
+                            {
+                                <span class="muted">Waiting</span>
+                            }
+                        </td>
+                        <td class="nowrap">
+                            @r.CreatedAt.ToString("d MMM, h:mm tt")
+                            @if (r.ReportedBy != null)
+                            {
+                                <span class="note">by @r.ReportedBy.Name</span>
+                            }
+                        </td>
+                        <td class="actions">
+                            @if (r.Status == "Queued" || r.Status == "Assigned")
+                            {
+                                <button type="button" class="pill-btn small cancel-btn"
+                                        data-id="@r.Id"
+                                        data-room="@r.RoomNumber"
+                                        data-version="@Convert.ToBase64String(r.RowVersion)">
+                                    <i class="bx bx-x-circle"></i> Cancel
+                                </button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+<!-- pop-up: log request -->
+<div class="modal @(ViewBag.ShowCreate == true ? "show" : "")" id="createModal">
+    <div class="modal-box">
+        <div class="modal-head">
+            <h2>Log maintenance request</h2>
+            <button type="button" class="modal-close"><i class="bx bx-x"></i></button>
+        </div>
+
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="field">
+                <label asp-for="NewRequest.RoomNumber">Room number</label>
+                <input asp-for="NewRequest.RoomNumber" class="upper" placeholder="e.g. 305" maxlength="6" autocomplete="off" />
+                <span asp-validation-for="NewRequest.RoomNumber" class="field-error"></span>
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label asp-for="NewRequest.Category">Category</label>
+                    <select asp-for="NewRequest.Category">
+                        <option value="">Choose...</option>
+                        @foreach (var c in TaskDispatcher.MaintenanceCategories)
+                        {
+                            <option value="@c">@c</option>
+                        }
+                    </select>
+                    <span asp-validation-for="NewRequest.Category" class="field-error"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="NewRequest.Priority">Priority</label>
+                    <select asp-for="NewRequest.Priority">
+                        @foreach (var p in TaskDispatcher.Priorities)
+                        {
+                            <option value="@p">@p</option>
+                        }
+                    </select>
+                    <span asp-validation-for="NewRequest.Priority" class="field-error"></span>
+                </div>
+            </div>
+
+            <div class="field">
+                <label asp-for="NewRequest.Description">What is the problem?</label>
+                <textarea asp-for="NewRequest.Description" rows="3" maxlength="500" placeholder="e.g. Air-conditioner is leaking water onto the carpet"></textarea>
+                <span asp-validation-for="NewRequest.Description" class="field-error"></span>
+            </div>
+
+            <p class="modal-hint"><i class="bx bx-info-circle"></i> The request is given to a free technician straight away. If nobody is free it waits in the queue.</p>
+
+            <div class="modal-actions">
+                <button type="button" class="pill-btn modal-close">Back</button>
+                <button type="submit" class="pill-btn dark"><i class="bx bx-check"></i> Log request</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- pop-up: cancel request -->
+<div class="modal" id="cancelModal">
+    <div class="modal-box">
+        <div class="modal-head">
+            <h2>Cancel request for room <span id="cancelRoom"></span></h2>
+            <button type="button" class="modal-close"><i class="bx bx-x"></i></button>
+        </div>
+
+        <form asp-action="Cancel" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="cancelId" />
+            <input type="hidden" name="rowVersion" id="cancelVersion" />
+
+            <div class="field">
+                <label for="cancelReason">Reason</label>
+                <textarea name="reason" id="cancelReason" rows="3" minlength="5" maxlength="200" placeholder="At least 5 characters" required></textarea>
+            </div>
+
+            <p class="modal-hint"><i class="bx bx-info-circle"></i> The request is kept in the records as Cancelled.</p>
+
+            <div class="modal-actions">
+                <button type="button" class="pill-btn modal-close">Back</button>
+                <button type="submit" class="pill-btn danger"><i class="bx bx-x-circle"></i> Cancel request</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @* same pop-up code as the cleaning board *@
+    <script src="/js/housekeeping.js" asp-append-version="true"></script>
+}

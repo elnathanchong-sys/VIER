@@ -1,0 +1,59 @@
+﻿/* workload bar for 0 to 2 jobs */
+.tech-fill-0 {
+    width: 0;
+}
+
+.tech-fill-1 {
+    width: 50%;
+}
+
+.tech-fill-2 {
+    width: 100%;
+    background: var(--red);
+}
+
+/* problem column in the table */
+.glass-table .problem {
+    max-width: 320px;
+}
+
+.category {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: bold;
+}
+
+.fix-note {
+    color: var(--green);
+}
+
+/* My Jobs cards */
+.task-type i {
+    margin-right: 2px;
+}
+
+.ticket {
+    margin-left: 6px;
+    font-family: monospace;
+    font-size: 12px;
+    font-weight: normal;
+    color: var(--muted);
+}
+
+.task-desc {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.task-bottom {
+    margin-top: auto;
+}
+
+.done-fix {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

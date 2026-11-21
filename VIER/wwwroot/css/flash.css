@@ -1,0 +1,142 @@
+﻿/* flash messages */
+.toast-area {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 1000;
+}
+
+.toast {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 380px;
+    padding: 14px 16px 18px 0;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 14px 40px rgba(20, 20, 40, 0.14);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    overflow: hidden;
+    animation: toast-in 0.35s ease;
+}
+
+html[data-theme="dark"] .toast {
+    background: rgba(32, 32, 32, 0.88);
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* slide in from the right */
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        transform: translateX(40px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* added by flash.js before the toast is removed */
+.toast.hide {
+    opacity: 0;
+    transform: translateX(40px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+/* coloured strip on the left with the icon */
+.toast-icon {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    padding: 0 6px 0 18px;
+    border-left: 5px solid var(--toast-color);
+}
+
+    .toast-icon i {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid var(--toast-color);
+        color: var(--toast-color);
+        font-size: 20px;
+    }
+
+.toast-body {
+    flex: 1;
+}
+
+.toast-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: bold;
+    color: var(--text);
+}
+
+.toast-text {
+    margin: 2px 0 0;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.toast-close {
+    align-self: flex-start;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font-family: var(--font-body);
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+    .toast-close:hover {
+        color: var(--text);
+    }
+
+/* thin bar at the bottom that shrinks in 5 seconds */
+.toast-timer {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: 100%;
+    background: var(--toast-color);
+    animation: toast-timer 5s linear forwards;
+}
+
+@keyframes toast-timer {
+    from {
+        width: 100%;
+    }
+
+    to {
+        width: 0;
+    }
+}
+
+/* colours for each type */
+.toast-success {
+    --toast-color: var(--green);
+}
+
+.toast-warning {
+    --toast-color: var(--amber);
+}
+
+.toast-error {
+    --toast-color: var(--red);
+}

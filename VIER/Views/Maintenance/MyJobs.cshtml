@@ -1,0 +1,164 @@
+@model List<MaintenanceRequest>
+@{
+    ViewBag.Title = "My Jobs";
+    Layout = "_StaffLayout";
+
+    var done = ViewBag.Done as List<MaintenanceRequest>;
+    bool busy = ViewBag.Busy == true;
+}
+
+@section Styles {
+    @* the cards use the same styles as housekeeping *@
+    <link rel="stylesheet" href="/css/housekeeping.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/maintenance.css" asp-append-version="true" />
+}
+
+<!-- summary -->
+<div class="summary-row">
+    <div class="glass-card summary">
+        <i class="bx bx-wrench"></i>
+        <div>
+            <p class="summary-num">@Model.Count / @TaskDispatcher.MaxJobs</p>
+            <p class="summary-label">Jobs to do</p>
+        </div>
+    </div>
+    <div class="glass-card summary">
+        <i class="bx bx-check-double"></i>
+        <div>
+            <p class="summary-num">@(done?.Count ?? 0)</p>
+            <p class="summary-label">Fixed today</p>
+        </div>
+    </div>
+    <div class="glass-card summary">
+        <i class="bx @(busy ? "bx-loader-circle" : "bx-coffee")"></i>
+        <div>
+            <p class="summary-num">@(busy ? "Busy" : "Available")</p>
+            <p class="summary-label">Your status</p>
+        </div>
+    </div>
+</div>
+
+<!-- jobs to do -->
+<div class="glass-card hk-section">
+    <div class="section-head">
+        <div>
+            <h2>Jobs to do</h2>
+            <p class="section-sub">Work on one job at a time. Urgent jobs are at the top.</p>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty">
+            <i class="bx bx-coffee"></i>
+            <p>No jobs for you right now. New requests will show up here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="task-grid">
+            @foreach (var r in Model)
+            {
+                <div class="task-card @(r.Status == "In Progress" ? "working" : "")">
+                    <div class="task-top">
+                        <span class="room-big">@r.RoomNumber</span>
+                        <span class="badge priority-@r.Priority.ToLower()">@r.Priority</span>
+                    </div>
+
+                    <p class="task-type"><i class="bx bx-cog"></i> @r.Category <span class="ticket">@r.TicketNo</span></p>
+                    <p class="task-desc">@r.Description</p>
+
+                    <span class="badge status-@r.Status.Replace(" ", "-").ToLower()">@r.Status</span>
+
+                    @if (r.Status == "Assigned")
+                    {
+                        <form asp-action="Start" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@r.Id" />
+                            <input type="hidden" name="rowVersion" value="@Convert.ToBase64String(r.RowVersion)" />
+                            @if (busy)
+                            {
+                                <button type="button" class="pill-btn full" disabled title="Finish your current job first">
+                                    <i class="bx bx-lock-alt"></i> Finish current job first
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="submit" class="pill-btn dark full"><i class="bx bx-play"></i> Start job</button>
+                            }
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="task-bottom">
+                            <p class="task-time"><i class="bx bx-time-five"></i> Started @(r.StartedAt?.ToString("h:mm tt"))</p>
+                            <button type="button" class="pill-btn gold full done-btn"
+                                    data-id="@r.Id"
+                                    data-ticket="@r.TicketNo"
+                                    data-room="@r.RoomNumber"
+                                    data-version="@Convert.ToBase64String(r.RowVersion)">
+                                <i class="bx bx-check"></i> Done
+                            </button>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<!-- fixed today -->
+@if (done != null && done.Count > 0)
+{
+    <div class="glass-card hk-section">
+        <div class="section-head">
+            <h2>Fixed today</h2>
+        </div>
+        <div class="done-list">
+            @foreach (var r in done)
+            {
+                <div class="done-item">
+                    <i class="bx bx-check-circle"></i>
+                    <span class="room-no">@r.RoomNumber</span>
+                    <span>@r.Category</span>
+                    <span class="muted done-fix">@r.FixNote</span>
+                    <span class="muted">@(r.CompletedAt?.ToString("h:mm tt"))</span>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<!-- pop-up: what did you fix? -->
+<div class="modal" id="doneModal">
+    <div class="modal-box">
+        <div class="modal-head">
+            <h2>Finish <span id="doneTicket"></span> (room <span id="doneRoom"></span>)</h2>
+            <button type="button" class="modal-close"><i class="bx bx-x"></i></button>
+        </div>
+
+        <form asp-action="Complete" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="doneId" />
+            <input type="hidden" name="rowVersion" id="doneVersion" />
+
+            <div class="field">
+                <label for="fixNote">What did you fix?</label>
+                <textarea name="fixNote" id="fixNote" rows="4" minlength="10" maxlength="500" placeholder="e.g. Replaced the leaking pipe under the sink" required></textarea>
+            </div>
+
+            <p class="modal-hint"><i class="bx bx-info-circle"></i> The manager will see this note on the Maintenance Board.</p>
+
+            <div class="modal-actions">
+                <button type="button" class="pill-btn modal-close">Back</button>
+                <button type="submit" class="pill-btn gold"><i class="bx bx-check"></i> Mark as fixed</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @* pop-up open / close code is shared with housekeeping *@
+    <script src="/js/housekeeping.js" asp-append-version="true"></script>
+    <script src="/js/maintenance.js" asp-append-version="true"></script>
+}

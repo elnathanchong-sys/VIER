@@ -1,0 +1,49 @@
+@*
+    flash messages (shown as toasts in the top right corner)
+    TempData["Info"] = success, TempData["Warning"] = warning, TempData["Error"] = error
+*@
+@if (TempData["Info"] != null || TempData["Warning"] != null || TempData["Error"] != null)
+{
+    <div class="toast-area">
+
+        @if (TempData["Info"] != null)
+        {
+            <div class="toast toast-success">
+                <div class="toast-icon"><i class="bx bx-check"></i></div>
+                <div class="toast-body">
+                    <p class="toast-title">Success</p>
+                    <p class="toast-text">@TempData["Info"]</p>
+                </div>
+                <button type="button" class="toast-close">Close</button>
+                <div class="toast-timer"></div>
+            </div>
+        }
+
+        @if (TempData["Warning"] != null)
+        {
+            <div class="toast toast-warning">
+                <div class="toast-icon"><i class="bx bx-error"></i></div>
+                <div class="toast-body">
+                    <p class="toast-title">Warning</p>
+                    <p class="toast-text">@TempData["Warning"]</p>
+                </div>
+                <button type="button" class="toast-close">Close</button>
+                <div class="toast-timer"></div>
+            </div>
+        }
+
+        @if (TempData["Error"] != null)
+        {
+            <div class="toast toast-error">
+                <div class="toast-icon"><i class="bx bx-x"></i></div>
+                <div class="toast-body">
+                    <p class="toast-title">Error</p>
+                    <p class="toast-text">@TempData["Error"]</p>
+                </div>
+                <button type="button" class="toast-close">Close</button>
+                <div class="toast-timer"></div>
+            </div>
+        }
+
+    </div>
+}

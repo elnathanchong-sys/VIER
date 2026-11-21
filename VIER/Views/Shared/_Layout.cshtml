@@ -27,30 +27,15 @@
     <link rel="stylesheet" href="/css/layout.css" asp-append-version="true" />
     <link rel="stylesheet" href="/css/header.css" asp-append-version="true" />
     <link rel="stylesheet" href="/css/footer.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/flash.css" asp-append-version="true" />
     @RenderSection("Styles", required: false)
 </head>
 <body>
 
     <partial name="_Header" />
 
-    @* Flash Messages*@
-    @if (TempData["Info"] != null || TempData["Error"] != null || TempData["Warning"] != null)
-    {
-        <div class="container flash" style="@(overlay ? "position:relative;z-index:5;padding-top:150px;margin-bottom:-130px" : "")">
-            @if (TempData["Info"] != null)
-            {
-                <div class="alert alert-info"><i class="bx bx-check-circle"></i><span>@TempData["Info"]</span><button type="button" class="alert-close">&times;</button></div>
-            }
-            @if (TempData["Warning"] != null)
-            {
-                <div class="alert alert-warning"><i class="bx bx-error"></i><span>@TempData["Warning"]</span><button type="button" class="alert-close">&times;</button></div>
-            }
-            @if (TempData["Error"] != null)
-            {
-                <div class="alert alert-error"><i class="bx bx-error-circle"></i><span>@TempData["Error"]</span><button type="button" class="alert-close">&times;</button></div>
-            }
-        </div>
-    }
+    @* Flash Messages *@
+    <partial name="_Flash" />
 
     <main>
         @RenderBody()
@@ -61,6 +46,7 @@
     <script src="/js/jquery.min.js"></script>
     <script src="/js/app.js" asp-append-version="true"></script>
     <script src="/js/header.js" asp-append-version="true"></script>
+    <script src="/js/flash.js" asp-append-version="true"></script>
     @RenderSection("Scripts", required: false)
 </body>
 </html>

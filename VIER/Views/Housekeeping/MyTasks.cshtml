@@ -1,0 +1,127 @@
+@model List<HousekeepingTask>
+@{
+    ViewBag.Title = "My Tasks";
+    Layout = "_StaffLayout";
+
+    var done = ViewBag.Done as List<HousekeepingTask>;
+    bool busy = ViewBag.Busy == true;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/housekeeping.css" asp-append-version="true" />
+}
+
+<!-- summary -->
+<div class="summary-row">
+    <div class="glass-card summary">
+        <i class="bx bx-door-open"></i>
+        <div>
+            <p class="summary-num">@Model.Count / @TaskDispatcher.MaxRooms</p>
+            <p class="summary-label">Rooms to clean</p>
+        </div>
+    </div>
+    <div class="glass-card summary">
+        <i class="bx bx-check-double"></i>
+        <div>
+            <p class="summary-num">@(done?.Count ?? 0)</p>
+            <p class="summary-label">Done today</p>
+        </div>
+    </div>
+    <div class="glass-card summary">
+        <i class="bx @(busy ? "bx-loader-circle" : "bx-coffee")"></i>
+        <div>
+            <p class="summary-num">@(busy ? "Busy" : "Available")</p>
+            <p class="summary-label">Your status</p>
+        </div>
+    </div>
+</div>
+
+<!-- rooms to clean -->
+<div class="glass-card hk-section">
+    <div class="section-head">
+        <div>
+            <h2>Rooms to clean</h2>
+            <p class="section-sub">Start one room at a time. Urgent rooms are at the top.</p>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty">
+            <i class="bx bx-coffee"></i>
+            <p>No rooms for you right now. New tasks will show up here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="task-grid">
+            @foreach (var t in Model)
+            {
+                <div class="task-card @(t.Status == "In Progress" ? "working" : "")">
+                    <div class="task-top">
+                        <span class="room-big">@t.RoomNumber</span>
+                        <span class="badge priority-@t.Priority.ToLower()">@t.Priority</span>
+                    </div>
+
+                    <p class="task-type">@t.TaskType</p>
+                    @if (t.Notes != null)
+                    {
+                        <p class="task-note"><i class="bx bx-note"></i> @t.Notes</p>
+                    }
+
+                    <span class="badge status-@t.Status.Replace(" ", "-").ToLower()">@t.Status</span>
+
+                    @if (t.Status == "Assigned")
+                    {
+                        <form asp-action="Start" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@t.Id" />
+                            <input type="hidden" name="rowVersion" value="@Convert.ToBase64String(t.RowVersion)" />
+                            @if (busy)
+                            {
+                                <button type="button" class="pill-btn full" disabled title="Finish your current room first">
+                                    <i class="bx bx-lock-alt"></i> Finish current room first
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="submit" class="pill-btn dark full"><i class="bx bx-play"></i> Start cleaning</button>
+                            }
+                        </form>
+                    }
+                    else
+                    {
+                        <form asp-action="Complete" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@t.Id" />
+                            <input type="hidden" name="rowVersion" value="@Convert.ToBase64String(t.RowVersion)" />
+                            <p class="task-time"><i class="bx bx-time-five"></i> Started @(t.StartedAt?.ToString("h:mm tt"))</p>
+                            <button type="submit" class="pill-btn gold full"><i class="bx bx-check"></i> Done</button>
+                        </form>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<!-- finished today -->
+@if (done != null && done.Count > 0)
+{
+    <div class="glass-card hk-section">
+        <div class="section-head">
+            <h2>Done today</h2>
+        </div>
+        <div class="done-list">
+            @foreach (var t in done)
+            {
+                <div class="done-item">
+                    <i class="bx bx-check-circle"></i>
+                    <span class="room-no">@t.RoomNumber</span>
+                    <span>@t.TaskType</span>
+                    <span class="muted">@(t.CompletedAt?.ToString("h:mm tt"))</span>
+                </div>
+            }
+        </div>
+    </div>
+}

@@ -1,9 +1,55 @@
-﻿using System.Globalization;
+﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Identity;
+using System.Globalization;
+using System.Security.Claims;
 
 namespace VIER;
 
 public class Helper(IHttpContextAccessor ct)
 {
+    // Password Hasher
+    private readonly PasswordHasher<object> ph = new();
+    public string HashPassword(string password)
+    {
+        return ph.HashPassword(0, password);
+    }
+
+    public bool VerifyPassword(string hash, string password)
+    {
+        return ph.VerifyHashedPassword(0, hash, password)
+               == PasswordVerificationResult.Success;
+    }
+
+    public async Task SignIn(string email, string name, string role, bool rememberMe)
+    {
+        // Claim, identity and principal
+        List<Claim> claims =
+        [
+            new(ClaimTypes.NameIdentifier, email), // Store user email
+            new(ClaimTypes.Name, name),             // Store user name (shown in the header)
+            new(ClaimTypes.Role, role),             // Store user role
+        ];
+
+        ClaimsIdentity identity = new(claims, "Cookies");
+
+        ClaimsPrincipal principal = new(identity);
+
+        // Remember Me
+        AuthenticationProperties properties = new()
+        {
+            IsPersistent = rememberMe,
+        };
+
+        // Sign in
+        await ct.HttpContext!.SignInAsync(principal, properties);
+    }
+
+    //Sign out
+    public async Task SignOut()
+    {
+        await ct.HttpContext!.SignOutAsync();
+    }
+
     public static readonly Dictionary<string, string> Languages = new()
     {
         ["en"] = "English",

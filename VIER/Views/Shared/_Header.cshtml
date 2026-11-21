@@ -90,9 +90,9 @@
                         }
                         else
                         {
-                            <a href="/Account/StaffHome">Staff area</a>
+                            <a href="/Staff/Index">Staff area</a>
                         }
-                        <form asp-controller="Account" asp-action="Logout" method="post">
+                        <form asp-controller="TestLogin" asp-action="Logout" method="post">
                             @Html.AntiForgeryToken()
                             <button type="submit">@hp.T("SignOut")</button>
                         </form>
@@ -103,7 +103,7 @@
             {
                 <a href="/Account/Register" class="header-link">@hp.T("Join")</a>
                 <span class="header-line">|</span>
-                <a href="/Account/Login" class="header-link">
+                <a href="/TestLogin/Login" class="header-link">
                     @hp.T("SignIn")
                     <i class="bx bx-user-circle user-icon"></i>
                 </a>

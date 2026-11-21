@@ -1,0 +1,239 @@
+﻿/* housekeeping pages */
+
+.hk-section {
+    margin-bottom: 20px;
+}
+
+/* ---------- housekeeper cards ---------- */
+.staff-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+}
+
+.staff-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px 16px;
+    border-radius: 18px;
+    background: var(--glass-strong);
+    border: 1px solid var(--glass-border);
+    text-align: center;
+}
+
+.staff-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-size: 22px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.staff-name {
+    margin: 0 0 6px;
+    font-weight: bold;
+}
+
+/* Busy / Available text with a coloured dot */
+.state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+}
+
+    .state i {
+        font-size: 8px;
+    }
+
+    .state.busy {
+        color: var(--amber);
+    }
+
+    .state.free {
+        color: var(--green);
+    }
+
+/* workload bar */
+.load-bar {
+    width: 100%;
+    height: 8px;
+    margin: 14px 0 8px;
+    border-radius: 10px;
+    background: var(--card);
+    overflow: hidden;
+}
+
+.load-fill {
+    height: 100%;
+    border-radius: 10px;
+    background: var(--ink);
+}
+
+/* width of the bar for 0 to 5 rooms */
+.fill-0 {
+    width: 0;
+}
+
+.fill-1 {
+    width: 20%;
+}
+
+.fill-2 {
+    width: 40%;
+}
+
+.fill-3 {
+    width: 60%;
+}
+
+.fill-4 {
+    width: 80%;
+}
+
+.fill-5 {
+    width: 100%;
+    background: var(--red);
+}
+
+.load-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: var(--card);
+    font-size: 13px;
+}
+
+/* queued rows get light diagonal stripes */
+.glass-table tr.row-queued td {
+    background: repeating-linear-gradient(135deg, var(--glass-strong) 0, var(--glass-strong) 8px, var(--card) 8px, var(--card) 16px);
+}
+
+/* ---------- My Tasks ---------- */
+.summary-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.summary {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 24px;
+}
+
+    .summary i {
+        width: 52px;
+        height: 52px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--accent);
+        color: var(--accent-text);
+        font-size: 26px;
+    }
+
+.summary-num {
+    margin: 0;
+    font-size: 26px;
+    line-height: 1.1;
+}
+
+.summary-label {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.task-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+}
+
+.task-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px;
+    border-radius: 18px;
+    background: var(--glass-strong);
+    border: 1px solid var(--glass-border);
+}
+
+    /* the room being cleaned now gets a gold border */
+    .task-card.working {
+        border: 2px solid var(--accent-hover);
+    }
+
+    .task-card form {
+        margin-top: auto;
+    }
+
+    .task-card .badge {
+        align-self: flex-start;
+    }
+
+.task-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.room-big {
+    font-size: 34px;
+    line-height: 1;
+}
+
+.task-type {
+    margin: 0;
+    font-weight: bold;
+}
+
+.task-note,
+.task-time {
+    display: flex;
+    gap: 6px;
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+    .task-note i,
+    .task-time i {
+        margin-top: 3px;
+    }
+
+.done-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.done-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--glass-strong);
+    font-size: 14px;
+}
+
+    .done-item i {
+        color: var(--green);
+        font-size: 20px;
+    }
