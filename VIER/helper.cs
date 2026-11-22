@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using System.Globalization;
 using System.Security.Claims;
@@ -62,6 +62,8 @@ public class Helper(IHttpContextAccessor ct)
         ["en"] = new()
         {
             ["Hotels"] = "Hotels",
+            ["Rooms"] = "Rooms",
+            ["Dining"] = "Dining",
             ["Offers"] = "Offers",
             ["Brands"] = "Brands",
             ["About"] = "About",
@@ -88,6 +90,8 @@ public class Helper(IHttpContextAccessor ct)
         ["ms"] = new()
         {
             ["Hotels"] = "Hotel",
+            ["Rooms"] = "Bilik",
+            ["Dining"] = "Santapan",
             ["Offers"] = "Tawaran",
             ["Brands"] = "Jenama",
             ["About"] = "Tentang",
@@ -114,6 +118,8 @@ public class Helper(IHttpContextAccessor ct)
         ["zh"] = new()
         {
             ["Hotels"] = "酒店",
+            ["Rooms"] = "客房",
+            ["Dining"] = "餐饮",
             ["Offers"] = "优惠",
             ["Brands"] = "品牌",
             ["About"] = "关于我们",

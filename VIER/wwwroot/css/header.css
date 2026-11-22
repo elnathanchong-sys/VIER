@@ -40,7 +40,7 @@
 }
 
     .header-link:hover {
-        text-decoration: underline;
+        color: var(--link-hover);
     }
 
 .header-line {
@@ -67,7 +67,7 @@
 }
 
     .theme-toggle:hover {
-        transform: translateY(-1px);
+        color: var(--link-hover);
     }
 
 /* dropdowns (language, currency, user) */
@@ -90,7 +90,8 @@
 }
 
     .dropdown-btn:hover {
-        background: var(--card);
+        background: var(--accent);
+        color: var(--accent-text);
     }
 
 /* hidden until header.js adds "show" */
@@ -155,7 +156,8 @@
 
     .dropdown-menu button:hover,
     .dropdown-menu a:hover {
-        background: var(--card);
+        background: var(--accent);
+        color: var(--accent-text);
     }
 
     /* the language / currency that is chosen now */
@@ -183,7 +185,7 @@
 
         .main-nav a:hover,
         .main-nav a.active {
-            border-bottom-color: currentColor;
+            border-bottom-color: var(--accent);
         }
 
 /* home page: see-through header on top of the pictures */
@@ -202,7 +204,8 @@
     }
 
     .site-header.overlay .dropdown-btn:hover {
-        background: rgba(255, 255, 255, 0.15);
+        background: var(--accent);
+        color: var(--accent-text);
     }
 
     /* home.js adds "solid" after you scroll down */
@@ -217,7 +220,8 @@
         }
 
         .site-header.overlay.solid .dropdown-btn:hover {
-            background: var(--card);
+            background: var(--accent);
+            color: var(--accent-text);
         }
 
 @media print {

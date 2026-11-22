@@ -81,6 +81,11 @@
                 <a href="/PaymentAdmin/Report" title="Sales Report" class="side-link @(controller == "PaymentAdmin" && action == "Report" ? "active" : "")">
                     <i class="bx bx-bar-chart-alt-2"></i><span>Sales Report</span>
                 </a>
+
+                <p class="side-label">Website</p>
+                <a href="/Banner/Index" title="Homepage Banners" class="side-link @(controller == "Banner" ? "active" : "")">
+                    <i class="bx bx-images"></i><span>Homepage Banners</span>
+                </a>
             }
 
             @if (role == "Housekeeper")

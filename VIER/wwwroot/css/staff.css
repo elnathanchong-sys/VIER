@@ -18,11 +18,11 @@ html[data-theme="dark"] .staff-body {
 /* soft background so the glass effect can be seen */
 .staff-body {
     min-height: 100vh;
-    background: radial-gradient(circle at 15% 10%, rgba(245, 231, 198, 0.55), transparent 40%), radial-gradient(circle at 85% 85%, rgba(200, 210, 230, 0.5), transparent 45%), #eef0f3;
+    background: radial-gradient(circle at 15% 10%, rgba(245, 231, 198, 0.55), transparent 40%), radial-gradient(circle at 85% 85%, rgba(239, 217, 165, 0.45), transparent 45%), #faf6ee;
 }
 
 html[data-theme="dark"] .staff-body {
-    background: radial-gradient(circle at 15% 10%, rgba(245, 231, 198, 0.08), transparent 40%), radial-gradient(circle at 85% 85%, rgba(120, 140, 180, 0.08), transparent 45%), #0d0d0d;
+    background: radial-gradient(circle at 15% 10%, rgba(177, 133, 31, 0.10), transparent 40%), radial-gradient(circle at 85% 85%, rgba(255, 255, 255, 0.03), transparent 45%), #0d0d0d;
 }
 
 /* sidebar */
@@ -129,7 +129,8 @@ html[data-theme="dark"] .staff-body {
     }
 
     .side-link:hover {
-        background: var(--glass-strong);
+        background: var(--accent);
+        color: var(--accent-text);
     }
 
     .side-link.active {
@@ -343,7 +344,9 @@ html[data-theme="dark"] .staff-body {
     }
 
     .pill-btn:hover {
-        background: var(--card-hover);
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-text);
     }
 
     .pill-btn.dark {
@@ -353,7 +356,9 @@ html[data-theme="dark"] .staff-body {
     }
 
         .pill-btn.dark:hover {
-            background: var(--muted);
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-text);
         }
 
     .pill-btn.gold {
@@ -470,7 +475,9 @@ html[data-theme="dark"] .staff-body {
 }
 
     .tab:hover {
-        background: var(--card-hover);
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-text);
     }
 
     .tab.active {
@@ -562,6 +569,11 @@ html[data-theme="dark"] .staff-body {
 
     .glass-table .actions {
         text-align: right;
+    }
+
+    .glass-table tbody tr:hover td {
+        background: var(--accent);
+        color: var(--accent-text);
     }
 
 .room-no {

@@ -1,0 +1,70 @@
+﻿/* about page (also uses home.css for labels, titles, buttons and photos) */
+
+.about-intro h1 {
+    font-size: 40px;
+}
+
+.about-photo {
+    flex: 1;
+    height: 520px;
+}
+
+/* quick facts row */
+.about-facts {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 30px;
+    padding-top: 70px;
+    padding-bottom: 70px;
+    text-align: center;
+}
+
+.fact i {
+    font-size: 30px;
+    color: var(--link-hover);
+}
+
+.fact-big {
+    margin: 10px 0 4px;
+    font-size: 34px;
+}
+
+.fact p {
+    margin-bottom: 0;
+}
+
+/* map + contact */
+.map-box {
+    display: flex;
+    gap: 50px;
+    align-items: stretch;
+}
+
+.map {
+    flex: 1;
+    height: 460px;
+    border: none;
+}
+
+.map-info {
+    width: 380px;
+    flex-shrink: 0;
+}
+
+    .map-info h2 {
+        font-size: 30px;
+        margin-bottom: 20px;
+    }
+
+    .map-info p {
+        display: flex;
+        gap: 10px;
+    }
+
+    .map-info i {
+        margin-top: 5px;
+    }
+
+    .map-info .home-btn {
+        margin-top: 14px;
+    }

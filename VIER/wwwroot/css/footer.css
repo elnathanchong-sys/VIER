@@ -51,7 +51,7 @@
     }
 
         .footer-links a:hover {
-            text-decoration: underline;
+            color: var(--link-hover);
         }
 
 .footer-contact a {
@@ -60,7 +60,7 @@
 }
 
     .footer-contact a:hover {
-        text-decoration: underline;
+        color: var(--link-hover);
     }
 
 .footer-contact .bx {

@@ -18,6 +18,9 @@ public class DB(DbContextOptions options) : DbContext(options)
     // Housekeeping & Maintenance
     public DbSet<HousekeepingTask> HousekeepingTask { get; set; }
     public DbSet<MaintenanceRequest> MaintenanceRequest { get; set; }
+
+    // Website
+    public DbSet<Banner> Banner { get; set; }
 }
 
 // temporary user table for testing
@@ -145,4 +148,21 @@ public class MaintenanceRequest
 
     // ticket number shown on screen, e.g. MR-0012
     public string TicketNo => "MR-" + Id.ToString("D4");
+}
+
+// homepage carousel photo (the manager uploads these)
+public class Banner
+{
+    // Column
+    [Key]
+    public int Id { get; set; }
+    [MaxLength(100)]
+    public string ImageFile { get; set; }       // file name inside wwwroot/uploads/banners
+    [MaxLength(60)]
+    public string Title { get; set; }
+    [MaxLength(120)]
+    public string? Subtitle { get; set; }
+    public bool IsShown { get; set; }           // hidden banners stay in the database
+    public int SortOrder { get; set; }          // 1 = first slide
+    public DateTime UploadedAt { get; set; }
 }

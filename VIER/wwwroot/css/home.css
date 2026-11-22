@@ -1,0 +1,504 @@
+﻿/* homepage */
+
+/* panel sections: cream in light mode, dark grey in dark mode */
+.home-section.dark {
+    background: #f8eed7;
+    color: var(--text);
+}
+
+html[data-theme="dark"] .home-section.dark {
+    background: #151515;
+}
+
+/* small spaced-out labels like "DINING" */
+.label {
+    margin: 0 0 14px;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+}
+
+.big-title {
+    margin: 0 0 18px;
+    font-size: 44px;
+    line-height: 1.15;
+}
+
+/* grey box behind every photo (shows when the photo file is missing) */
+.photo {
+    background: var(--card);
+    overflow: hidden;
+}
+
+    .photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.6s ease;
+    }
+
+        .photo img.missing {
+            visibility: hidden;
+        }
+
+.dark .photo {
+    background: #f2e0b5;
+}
+
+html[data-theme="dark"] .dark .photo {
+    background: #1c1c1c;
+}
+
+/* buttons: solid black or text with a line under it */
+.home-btn {
+    display: inline-block;
+    padding: 14px 26px;
+    border: none;
+    background: none;
+    color: inherit;
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+    .home-btn.solid {
+        background: var(--ink);
+        color: var(--inverse);
+    }
+
+        .home-btn.solid:hover {
+            background: var(--accent);
+            color: var(--accent-text);
+        }
+
+    .home-btn.line {
+        padding-left: 0;
+        padding-right: 0;
+        border-bottom: 1px solid currentColor;
+    }
+
+        .home-btn.line:hover {
+            color: var(--link-hover);
+        }
+
+.home-section {
+    padding: 110px 80px;
+}
+
+/* ---------- carousel ---------- */
+.hero {
+    position: relative;
+    height: 100vh;
+    min-height: 620px;
+    background: #151515;
+    overflow: hidden;
+}
+
+/* all slides sit on top of each other, only the active one is visible */
+.slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 1.2s ease;
+}
+
+    .slide.active {
+        opacity: 1;
+    }
+
+    .slide img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+        .slide img.missing {
+            visibility: hidden;
+        }
+
+    /* dark fade at the bottom so the white text is easy to read */
+    .slide::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 55%);
+    }
+
+.slide-text {
+    position: absolute;
+    left: 80px;
+    bottom: 110px;
+    max-width: 700px;
+    color: white;
+    z-index: 1;
+}
+
+    .slide-text h1 {
+        margin: 0;
+        font-size: 60px;
+        line-height: 1.1;
+    }
+
+.hero-controls {
+    position: absolute;
+    right: 80px;
+    bottom: 110px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    color: white;
+    z-index: 2;
+}
+
+.hero-arrow {
+    width: 46px;
+    height: 46px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 50%;
+    background: transparent;
+    color: white;
+    font-size: 24px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+    .hero-arrow:hover {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-text);
+    }
+
+.hero-count {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+}
+
+.count-line {
+    width: 40px;
+    height: 1px;
+    background: white;
+}
+
+.scroll-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 28px;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: white;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-decoration: none;
+    z-index: 2;
+}
+
+    .scroll-hint i {
+        font-size: 22px;
+    }
+
+/* ---------- welcome ---------- */
+.welcome {
+    text-align: center;
+}
+
+    .welcome .intro {
+        max-width: 720px;
+        margin: 0 auto 34px;
+        font-size: 18px;
+        line-height: 1.8;
+    }
+
+/* ---------- gallery strip (photos at different heights like Aman) ---------- */
+.gallery {
+    padding: 80px 0;
+    overflow-x: auto;
+}
+
+.gallery-track {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    padding: 0 80px;
+    width: max-content;
+}
+
+    .gallery-track .photo.tall {
+        width: 340px;
+        height: 460px;
+    }
+
+    .gallery-track .photo.wide {
+        width: 460px;
+        height: 300px;
+    }
+
+    .gallery-track .photo.square {
+        width: 380px;
+        height: 380px;
+    }
+
+    /* "low" photos sit a bit lower to make the row uneven */
+    .gallery-track .photo.low {
+        margin-top: 120px;
+    }
+
+/* ---------- text on the left, content on the right (rooms + dining) ---------- */
+.section-split {
+    display: flex;
+    gap: 60px;
+    align-items: center;
+}
+
+.split-text {
+    width: 380px;
+    flex-shrink: 0;
+}
+
+    .split-text p {
+        font-size: 17px;
+        line-height: 1.7;
+    }
+
+.room-cards {
+    flex: 1;
+}
+
+.room-photo {
+    height: 460px;
+}
+
+/* ---------- dining cards ---------- */
+.card-row {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 26px;
+}
+
+.venue .photo {
+    height: 340px;
+    margin-bottom: 22px;
+}
+
+/* photo zooms a little on hover */
+.venue:hover .photo img,
+.exp:hover .photo img,
+.offer:hover .photo img {
+    transform: scale(1.04);
+}
+
+.venue h3 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: normal;
+}
+
+.venue-tag {
+    margin: 2px 0 14px;
+    font-style: italic;
+}
+
+.venue p {
+    font-size: 15px;
+}
+
+.venue-btns {
+    display: flex;
+    gap: 22px;
+    align-items: center;
+}
+
+/* ---------- experiences ---------- */
+.section-head-center {
+    max-width: 680px;
+    margin: 0 auto 56px;
+    text-align: center;
+}
+
+    .section-head-center p {
+        font-size: 17px;
+    }
+
+.exp-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 28px;
+}
+
+.exp .photo {
+    height: 380px;
+    margin-bottom: 18px;
+}
+
+.exp h3 {
+    margin: 0 0 6px;
+    font-size: 21px;
+    font-weight: normal;
+}
+
+.exp p {
+    font-size: 15px;
+    color: var(--muted);
+}
+
+/* ---------- offers ---------- */
+.offers {
+    padding-top: 40px;
+}
+
+.offer-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+}
+
+.offer {
+    display: flex;
+    gap: 28px;
+    align-items: center;
+}
+
+    .offer .photo {
+        width: 260px;
+        height: 300px;
+        flex-shrink: 0;
+    }
+
+    .offer h3 {
+        font-size: 24px;
+        font-weight: normal;
+    }
+
+    .offer p {
+        font-size: 15px;
+        color: var(--muted);
+    }
+
+/* ---------- location ---------- */
+.location-box {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 60px;
+}
+
+    .location-box p {
+        font-size: 17px;
+    }
+
+.location-info p {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.location-info i {
+    margin-top: 5px;
+}
+
+.home-btn.light {
+    margin-top: 12px;
+}
+
+/* ---------- Details / Reserve pop-up ---------- */
+.info-modal {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(20, 16, 12, 0.6);
+    z-index: 2000;
+}
+
+    .info-modal.show {
+        display: flex;
+    }
+
+.info-box {
+    position: relative;
+    display: flex;
+    width: 880px;
+    background: var(--bg);
+    color: var(--text);
+    animation: info-in 0.25s ease;
+}
+
+@keyframes info-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.info-photo {
+    width: 380px;
+    min-height: 440px;
+    flex-shrink: 0;
+}
+
+.info-text {
+    padding: 44px 40px;
+}
+
+    .info-text h3 {
+        margin: 0 0 8px;
+        font-size: 30px;
+        font-weight: normal;
+    }
+
+.info-hours {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.info-note {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+    padding: 16px 18px;
+    background: var(--accent);
+    color: var(--accent-text);
+}
+
+    .info-note i {
+        font-size: 22px;
+    }
+
+    .info-note p {
+        margin: 0;
+        font-size: 14px;
+    }
+
+.info-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 38px;
+    height: 38px;
+    border: none;
+    border-radius: 50%;
+    background: var(--card);
+    color: var(--text);
+    font-size: 22px;
+    cursor: pointer;
+}

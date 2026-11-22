@@ -95,7 +95,8 @@
 }
 
     .btn-signin:hover {
-        background: var(--muted);
+        background: var(--accent);
+        color: var(--accent-text);
     }
 
 /* access denied page */

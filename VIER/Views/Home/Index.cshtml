@@ -1,8 +1,245 @@
+@model List<Banner>
 @{
-    ViewBag.Title = "Home";
+    ViewBag.Title = null;
     Layout = "_Layout";
+    ViewBag.HeaderOverlay = true; // header floats over the carousel
 }
 
-<div class="container" style="padding:80px 0;text-align:center">
-    <h1>VIER</h1>
+@section Styles {
+    <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
+}
+
+<!-- ===================== carousel ===================== -->
+<section class="hero">
+
+    @if (Model.Count == 0)
+    {
+        <!-- no banner shown by the manager: use the default photo -->
+        <div class="slide active">
+            <img src="/images/banner-default.jpg" alt="VIER Kota Kinabalu" />
+            <div class="slide-text">
+                <p class="label">Kota Kinabalu, Sabah</p>
+                <h1>Where the city meets the sea</h1>
+            </div>
+        </div>
+    }
+    else
+    {
+        @for (int i = 0; i < Model.Count; i++)
+        {
+            <div class="slide @(i == 0 ? "active" : "")">
+                <img src="/uploads/banners/@Model[i].ImageFile" alt="@Model[i].Title" />
+                <div class="slide-text">
+                    @if (Model[i].Subtitle != null)
+                    {
+                        <p class="label">@Model[i].Subtitle</p>
+                    }
+                    <h1>@Model[i].Title</h1>
+                </div>
+            </div>
+        }
+    }
+
+    @if (Model.Count > 1)
+    {
+        <!-- arrows + counter -->
+        <div class="hero-controls">
+            <button type="button" class="hero-arrow" id="heroPrev" title="Previous"><i class="bx bx-chevron-left"></i></button>
+            <span class="hero-count"><span id="heroNow">1</span> <span class="count-line"></span> @Model.Count</span>
+            <button type="button" class="hero-arrow" id="heroNext" title="Next"><i class="bx bx-chevron-right"></i></button>
+        </div>
+    }
+
+    <a href="#welcome" class="scroll-hint"><span>Scroll</span><i class="bx bx-chevron-down"></i></a>
+</section>
+
+<!-- ===================== welcome ===================== -->
+<section class="home-section welcome" id="welcome">
+    <p class="label">Kota Kinabalu, Sabah</p>
+    <h2 class="big-title">VIER Kota Kinabalu</h2>
+    <p class="intro">
+        On Jalan Tunku Abdul Rahman, a short walk from the Gaya Street Sunday Market and the waterfront,
+        VIER looks out over the South China Sea to the islands of Tunku Abdul Rahman Marine Park.
+        Wake up to the city, spend the afternoon on a quiet island beach and come back for sunset on the roof.
+    </p>
+    <a href="/Booking/Select" class="home-btn solid">Book your stay</a>
+</section>
+
+<!-- ===================== gallery strip ===================== -->
+<section class="home-section gallery dark">
+    <div class="gallery-track">
+        <div class="photo tall"><img src="/images/gallery-1.jpg" alt="Hotel lobby" /></div>
+        <div class="photo wide low"><img src="/images/gallery-2.jpg" alt="Pool with a sea view" /></div>
+        <div class="photo square"><img src="/images/gallery-3.jpg" alt="Guest room" /></div>
+        <div class="photo tall low"><img src="/images/gallery-4.jpg" alt="Island beach" /></div>
+        <div class="photo wide"><img src="/images/gallery-5.jpg" alt="Restaurant in the evening" /></div>
+    </div>
+</section>
+
+<!-- ===================== rooms (Jefferson / Lee) ===================== -->
+<section class="home-section rooms" id="rooms">
+    <div class="section-split">
+        <div class="split-text">
+            <p class="label">Stay</p>
+            <h2 class="big-title">Rooms &amp; Suites</h2>
+            <p>Calm rooms in warm timber and linen, most with a view of the sea or Mount Kinabalu on a clear morning.</p>
+            <a href="/Booking/Select" class="home-btn line">View all rooms</a>
+        </div>
+
+        <div class="room-cards">
+            @* replace this photo with the room cards when the Room / Booking modules are ready *@
+            <div class="photo room-photo"><img src="/images/gallery-3.jpg" alt="Guest room" /></div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== dining ===================== -->
+<section class="home-section dining dark" id="dining">
+    <div class="section-split">
+        <div class="split-text">
+            <p class="label">Dining</p>
+            <h2 class="big-title">Tastes of Borneo</h2>
+            <p>Three places to eat and drink, from morning kopi to the last drink of the night, all cooked with produce from Sabah's markets and fishermen.</p>
+        </div>
+
+        <div class="card-row">
+            <div class="venue">
+                <div class="photo"><img src="/images/dining-1.jpg" alt="Tanjung seafood grill" /></div>
+                <h3>Tanjung</h3>
+                <p class="venue-tag">Seafood grill on the terrace</p>
+                <p>Today's catch from the Kota Kinabalu fish market, grilled over charcoal and served with sambal and rice.</p>
+                <div class="venue-btns">
+                    <button type="button" class="home-btn solid info-btn" data-title="Tanjung" data-hours="Daily, 6:00 pm to 10:30 pm" data-img="/images/dining-1.jpg" data-text="Choose your fish, prawns or lobster from the ice counter and have it grilled, steamed or cooked with ginger and soy. The terrace looks out to the sea.">Reserve</button>
+                    <button type="button" class="home-btn line info-btn" data-title="Tanjung" data-hours="Daily, 6:00 pm to 10:30 pm" data-img="/images/dining-1.jpg" data-text="Choose your fish, prawns or lobster from the ice counter and have it grilled, steamed or cooked with ginger and soy. The terrace looks out to the sea.">Details</button>
+                </div>
+            </div>
+
+            <div class="venue">
+                <div class="photo"><img src="/images/dining-2.jpg" alt="Kopi Gaya cafe" /></div>
+                <h3>Kopi Gaya</h3>
+                <p class="venue-tag">All-day cafe</p>
+                <p>Sabah tea and Tenom coffee, kaya toast, soft-boiled eggs and a buffet breakfast every morning.</p>
+                <div class="venue-btns">
+                    <button type="button" class="home-btn solid info-btn" data-title="Kopi Gaya" data-hours="Daily, 6:30 am to 10:00 pm" data-img="/images/dining-2.jpg" data-text="Breakfast is served from 6:30 am to 10:30 am. For the rest of the day: local noodles, sandwiches and cakes. Walk-ins are welcome.">Reserve</button>
+                    <button type="button" class="home-btn line info-btn" data-title="Kopi Gaya" data-hours="Daily, 6:30 am to 10:00 pm" data-img="/images/dining-2.jpg" data-text="Breakfast is served from 6:30 am to 10:30 am. For the rest of the day: local noodles, sandwiches and cakes. Walk-ins are welcome.">Details</button>
+                </div>
+            </div>
+
+            <div class="venue">
+                <div class="photo"><img src="/images/dining-3.jpg" alt="Lantern rooftop bar" /></div>
+                <h3>Lantern</h3>
+                <p class="venue-tag">Rooftop bar</p>
+                <p>Sunset drinks on the roof, facing the islands and the South China Sea.</p>
+                <div class="venue-btns">
+                    <button type="button" class="home-btn solid info-btn" data-title="Lantern" data-hours="Daily, 5:00 pm to 1:00 am" data-img="/images/dining-3.jpg" data-text="Cocktails made with tropical fruit and Sabah tea, plus small plates to share. Come before 6:30 pm for the best sunset seats.">Reserve</button>
+                    <button type="button" class="home-btn line info-btn" data-title="Lantern" data-hours="Daily, 5:00 pm to 1:00 am" data-img="/images/dining-3.jpg" data-text="Cocktails made with tropical fruit and Sabah tea, plus small plates to share. Come before 6:30 pm for the best sunset seats.">Details</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== experiences ===================== -->
+<section class="home-section experiences" id="experiences">
+    <div class="section-head-center">
+        <p class="label">Experiences</p>
+        <h2 class="big-title">Discover Sabah</h2>
+        <p>Our front desk arranges every trip for you, from the islands in the morning to the rainforest at dusk.</p>
+    </div>
+
+    <div class="exp-grid">
+        <div class="exp">
+            <div class="photo"><img src="/images/exp-island.jpg" alt="Island hopping" /></div>
+            <h3>Island Hopping</h3>
+            <p>A 15-minute boat ride to Manukan and Sapi for clear water and snorkelling.</p>
+            <button type="button" class="home-btn line info-btn" data-title="Island Hopping" data-hours="Boats leave 8:30 am and 10:30 am" data-img="/images/exp-island.jpg" data-text="Visit two islands of Tunku Abdul Rahman Marine Park with snorkelling gear and a beach lunch. Marine park fees are paid at the jetty.">Details</button>
+        </div>
+
+        <div class="exp">
+            <div class="photo"><img src="/images/exp-kinabalu.jpg" alt="Mount Kinabalu" /></div>
+            <h3>Mount Kinabalu Day Trip</h3>
+            <p>Cool air, mountain views and Kinabalu Park, two hours from the city.</p>
+            <button type="button" class="home-btn line info-btn" data-title="Mount Kinabalu Day Trip" data-hours="Leaves 6:00 am, back around 5:00 pm" data-img="/images/exp-kinabalu.jpg" data-text="A private car to Kinabalu Park with stops at Nabalu market and Kundasang. Bring a jacket, it is much cooler up there.">Details</button>
+        </div>
+
+        <div class="exp">
+            <div class="photo"><img src="/images/exp-cruise.jpg" alt="River cruise" /></div>
+            <h3>Sunset River Cruise</h3>
+            <p>See proboscis monkeys and fireflies along the Klias wetlands.</p>
+            <button type="button" class="home-btn line info-btn" data-title="Sunset River Cruise" data-hours="Leaves 2:00 pm, back around 9:30 pm" data-img="/images/exp-cruise.jpg" data-text="A slow boat along the river at dusk to spot proboscis monkeys, then fireflies after dark. Dinner is included.">Details</button>
+        </div>
+
+        <div class="exp">
+            <div class="photo"><img src="/images/exp-spa.jpg" alt="Spa" /></div>
+            <h3>The Spa</h3>
+            <p>Traditional Borneo massage with local oils and herbs.</p>
+            <button type="button" class="home-btn line info-btn" data-title="The Spa" data-hours="Daily, 10:00 am to 10:00 pm" data-img="/images/exp-spa.jpg" data-text="Choose a 60 or 90 minute massage or a body scrub with coconut and pandan. Please book at least 2 hours before.">Details</button>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== offers ===================== -->
+<section class="home-section offers" id="offers">
+    <div class="section-head-center">
+        <p class="label">Offers</p>
+        <h2 class="big-title">Stay a little longer</h2>
+    </div>
+
+    <div class="offer-row">
+        <div class="offer">
+            <div class="photo"><img src="/images/dining-2.jpg" alt="Breakfast" /></div>
+            <div class="offer-text">
+                <h3>Breakfast by the Sea</h3>
+                <p>Breakfast for two every morning at Kopi Gaya, plus a late check-out until 2 pm when available.</p>
+                <button type="button" class="home-btn line info-btn" data-title="Breakfast by the Sea" data-hours="Ask the front desk when you check in" data-img="/images/dining-2.jpg" data-text="Add breakfast for two to your stay and get a late check-out until 2 pm, subject to availability.">Details</button>
+            </div>
+        </div>
+
+        <div class="offer">
+            <div class="photo"><img src="/images/exp-island.jpg" alt="Island trip" /></div>
+            <div class="offer-text">
+                <h3>Island Escape</h3>
+                <p>Stay 3 nights or more and get a free return boat to the islands for two.</p>
+                <button type="button" class="home-btn line info-btn" data-title="Island Escape" data-hours="Stays of 3 nights or more" data-img="/images/exp-island.jpg" data-text="One return boat trip for two to Tunku Abdul Rahman Marine Park. Marine park fees are not included.">Details</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== location ===================== -->
+<section class="home-section location dark">
+    <div class="location-box">
+        <div>
+            <p class="label">Getting here</p>
+            <h2 class="big-title">In the heart of the city</h2>
+            <p>20 minutes from Kota Kinabalu International Airport and a 5-minute walk from Gaya Street and the waterfront.</p>
+        </div>
+        <div class="location-info">
+            <p><i class="bx bx-map"></i> Jalan Tunku Abdul Rahman, Asia City, 88000 Kota Kinabalu, Sabah</p>
+            <p><i class="bx bx-phone"></i> +60 88-356 000</p>
+            <p><i class="bx bx-envelope"></i> stay@vier.com</p>
+            <a href="/About" class="home-btn line light">Find us on the map</a>
+        </div>
+    </div>
+</section>
+
+<!-- ===================== pop-up for Details / Reserve ===================== -->
+<div class="info-modal" id="infoModal">
+    <div class="info-box">
+        <button type="button" class="info-close" title="Close"><i class="bx bx-x"></i></button>
+        <div class="photo info-photo"><img id="infoImg" src="" alt="" /></div>
+        <div class="info-text">
+            <h3 id="infoTitle"></h3>
+            <p class="info-hours"><i class="bx bx-time-five"></i> <span id="infoHours"></span></p>
+            <p id="infoDesc"></p>
+            <div class="info-note">
+                <i class="bx bx-info-circle"></i>
+                <p>Please reserve at the front desk or call us on <b>+60 88-356 000</b>. Our team will be happy to arrange it for you.</p>
+            </div>
+        </div>
+    </div>
 </div>
+
+@section Scripts {
+    <script src="/js/home.js" asp-append-version="true"></script>
+}

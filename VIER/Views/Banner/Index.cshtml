@@ -1,0 +1,182 @@
+@using VIER.Controllers
+@model List<Banner>
+@{
+    ViewBag.Title = "Homepage Banners";
+    Layout = "_StaffLayout";
+
+    int shown = ViewBag.ShownCount;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/banner.css" asp-append-version="true" />
+}
+
+<!-- upload a new banner -->
+<div class="glass-card banner-section">
+    <div class="section-head">
+        <div>
+            <h2>Upload a banner</h2>
+            <p class="section-sub">
+                These photos slide across the top of the homepage every 5 seconds.
+                Up to @BannerController.MaxShown can be shown at once.
+            </p>
+        </div>
+        <span class="shown-count"><i class="bx bx-show"></i> @shown / @BannerController.MaxShown shown</span>
+    </div>
+
+    <form asp-action="Upload" method="post" enctype="multipart/form-data" class="upload-form">
+        @Html.AntiForgeryToken()
+
+        <!-- photo picker with preview -->
+        <label class="photo-drop" for="photo">
+            <img id="photoPreview" alt="" class="hidden" />
+            <span id="photoHint"><i class="bx bx-image-add"></i> Choose a photo<br /><small>JPG, PNG or WEBP, up to 5 MB. Wide photos look best.</small></span>
+        </label>
+        <input type="file" name="photo" id="photo" accept=".jpg,.jpeg,.png,.webp" class="hidden" required />
+
+        <div class="upload-fields">
+            <div class="field">
+                <label for="title">Title</label>
+                <input type="text" name="title" id="title" minlength="3" maxlength="60" placeholder="e.g. Sunsets on the waterfront" required />
+            </div>
+            <div class="field">
+                <label for="subtitle">Subtitle (optional)</label>
+                <input type="text" name="subtitle" id="subtitle" maxlength="120" placeholder="e.g. Kota Kinabalu, Sabah" />
+            </div>
+            <button type="submit" class="pill-btn dark"><i class="bx bx-upload"></i> Upload</button>
+        </div>
+    </form>
+</div>
+
+<!-- all banners -->
+<div class="glass-card banner-section">
+    <div class="section-head">
+        <div>
+            <h2>All banners</h2>
+            <p class="section-sub">Shown banners appear on the homepage in this order. Hidden banners are kept and can be shown again.</p>
+        </div>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty">
+            <i class="bx bx-images"></i>
+            <p>No banners yet. The homepage is using the default photo.</p>
+        </div>
+    }
+    else
+    {
+        <div class="banner-grid">
+            @for (int i = 0; i < Model.Count; i++)
+            {
+                var b = Model[i];
+
+                <div class="banner-card @(b.IsShown ? "" : "is-hidden")">
+                    <div class="banner-thumb">
+                        <img src="/uploads/banners/@b.ImageFile" alt="@b.Title" />
+                        <span class="banner-no">@(i + 1)</span>
+                    </div>
+
+                    <div class="banner-body">
+                        <div class="banner-top">
+                            <p class="banner-title">@b.Title</p>
+                            @if (b.IsShown)
+                            {
+                                <span class="badge status-completed">Shown</span>
+                            }
+                            else
+                            {
+                                <span class="badge status-cancelled">Hidden</span>
+                            }
+                        </div>
+                        <p class="banner-sub">@(b.Subtitle ?? "No subtitle")</p>
+                        <p class="banner-date">Uploaded @b.UploadedAt.ToString("d MMM yyyy")</p>
+
+                        <div class="banner-actions">
+                            <!-- move up / down -->
+                            <form asp-action="Move" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@b.Id" />
+                                <input type="hidden" name="direction" value="up" />
+                                <button type="submit" class="pill-btn small" title="Move up" disabled="@(i == 0)"><i class="bx bx-up-arrow-alt"></i></button>
+                            </form>
+                            <form asp-action="Move" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@b.Id" />
+                                <input type="hidden" name="direction" value="down" />
+                                <button type="submit" class="pill-btn small" title="Move down" disabled="@(i == Model.Count - 1)"><i class="bx bx-down-arrow-alt"></i></button>
+                            </form>
+
+                            <!-- edit text -->
+                            <button type="button" class="pill-btn small edit-btn"
+                                    data-id="@b.Id"
+                                    data-title="@b.Title"
+                                    data-subtitle="@b.Subtitle">
+                                <i class="bx bx-edit"></i> Edit
+                            </button>
+
+                            <!-- show / hide -->
+                            <form asp-action="Toggle" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@b.Id" />
+                                @if (b.IsShown)
+                                {
+                                    <button type="submit" class="pill-btn small"><i class="bx bx-hide"></i> Hide</button>
+                                }
+                                else
+                                {
+                                    <button type="submit" class="pill-btn small"><i class="bx bx-show"></i> Show</button>
+                                }
+                            </form>
+
+                            <!-- delete (only hidden ones) -->
+                            @if (!b.IsShown)
+                            {
+                                <form asp-action="Delete" method="post" class="delete-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@b.Id" />
+                                    <button type="submit" class="pill-btn small" title="Delete"><i class="bx bx-trash"></i></button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<!-- pop-up: edit banner text -->
+<div class="modal" id="editModal">
+    <div class="modal-box">
+        <div class="modal-head">
+            <h2>Edit banner</h2>
+            <button type="button" class="modal-close"><i class="bx bx-x"></i></button>
+        </div>
+
+        <form asp-action="Edit" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="editId" />
+
+            <div class="field">
+                <label for="editTitle">Title</label>
+                <input type="text" name="title" id="editTitle" minlength="3" maxlength="60" required />
+            </div>
+            <div class="field">
+                <label for="editSubtitle">Subtitle (optional)</label>
+                <input type="text" name="subtitle" id="editSubtitle" maxlength="120" />
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="pill-btn modal-close">Back</button>
+                <button type="submit" class="pill-btn dark"><i class="bx bx-check"></i> Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @* pop-up open / close code is shared with housekeeping *@
+    <script src="/js/housekeeping.js" asp-append-version="true"></script>
+    <script src="/js/banner.js" asp-append-version="true"></script>
+}

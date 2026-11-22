@@ -1,0 +1,79 @@
+@{
+    ViewBag.Title = "About";
+    Layout = "_Layout";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/about.css" asp-append-version="true" />
+}
+
+<!-- our story -->
+<section class="home-section about-intro">
+    <div class="section-split">
+        <div class="split-text">
+            <p class="label">About VIER</p>
+            <h1 class="big-title">A quiet stay in the heart of Kota Kinabalu</h1>
+            <p>
+                VIER is a small city hotel on Jalan Tunku Abdul Rahman. We wanted a place where guests can
+                walk to the markets and the waterfront in the morning, reach the islands by lunch,
+                and come back to a calm room with a view of the sea.
+            </p>
+            <p>
+                Our team is from Sabah, and we are happy to help you plan your days, from island hopping to
+                a trip up to Kinabalu Park.
+            </p>
+        </div>
+        <div class="photo about-photo"><img src="/images/gallery-1.jpg" alt="VIER lobby" /></div>
+    </div>
+</section>
+
+<!-- quick facts -->
+<section class="home-section about-facts dark">
+    <div class="fact">
+        <i class="bx bxs-plane-alt"></i>
+        <p class="fact-big">20 min</p>
+        <p>from Kota Kinabalu International Airport</p>
+    </div>
+    <div class="fact">
+        <i class="bx bx-walk"></i>
+        <p class="fact-big">5 min</p>
+        <p>walk to Gaya Street and the waterfront</p>
+    </div>
+    <div class="fact">
+        <i class="bx bx-water"></i>
+        <p class="fact-big">15 min</p>
+        <p>by boat to Tunku Abdul Rahman Marine Park</p>
+    </div>
+    <div class="fact">
+        <i class="bx bx-time-five"></i>
+        <p class="fact-big">24 hours</p>
+        <p>front desk, every day of the year</p>
+    </div>
+</section>
+
+<!-- map + contact -->
+<section class="home-section about-map">
+    <div class="map-box">
+        <iframe class="map"
+                src="https://www.google.com/maps?q=Jalan+Tunku+Abdul+Rahman,+Asia+City,+88000+Kota+Kinabalu,+Sabah&output=embed"
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                title="VIER on Google Maps"></iframe>
+
+        <div class="map-info">
+            <p class="label">Find us</p>
+            <h2>VIER Kota Kinabalu</h2>
+            <p><i class="bx bx-map"></i> Jalan Tunku Abdul Rahman, Asia City, 88000 Kota Kinabalu, Sabah, Malaysia</p>
+            <p><i class="bx bx-phone"></i> +60 88-356 000</p>
+            <p><i class="bx bx-envelope"></i> stay@vier.com</p>
+            <p><i class="bx bx-car"></i> Free parking for hotel guests</p>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=Jalan+Tunku+Abdul+Rahman,+Asia+City,+88000+Kota+Kinabalu,+Sabah" target="_blank" rel="noopener" class="home-btn solid">Get directions</a>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    @* hides any photo that is not in wwwroot/images yet *@
+    <script src="/js/home.js" asp-append-version="true"></script>
+}
