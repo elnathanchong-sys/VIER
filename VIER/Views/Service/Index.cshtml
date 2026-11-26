@@ -1,0 +1,132 @@
+@model List<Service>
+@{
+    ViewBag.Title = "Services";
+    Layout = "_StaffLayout";
+
+    var orderCounts = ViewBag.OrderCounts as Dictionary<int, int> ?? new Dictionary<int, int>();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/service.css" asp-append-version="true" />
+}
+
+<div class="glass-card svc-section">
+    <div class="section-head">
+        <div>
+            <h2>Service list</h2>
+            <p class="section-sub">Guests can order the active services during their stay. Deactivated services are hidden from guests, but their old orders are kept.</p>
+        </div>
+        <a href="/Service/Create" class="pill-btn dark"><i class="bx bx-plus"></i> Add service</a>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty">
+            <i class="bx bx-food-menu"></i>
+            <p>No services yet.</p>
+        </div>
+    }
+    else
+    {
+        <table class="glass-table">
+            <thead>
+                <tr>
+                    <th>Service</th>
+                    <th>Price</th>
+                    <th>Limit</th>
+                    <th>Rules</th>
+                    <th>Handled by</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model)
+                {
+                    <tr class="@(s.IsActive ? "" : "row-inactive")">
+                        <td class="svc-name">
+                            <div class="svc-name-row">
+                                <div class="svc-thumb">
+                                    @if (s.ImagePath != null)
+                                    {
+                                        <img src="@s.ImagePath" alt="@s.Name" />
+                                    }
+                                    else
+                                    {
+                                        <i class="bx @ServiceRules.CategoryIcon(s.Category)"></i>
+                                    }
+                                </div>
+                                <div>
+                                    <b>@s.Name</b>
+                                    <span class="note">@s.Category</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="nowrap">
+                            @Helper.RM(s.Price)
+                            <span class="note">@ServiceRules.UnitWords(s.ChargeUnit)</span>
+                        </td>
+                        <td class="nowrap">
+                            @if (s.LimitType == "None")
+                            {
+                                <span class="muted">No limit</span>
+                            }
+                            else if (s.LimitType == "Stock")
+                            {
+                                <span>@s.LimitValue in stock</span>
+                            }
+                            else
+                            {
+                                <span>@s.LimitValue @s.LimitType.ToLower()</span>
+                            }
+                        </td>
+                        <td class="svc-rules">
+                            <span>Max @s.MaxPerOrder per order</span>
+                            <span>Order @s.CutOffHours h ahead</span>
+                            <span>Takes @s.StandardMinutes min</span>
+                            @if (ServiceRules.HoursText(s) != "")
+                            {
+                                <span>Hours @ServiceRules.HoursText(s)</span>
+                            }
+                            <span>
+                                @(s.IsRefundable ? "Refundable" : "Not refundable")
+                                · @(s.IsTracked ? "Live stages" : "Receipt only")
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge @(s.HandledBy == "Housekeeper" ? "status-assigned" : "status-in-progress")">@s.HandledBy</span>
+                        </td>
+                        <td>
+                            @if (s.IsActive)
+                            {
+                                <span class="badge status-completed">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge status-cancelled">Inactive</span>
+                            }
+                            <span class="note">@orderCounts.GetValueOrDefault(s.Id) order(s)</span>
+                        </td>
+                        <td class="actions">
+                            <div class="svc-actions">
+                                <a href="/Service/Edit/@s.Id" class="pill-btn small"><i class="bx bx-edit"></i> Edit</a>
+                                <form asp-action="Toggle" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@s.Id" />
+                                    @if (s.IsActive)
+                                    {
+                                        <button type="submit" class="pill-btn small"><i class="bx bx-hide"></i> Deactivate</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="submit" class="pill-btn small"><i class="bx bx-show"></i> Activate</button>
+                                    }
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>

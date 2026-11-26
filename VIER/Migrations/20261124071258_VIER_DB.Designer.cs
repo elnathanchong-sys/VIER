@@ -12,7 +12,7 @@ using VIER.Models;
 namespace VIER.Migrations
 {
     [DbContext(typeof(DB))]
-    [Migration("20261120162016_VIER_DB")]
+    [Migration("20261124071258_VIER_DB")]
     partial class VIER_DB
     {
         /// <inheritdoc />
@@ -24,6 +24,42 @@ namespace VIER.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+            modelBuilder.Entity("VIER.Models.Banner", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ImageFile")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<bool>("IsShown")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Subtitle")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Banner");
+                });
 
             modelBuilder.Entity("VIER.Models.HousekeepingTask", b =>
                 {
@@ -91,6 +127,85 @@ namespace VIER.Migrations
                     b.HasIndex("AssignedToEmail");
 
                     b.ToTable("HousekeepingTask");
+                });
+
+            modelBuilder.Entity("VIER.Models.MaintenanceRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("AssignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AssignedToEmail")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("FixNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("ReportedByEmail")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("RoomNumber")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("nvarchar(6)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignedToEmail");
+
+                    b.HasIndex("ReportedByEmail");
+
+                    b.ToTable("MaintenanceRequest");
                 });
 
             modelBuilder.Entity("VIER.Models.User", b =>
@@ -172,9 +287,29 @@ namespace VIER.Migrations
                     b.Navigation("AssignedTo");
                 });
 
+            modelBuilder.Entity("VIER.Models.MaintenanceRequest", b =>
+                {
+                    b.HasOne("VIER.Models.Technician", "AssignedTo")
+                        .WithMany("Jobs")
+                        .HasForeignKey("AssignedToEmail");
+
+                    b.HasOne("VIER.Models.User", "ReportedBy")
+                        .WithMany()
+                        .HasForeignKey("ReportedByEmail");
+
+                    b.Navigation("AssignedTo");
+
+                    b.Navigation("ReportedBy");
+                });
+
             modelBuilder.Entity("VIER.Models.Housekeeper", b =>
                 {
                     b.Navigation("Tasks");
+                });
+
+            modelBuilder.Entity("VIER.Models.Technician", b =>
+                {
+                    b.Navigation("Jobs");
                 });
 #pragma warning restore 612, 618
         }

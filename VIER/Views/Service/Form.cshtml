@@ -1,0 +1,191 @@
+@model ServiceFormVM
+@{
+    bool isNew = Model.Id == 0;
+    ViewBag.Title = isNew ? "Add Service" : "Edit Service";
+    Layout = "_StaffLayout";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/service.css" asp-append-version="true" />
+}
+
+<div class="glass-card svc-form-card">
+    <div class="section-head">
+        <div>
+            <h2>@(isNew ? "Add a service" : "Edit " + Model.Name)</h2>
+            <p class="section-sub">
+                @if (isNew)
+                {
+                    <span>The new service is active straight away.</span>
+                }
+                else
+                {
+                    <span>Orders that are already paid keep their old price.</span>
+                }
+            </p>
+        </div>
+        <a href="/Service/Index" class="pill-btn"><i class="bx bx-arrow-back"></i> Back to list</a>
+    </div>
+
+    <form asp-action="@(isNew ? "Create" : "Edit")" method="post" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="ImagePath" />
+
+        <div asp-validation-summary="ModelOnly" class="field-error"></div>
+
+        <div class="svc-grid">
+            <!-- what the guest sees -->
+            <div class="field span-2">
+                <label asp-for="Name">Name</label>
+                <input asp-for="Name" maxlength="60" placeholder="e.g. Airport transfer" />
+                <span asp-validation-for="Name" class="field-error"></span>
+            </div>
+
+            <!-- photo for the Services page -->
+            <div class="field span-2">
+                <label asp-for="Photo">Photo @(isNew ? "(optional)" : "(choose one only to replace it)")</label>
+                <div class="photo-row">
+                    <div class="photo-preview" id="photoPreview">
+                        @if (Model.ImagePath != null)
+                        {
+                            <img src="@Model.ImagePath" alt="Current photo" />
+                        }
+                        else
+                        {
+                            <i class="bx bx-image"></i>
+                        }
+                    </div>
+                    <div>
+                        <input asp-for="Photo" type="file" accept=".jpg,.jpeg,.png,.webp" id="photoInput" />
+                        <span class="field-hint">JPG, PNG or WEBP, up to 5 MB. A wide photo looks best. Without a photo the guest sees the category icon.</span>
+                        <span asp-validation-for="Photo" class="field-error"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="field span-2">
+                <label asp-for="Category">Category</label>
+                <select asp-for="Category">
+                    <option value="">Choose...</option>
+                    @foreach (var c in ServiceRules.Categories)
+                    {
+                        <option value="@c">@c</option>
+                    }
+                </select>
+                <span class="field-hint">The Services page groups services into these tabs.</span>
+                <span asp-validation-for="Category" class="field-error"></span>
+            </div>
+
+            <!-- opening hours: only these times show in the guest's time list -->
+            <div class="field">
+                <label asp-for="OpensAt">First time guests can pick</label>
+                <input asp-for="OpensAt" type="time" step="1800" min="07:00" max="22:00" />
+                <span asp-validation-for="OpensAt" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="ClosesAt">Last time guests can pick</label>
+                <input asp-for="ClosesAt" type="time" step="1800" min="07:00" max="22:00" />
+                <span asp-validation-for="ClosesAt" class="field-error"></span>
+            </div>
+
+            <p class="field-hint span-2 hours-hint">Leave both empty for 7:00 AM to 10:00 PM. Example: breakfast 7:00 AM to 10:00 AM.</p>
+
+            <div class="field span-2">
+                <label asp-for="Description">Description (optional)</label>
+                <textarea asp-for="Description" rows="2" maxlength="300" placeholder="Shown to guests when they order"></textarea>
+                <span asp-validation-for="Description" class="field-error"></span>
+            </div>
+
+            <!-- price -->
+            <div class="field">
+                <label asp-for="Price">Price (RM)</label>
+                <input asp-for="Price" type="number" step="0.01" min="0.01" />
+                <span asp-validation-for="Price" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="ChargeUnit">Charged</label>
+                <select asp-for="ChargeUnit" id="chargeUnit">
+                    <option value="">Choose...</option>
+                    @foreach (var u in ServiceRules.ChargeUnits)
+                    {
+                        <option value="@u" data-hint="@ServiceRules.ChargeHints[u]">@u</option>
+                    }
+                </select>
+                <span class="field-hint" id="chargeHint"></span>
+                <span asp-validation-for="ChargeUnit" class="field-error"></span>
+            </div>
+
+            <!-- limit -->
+            <div class="field">
+                <label asp-for="LimitType">Limit</label>
+                <select asp-for="LimitType" id="limitType">
+                    @foreach (var l in ServiceRules.LimitTypes)
+                    {
+                        <option value="@l">@l</option>
+                    }
+                </select>
+                <span asp-validation-for="LimitType" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="LimitValue">Limit number</label>
+                <input asp-for="LimitValue" type="number" min="1" id="limitValue" placeholder="e.g. 20" />
+                <span asp-validation-for="LimitValue" class="field-error"></span>
+            </div>
+
+            <!-- ordering rules -->
+            <div class="field">
+                <label asp-for="MaxPerOrder">Max per order</label>
+                <input asp-for="MaxPerOrder" type="number" min="1" max="99" />
+                <span asp-validation-for="MaxPerOrder" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="CutOffHours">Cut-off (hours ahead)</label>
+                <input asp-for="CutOffHours" type="number" min="0" max="168" />
+                <span asp-validation-for="CutOffHours" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="StandardMinutes">Standard time (minutes)</label>
+                <input asp-for="StandardMinutes" type="number" min="1" max="1440" />
+                <span asp-validation-for="StandardMinutes" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="HandledBy">Handled by</label>
+                <select asp-for="HandledBy" id="handledBy">
+                    <option value="">Choose...</option>
+                    @foreach (var h in ServiceRules.Handlers)
+                    {
+                        <option value="@h">@h</option>
+                    }
+                </select>
+                <span asp-validation-for="HandledBy" class="field-error"></span>
+            </div>
+
+            <!-- yes / no -->
+            <label class="check span-2">
+                <input asp-for="IsRefundable" />
+                <span><b>Refundable</b> – guests get their money back if they cancel before the cut-off</span>
+            </label>
+
+            <label class="check span-2">
+                <input asp-for="IsTracked" id="isTracked" />
+                <span><b>Live stages</b> – guests follow Preparing / On the way in the tracker (housekeeper services always do)</span>
+            </label>
+        </div>
+
+        <div class="modal-actions">
+            <a href="/Service/Index" class="pill-btn">Cancel</a>
+            <button type="submit" class="pill-btn dark"><i class="bx bx-check"></i> Save service</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="/js/service.js" asp-append-version="true"></script>
+}

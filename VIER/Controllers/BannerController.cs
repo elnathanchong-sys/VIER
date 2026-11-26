@@ -5,7 +5,7 @@ using VIER.Models;
 namespace VIER.Controllers;
 
 // manager page: photos for the homepage carousel
-[Authorize(Roles = "Admin,Manager")]
+[Authorize(Roles = "Admin")]
 public class BannerController(DB db, IWebHostEnvironment en) : Controller
 {
     // banner rules

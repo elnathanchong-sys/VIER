@@ -1,0 +1,159 @@
+@model List<Service>
+@inject Helper hp
+@{
+    ViewBag.Title = hp.T("Services");
+    Layout = "_Layout";
+
+    bool isGuest = ViewBag.IsGuest == true;
+    bool isStaff = ViewBag.IsStaff == true;
+    bool hasStay = ViewBag.HasStay == true;
+    bool showRm = hp.CurrentCurrency() != "MYR";
+
+    // only show tabs for categories that have services
+    var categories = ServiceRules.Categories.Where(c => Model.Any(s => s.Category == c)).ToList();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/order.css" asp-append-version="true" />
+}
+
+<section class="order-page">
+
+    <!-- title -->
+    <div class="order-head">
+        <div>
+            <p class="label">@hp.T("SvcLabel")</p>
+            <h1 class="big-title">@hp.T("SvcTitle")</h1>
+            <p class="order-intro">@hp.T("SvcIntro")</p>
+        </div>
+        @if (isGuest)
+        {
+            <div class="order-head-links">
+                <a href="/Order/MyStay" class="home-btn line">@hp.T("MyStay")</a>
+                <a href="/Problem/Report" class="home-btn line">@hp.T("ReportProblem")</a>
+            </div>
+        }
+    </div>
+
+    <!-- how it works -->
+    <div class="how-row">
+        <div class="how-step">
+            <span>01</span>
+            <div>
+                <h3>@hp.T("HowPick")</h3>
+                <p>@hp.T("HowPickText")</p>
+            </div>
+        </div>
+        <div class="how-step">
+            <span>02</span>
+            <div>
+                <h3>@hp.T("HowPay")</h3>
+                <p>@hp.T("HowPayText")</p>
+            </div>
+        </div>
+        <div class="how-step">
+            <span>03</span>
+            <div>
+                <h3>@hp.T("HowFollow")</h3>
+                <p>@hp.T("HowFollowText")</p>
+            </div>
+        </div>
+    </div>
+
+    @if (isGuest && !hasStay)
+    {
+        <div class="order-note">
+            <i class="bx bx-info-circle"></i>
+            <p>@hp.T("NeedBooking")</p>
+        </div>
+    }
+
+    @if (Model.Count == 0)
+    {
+        <p class="order-empty">@hp.T("NoServices")</p>
+    }
+    else
+    {
+        <!-- category tabs (filtered on the page by order.js) -->
+        <div class="cat-tabs">
+            <button type="button" class="cat-tab active" data-cat="">@hp.T("All")</button>
+            @foreach (var c in categories)
+            {
+                <button type="button" class="cat-tab" data-cat="@c">@hp.T(c)</button>
+            }
+        </div>
+
+        <div class="svc-cards">
+            @foreach (var s in Model)
+            {
+                <div class="svc-card" data-cat="@s.Category">
+
+                    <!-- photo (or the category icon when there is no photo yet) -->
+                    <div class="svc-photo">
+                        @if (s.ImagePath != null)
+                        {
+                            <img src="@s.ImagePath" alt="@s.Name" loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="svc-photo-empty"><i class="bx @ServiceRules.CategoryIcon(s.Category)"></i></div>
+                        }
+                        <span class="svc-cat">@hp.T(s.Category)</span>
+                    </div>
+
+                    <div class="svc-body">
+                        <h3>@s.Name</h3>
+                        @if (s.Description != null)
+                        {
+                            <p class="svc-desc">@s.Description</p>
+                        }
+
+                        <p class="svc-price">
+                            @hp.Money(s.Price) <span>@hp.T(ServiceRules.UnitWords(s.ChargeUnit))</span>
+                        </p>
+                        @if (showRm)
+                        {
+                            <p class="svc-charged">@string.Format(hp.T("ChargedAs"), Helper.RM(s.Price))</p>
+                        }
+
+                        <div class="svc-chips">
+                            <span><i class="bx bx-time-five"></i> @string.Format(hp.T("OrderAhead"), s.CutOffHours)</span>
+                            @if (ServiceRules.HoursText(s) != "")
+                            {
+                                <span><i class="bx bx-door-open"></i> @ServiceRules.HoursText(s)</span>
+                            }
+                            <span>@(s.IsRefundable ? hp.T("Refundable") : hp.T("NonRefundable"))</span>
+                            @if (s.IsTracked)
+                            {
+                                <span><i class="bx bx-radar"></i> @hp.T("LiveTracking")</span>
+                            }
+                        </div>
+
+                        <!-- the button depends on who is looking -->
+                        @if (isGuest && hasStay)
+                        {
+                            <a href="/Order/Create/@s.Id" class="home-btn solid">@hp.T("Order")</a>
+                        }
+                        else if (isGuest)
+                        {
+                            <a href="/Booking/Select" class="home-btn line">@hp.T("BookToOrder")</a>
+                        }
+                        else if (isStaff)
+                        {
+                            <p class="svc-staff-note">@hp.T("GuestsOrderThis")</p>
+                        }
+                        else
+                        {
+                            <a href="/TestLogin/Login?ReturnUrl=/Order/Create/@s.Id" class="home-btn line">@hp.T("SignInToOrder")</a>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <script src="/js/order.js" asp-append-version="true"></script>
+}

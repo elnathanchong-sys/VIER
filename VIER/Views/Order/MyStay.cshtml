@@ -1,0 +1,187 @@
+@model MyStayVM
+@inject Helper hp
+@{
+    ViewBag.Title = hp.T("MyStay");
+    Layout = "_Layout";
+
+    var slots = (List<string>)ViewBag.Slots;
+
+    // open items for the jump links
+    int openOrders = Model.Orders.Count(o => o.Status == "Confirmed" || o.Status == "In Progress");
+    int openProblems = Model.Problems.Count(r => r.Status == "Queued" || r.Status == "Assigned" || r.Status == "In Progress");
+    bool hasNotices = Model.CancelledOrders.Count + Model.CancelledProblems.Count > 0;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/order.css" asp-append-version="true" />
+}
+
+<section class="order-page">
+    <div class="order-head">
+        <div>
+            <p class="label">@hp.T("MyStay")</p>
+            <h1 class="big-title">@hp.T("StayTitle")</h1>
+            <p class="order-intro">@hp.T("StayIntro")</p>
+        </div>
+        <div class="order-head-links">
+            <a href="/Order/Index" class="home-btn solid">@hp.T("OrderService")</a>
+            <a href="/Problem/Report" class="home-btn line">@hp.T("ReportProblem")</a>
+        </div>
+    </div>
+
+    <!-- the hotel cancelled something: tell the guest why (until they press Got it) -->
+    @if (hasNotices)
+    {
+        <div class="notice-box">
+            <i class="bx bx-bell"></i>
+            <div class="notice-body">
+                <h3>@hp.T("NoticeTitle")</h3>
+                @foreach (var o in Model.CancelledOrders)
+                {
+                    <p>
+                        <b>@o.Service.Name (@o.OrderNo)</b> @hp.T("NoticeOrderCancelled")
+                        @if (o.CancelReason != null)
+                        {
+                            <span>"@o.CancelReason"</span>
+                        }
+                        @if ((o.RefundAmount ?? 0) > 0)
+                        {
+                            <span>· @string.Format(hp.T("NoticeRefund"), Helper.RM(o.RefundAmount!.Value), o.CardType)</span>
+                        }
+                    </p>
+                }
+                @foreach (var r in Model.CancelledProblems)
+                {
+                    <p>
+                        <b>@hp.T(r.Category) (@r.TicketNo)</b> @hp.T("NoticeProblemCancelled")
+                        @if (r.CancelReason != null)
+                        {
+                            <span>"@r.CancelReason"</span>
+                        }
+                    </p>
+                }
+                <form asp-action="DismissNotices" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="home-btn line">@hp.T("GotIt")</button>
+                </form>
+            </div>
+        </div>
+    }
+
+    <!-- jump straight to the orders or the problems -->
+    <div class="jump-links">
+        <a href="#orders" class="jump-link">
+            <i class="bx bx-receipt"></i>
+            <span>@hp.T("ServiceOrders")</span>
+            <b>@openOrders @hp.T("OpenWord")</b>
+        </a>
+        <a href="#problems" class="jump-link">
+            <i class="bx bx-wrench"></i>
+            <span>@hp.T("ProblemsReported")</span>
+            <b>@openProblems @hp.T("OpenWord")</b>
+        </a>
+    </div>
+
+    <!-- the guest's bookings -->
+    @if (Model.Stays.Count == 0)
+    {
+        <div class="order-note">
+            <i class="bx bx-info-circle"></i>
+            <p>@hp.T("NoStays")</p>
+        </div>
+    }
+    else
+    {
+        <div class="stay-row">
+            @foreach (var s in Model.Stays)
+            {
+                <div class="stay-card @(s.IsCurrent ? "now" : "")">
+                    <p class="label">@(s.IsCurrent ? hp.T("StayingNow") : hp.T("Upcoming"))</p>
+                    <h3>@hp.T("Room") @s.RoomNumber</h3>
+                    <p>@s.CheckIn.ToString("ddd d MMM") – @s.CheckOut.ToString("ddd d MMM yyyy")</p>
+                    <p class="order-small">@s.BookingRef · @s.Guests @hp.T("GuestsWord")</p>
+                </div>
+            }
+        </div>
+    }
+
+    <!-- Live Service Tracker (reloaded every 15 seconds) -->
+    <div id="tracker" data-url="/Order/Tracker">
+        <partial name="_Tracker" model="Model" />
+    </div>
+</section>
+
+<!-- pop-up: change time -->
+<div class="guest-modal" id="changeModal">
+    <div class="guest-modal-box">
+        <div class="guest-modal-head">
+            <h2>@hp.T("ChangeTime")</h2>
+            <button type="button" class="guest-modal-close"><i class="bx bx-x"></i></button>
+        </div>
+
+        <form asp-action="ChangeTime" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="changeId" />
+            <input type="hidden" name="rowVersion" id="changeVersion" />
+
+            <p class="order-small"><b id="changeOrder"></b> · @hp.T("Now") <span id="changeNow"></span></p>
+
+            <div class="field-row">
+                <div class="field">
+                    <label for="changeDate">@hp.T("NewDate")</label>
+                    <input type="date" name="newDate" id="changeDate" required />
+                </div>
+                <div class="field">
+                    <label for="changeSlot">@hp.T("NewTime")</label>
+                    <!-- mystay.js greys out the full times for this order -->
+                    <select name="newSlot" id="changeSlot" required data-url="/Order/Slots" data-full="@hp.T("Full")" data-none="@hp.T("DayFull")">
+                        <option value="">@hp.T("Choose")</option>
+                        @foreach (var slot in slots)
+                        {
+                            <option value="@slot">@DateTime.Today.Add(TimeSpan.Parse(slot)).ToString("h:mm tt")</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="day-full" id="changeHint"><i class="bx bx-calendar-x"></i><span></span></div>
+
+            <p class="order-small"><i class="bx bx-info-circle"></i> @hp.T("ChangeNote")</p>
+
+            <div class="guest-modal-actions">
+                <button type="button" class="home-btn line guest-modal-close">@hp.T("Back")</button>
+                <button type="submit" class="home-btn solid">@hp.T("SaveNewTime")</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- pop-up: cancel order -->
+<div class="guest-modal" id="cancelOrderModal">
+    <div class="guest-modal-box">
+        <div class="guest-modal-head">
+            <h2>@hp.T("CancelQ") <span id="cancelOrderNo"></span>?</h2>
+            <button type="button" class="guest-modal-close"><i class="bx bx-x"></i></button>
+        </div>
+
+        <form asp-action="Cancel" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="cancelOrderId" />
+            <input type="hidden" name="rowVersion" id="cancelOrderVersion" />
+
+            <!-- mystay.js picks one of these two sentences -->
+            <p id="cancelRefund" data-yes="@hp.T("CancelRefundYes")" data-no="@hp.T("CancelRefundNo")"></p>
+
+            <div class="guest-modal-actions">
+                <button type="button" class="home-btn line guest-modal-close">@hp.T("KeepOrder")</button>
+                <button type="submit" class="home-btn solid danger">@hp.T("YesCancel")</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="/js/order.js" asp-append-version="true"></script>
+    <script src="/js/mystay.js" asp-append-version="true"></script>
+}

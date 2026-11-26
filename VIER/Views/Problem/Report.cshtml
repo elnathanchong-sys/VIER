@@ -1,0 +1,70 @@
+@model ProblemVM
+@inject Helper hp
+@{
+    ViewBag.Title = hp.T("ReportProblem");
+    Layout = "_Layout";
+
+    var stays = (List<StayInfo>)ViewBag.Stays;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/order.css" asp-append-version="true" />
+}
+
+<section class="order-page">
+    <a href="/Order/MyStay" class="back-link"><i class="bx bx-arrow-back"></i> @hp.T("MyStay")</a>
+
+    <div class="problem-box">
+        <p class="label">@hp.T("ReportProblem")</p>
+        <h1 class="big-title">@hp.T("ProblemTitle")</h1>
+        <p class="order-intro">@hp.T("ProblemIntro")</p>
+
+        @if (stays.Count == 0)
+        {
+            <div class="order-note">
+                <i class="bx bx-info-circle"></i>
+                <p>@hp.T("ProblemOnlyStay")</p>
+            </div>
+        }
+        else
+        {
+            <form asp-action="Report" method="post" class="order-form">
+                @Html.AntiForgeryToken()
+
+                <div asp-validation-summary="ModelOnly" class="field-error"></div>
+
+                <div class="field">
+                    <label asp-for="BookingRef">@hp.T("Room")</label>
+                    <select asp-for="BookingRef">
+                        @foreach (var s in stays)
+                        {
+                            <option value="@s.BookingRef">@hp.T("Room") @s.RoomNumber (@s.BookingRef)</option>
+                        }
+                    </select>
+                    <span asp-validation-for="BookingRef" class="field-error"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="Category">@hp.T("ProblemWith")</label>
+                    <select asp-for="Category">
+                        <option value="">@hp.T("Choose")</option>
+                        @foreach (var c in TaskDispatcher.MaintenanceCategories)
+                        {
+                            <option value="@c">@hp.T(c)</option>
+                        }
+                    </select>
+                    <span asp-validation-for="Category" class="field-error"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="Description">@hp.T("TellUsMore")</label>
+                    <textarea asp-for="Description" rows="4" maxlength="500" placeholder="@hp.T("ProblemPlaceholder")"></textarea>
+                    <span asp-validation-for="Description" class="field-error"></span>
+                </div>
+
+                <button type="submit" class="home-btn solid wide">@hp.T("SendReport")</button>
+            </form>
+        }
+    </div>
+</section>

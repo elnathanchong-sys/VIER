@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace VIER.Controllers;
 
 // only staff can open this section
-[Authorize(Roles = "Admin,Manager,Housekeeper,Technician")]
+[Authorize(Roles = "Admin,Manager,Supervisor,Housekeeper,Technician")]
 public class StaffController : Controller
 {
     // GET: /Staff/Index
@@ -19,6 +19,12 @@ public class StaffController : Controller
         if (User.IsInRole("Technician"))
         {
             return RedirectToAction("MyJobs", "Maintenance");
+        }
+
+        // the supervisor starts on the Cleaning Board
+        if (User.IsInRole("Supervisor"))
+        {
+            return RedirectToAction("Index", "Housekeeping");
         }
 
         // Admin and Manager

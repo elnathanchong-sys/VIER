@@ -12,8 +12,8 @@ using VIER.Models;
 namespace VIER.Migrations
 {
     [DbContext(typeof(DB))]
-    [Migration("20261122104558_AddBanner")]
-    partial class AddBanner
+    [Migration("20261126135637_AddHoursNoticesRaised")]
+    partial class AddHoursNoticesRaised
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -98,6 +98,12 @@ namespace VIER.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
 
+                    b.Property<DateTime?>("RaisedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ReadyBy")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("RoomNumber")
                         .IsRequired()
                         .HasMaxLength(6)
@@ -108,6 +114,9 @@ namespace VIER.Migrations
                         .IsRequired()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
+
+                    b.Property<int?>("ServiceOrderId")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("StartedAt")
                         .HasColumnType("datetime2");
@@ -125,6 +134,10 @@ namespace VIER.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AssignedToEmail");
+
+                    b.HasIndex("ServiceOrderId")
+                        .IsUnique()
+                        .HasFilter("[ServiceOrderId] IS NOT NULL");
 
                     b.ToTable("HousekeepingTask");
                 });
@@ -144,9 +157,16 @@ namespace VIER.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("BookingRef")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("CancelReason")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("CancelSeen")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime?>("CancelledAt")
                         .HasColumnType("datetime2");
@@ -175,6 +195,12 @@ namespace VIER.Migrations
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateTime?>("RaisedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ReadyBy")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("ReportedByEmail")
                         .HasMaxLength(100)
@@ -206,6 +232,201 @@ namespace VIER.Migrations
                     b.HasIndex("ReportedByEmail");
 
                     b.ToTable("MaintenanceRequest");
+                });
+
+            modelBuilder.Entity("VIER.Models.Service", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ChargeUnit")
+                        .IsRequired()
+                        .HasMaxLength(25)
+                        .HasColumnType("nvarchar(25)");
+
+                    b.Property<TimeSpan?>("ClosesAt")
+                        .HasColumnType("time");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CutOffHours")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("HandledBy")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
+
+                    b.Property<string>("ImagePath")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRefundable")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsTracked")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LimitType")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int?>("LimitValue")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaxPerOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<TimeSpan?>("OpensAt")
+                        .HasColumnType("time");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<int>("StandardMinutes")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Service");
+                });
+
+            modelBuilder.Entity("VIER.Models.ServiceOrder", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BookingRef")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("CancelSeen")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CancelledByEmail")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CardLast4")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("char(4)");
+
+                    b.Property<string>("CardType")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Days")
+                        .HasColumnType("int");
+
+                    b.Property<string>("GuestEmail")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("OnTheWayAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("RefundAmount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<DateTime?>("RefundedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RoomNumber")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("nvarchar(6)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("ServiceId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ServiceTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
+
+                    b.Property<decimal>("TotalPaid")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CancelledByEmail");
+
+                    b.HasIndex("GuestEmail");
+
+                    b.HasIndex("ServiceId");
+
+                    b.ToTable("ServiceOrder");
                 });
 
             modelBuilder.Entity("VIER.Models.User", b =>
@@ -271,6 +492,13 @@ namespace VIER.Migrations
                     b.HasDiscriminator().HasValue("Manager");
                 });
 
+            modelBuilder.Entity("VIER.Models.Supervisor", b =>
+                {
+                    b.HasBaseType("VIER.Models.User");
+
+                    b.HasDiscriminator().HasValue("Supervisor");
+                });
+
             modelBuilder.Entity("VIER.Models.Technician", b =>
                 {
                     b.HasBaseType("VIER.Models.User");
@@ -284,7 +512,13 @@ namespace VIER.Migrations
                         .WithMany("Tasks")
                         .HasForeignKey("AssignedToEmail");
 
+                    b.HasOne("VIER.Models.ServiceOrder", "ServiceOrder")
+                        .WithMany()
+                        .HasForeignKey("ServiceOrderId");
+
                     b.Navigation("AssignedTo");
+
+                    b.Navigation("ServiceOrder");
                 });
 
             modelBuilder.Entity("VIER.Models.MaintenanceRequest", b =>
@@ -300,6 +534,36 @@ namespace VIER.Migrations
                     b.Navigation("AssignedTo");
 
                     b.Navigation("ReportedBy");
+                });
+
+            modelBuilder.Entity("VIER.Models.ServiceOrder", b =>
+                {
+                    b.HasOne("VIER.Models.User", "CancelledBy")
+                        .WithMany()
+                        .HasForeignKey("CancelledByEmail");
+
+                    b.HasOne("VIER.Models.User", "Guest")
+                        .WithMany()
+                        .HasForeignKey("GuestEmail")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("VIER.Models.Service", "Service")
+                        .WithMany("Orders")
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CancelledBy");
+
+                    b.Navigation("Guest");
+
+                    b.Navigation("Service");
+                });
+
+            modelBuilder.Entity("VIER.Models.Service", b =>
+                {
+                    b.Navigation("Orders");
                 });
 
             modelBuilder.Entity("VIER.Models.Housekeeper", b =>

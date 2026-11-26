@@ -1,4 +1,4 @@
-// flash messages hide after 5 seconds or when Close is clicked
+// flash messages hide after 5 seconds (paused on hover) or when X is clicked
 document.addEventListener("DOMContentLoaded", function () {
 
     // slide the toast out, then remove it from the page
@@ -11,11 +11,20 @@ document.addEventListener("DOMContentLoaded", function () {
         }, 300);
     }
 
-    // every toast on the page hides itself after 5 seconds
+    // every toast hides itself when its 5 second timer line runs out
+    // (the line stops while the mouse is on the toast, so there is time to read it)
     document.querySelectorAll(".toast").forEach(function (toast) {
-        setTimeout(function () {
+        const timer = toast.querySelector(".toast-timer");
+        timer.addEventListener("animationend", function () {
             hideToast(toast);
-        }, 5000);
+        });
+
+        // computers set to "reduce motion" have no animation, so use a normal 5 second timer
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            setTimeout(function () {
+                hideToast(toast);
+            }, 5000);
+        }
     });
 
     // Close button

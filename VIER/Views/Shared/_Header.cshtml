@@ -1,4 +1,5 @@
 @inject Helper hp
+@inject VIER.Models.DB db
 @{
     // which page are we on (for the underline in the menu)
     string controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
@@ -6,6 +7,13 @@
 
     // after changing language/currency go back to this same page
     string returnUrl = Context.Request.Path + Context.Request.QueryString;
+
+    // guests: how many hotel cancellations they haven't seen yet (red dot on the user menu)
+    int notices = 0;
+    if (User.Identity != null && User.Identity.IsAuthenticated && User.IsInRole("Guest"))
+    {
+        notices = ServiceRules.NoticeCount(db, User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "");
+    }
 
     string lang = hp.CurrentLanguage();
     string currency = hp.CurrentCurrency();
@@ -29,7 +37,7 @@
                 </button>
                 <div class="dropdown-menu">
                     <p class="dropdown-title">@hp.T("Language")</p>
-                    <form asp-controller="Preference" asp-action="SetLanguage" method="post">
+                    <form asp-controller="Preference" asp-action="SetLanguage" method="post" class="keep-scroll">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="returnUrl" value="@returnUrl" />
                         @foreach (var l in Helper.Languages)
@@ -48,7 +56,7 @@
                 </button>
                 <div class="dropdown-menu">
                     <p class="dropdown-title">@hp.T("Currency")</p>
-                    <form asp-controller="Preference" asp-action="SetCurrency" method="post">
+                    <form asp-controller="Preference" asp-action="SetCurrency" method="post" class="keep-scroll">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="returnUrl" value="@returnUrl" />
                         @foreach (var c in Helper.Currencies)
@@ -56,7 +64,7 @@
                             <button type="submit" name="code" value="@c.Key" class="@(c.Key == currency ? "selected" : "")">@c.Key</button>
                         }
                     </form>
-                    <p class="dropdown-note">You will still be charged in MYR. Other currencies are just an estimate.</p>
+                    <p class="dropdown-note">@hp.T("CurrencyNote")</p>
                 </div>
             </div>
 
@@ -80,12 +88,23 @@
                     <button type="button" class="dropdown-btn">
                         <i class="bx bx-user-circle"></i>
                         @User.Identity.Name
+                        @if (notices > 0)
+                        {
+                            <span class="notice-dot" title="@hp.T("NewNotice")"></span>
+                        }
                         <i class="bx bx-chevron-down"></i>
                     </button>
                     <div class="dropdown-menu">
                         @if (User.IsInRole("Guest"))
                         {
-                            <a href="/Payment/Manage">My stays</a>
+                            <a href="/Order/Index">@hp.T("OrderService")</a>
+                            <a href="/Order/MyStay">
+                                @hp.T("MyStay")
+                                @if (notices > 0)
+                                {
+                                    <span class="notice-count">@notices</span>
+                                }
+                            </a>
                             <a href="/Problem/Report">@hp.T("ReportProblem")</a>
                         }
                         else
@@ -114,8 +133,10 @@
 
     <!-- menu -->
     <nav class="main-nav">
+        <a href="/Home/Index" class="@(controller == "Home" ? "active" : "")">@hp.T("Home")</a>
         <a href="/Booking/Select" class="@(controller == "Booking" ? "active" : "")">@hp.T("Rooms")</a>
         <a href="/Home/Index#dining">@hp.T("Dining")</a>
+        <a href="/Order/Index" class="@(controller == "Order" && action == "Index" ? "active" : "")">@hp.T("Services")</a>
         <a href="/Home/Index#offers">@hp.T("Offers")</a>
         <a href="/About" class="@(controller == "About" ? "active" : "")">@hp.T("About")</a>
     </nav>

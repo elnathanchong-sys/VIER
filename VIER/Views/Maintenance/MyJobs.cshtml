@@ -67,6 +67,11 @@
 
                     <p class="task-type"><i class="bx bx-cog"></i> @r.Category <span class="ticket">@r.TicketNo</span></p>
                     <p class="task-desc">@r.Description</p>
+                    <p class="task-note"><i class="bx bx-time-five"></i> Fix by @r.ReadyBy.ToString("ddd d MMM, h:mm tt")</p>
+                    @if (r.BookingRef != null)
+                    {
+                        <p class="task-note"><i class="bx bx-user"></i> Reported by the guest in this room</p>
+                    }
 
                     <span class="badge status-@r.Status.Replace(" ", "-").ToLower()">@r.Status</span>
 

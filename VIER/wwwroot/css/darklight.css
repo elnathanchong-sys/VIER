@@ -2,7 +2,8 @@
     /* fonts */
     --font-logo: "Monsieur La Doulaise", cursive;
     --font-body: "PT Serif", Georgia, "Times New Roman", serif;
-    /* page and surfaces (white page with cream details, all from #F5E7C6) */
+    --font-title: "Jost", "Helvetica Neue", Arial, sans-serif; /* page and card titles */
+    /* page and surfaces */
     --bg: #ffffff;
     --surface: #fbf5e7; /* sections, sidebar */
     --card: #f8eed7; /* cards */
@@ -14,11 +15,12 @@
     --muted: #7f5f16;
     --inverse: #fbf5e7; /* text on dark buttons */
     --ink: #2b2108; /* dark buttons */
-    /* highlight (also used for every hover) */
+    /* highlight */
     --accent: #F5E7C6;
     --accent-hover: #efd9a5;
     --accent-text: #2b2108;
     --link-hover: #a0791c; /* plain text links on hover */
+    --gold: #b1851f; /* strong highlight: main buttons, icons */
     /* status badges */
     --red: #b42318;
     --red-bg: #fde4e1;
@@ -54,6 +56,7 @@ html[data-theme="dark"] {
     --accent-hover: #c19222;
     --accent-text: #0d0d0d;
     --link-hover: #d29e25;
+    --gold: #d29e25;
     --red: #ff9b91;
     --red-bg: #3a1714;
     --amber: #f5c26b;

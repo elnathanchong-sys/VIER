@@ -1,0 +1,119 @@
+@model SalesVM
+@{
+    ViewBag.Title = "Service Sales";
+    Layout = "_StaffLayout";
+
+    decimal maxDay = Model.LastSevenDays.Select(d => d.Sales).DefaultIfEmpty(0).Max();
+    decimal maxCategory = Model.ByCategory.Values.DefaultIfEmpty(0).Max();
+    decimal weekTotal = Model.LastSevenDays.Sum(d => d.Sales);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/housekeeping.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/summary.css" asp-append-version="true" />
+}
+
+<p class="sum-intro"><i class="bx bx-show"></i> Additional service sales. All amounts are in MYR.</p>
+
+<!-- today -->
+<div class="sum-tiles">
+    <div class="glass-card summary">
+        <i class="bx bx-receipt"></i>
+        <div>
+            <p class="summary-num">@Model.OrdersToday</p>
+            <p class="summary-label">Orders placed today</p>
+        </div>
+    </div>
+    <div class="glass-card summary">
+        <i class="bx bx-wallet"></i>
+        <div>
+            <p class="summary-num">@Helper.RM(Model.SalesToday)</p>
+            <p class="summary-label">Sales today</p>
+        </div>
+    </div>
+    <div class="glass-card summary">
+        <i class="bx bx-undo"></i>
+        <div>
+            <p class="summary-num">@Helper.RM(Model.RefundsToday)</p>
+            <p class="summary-label">Refunds today</p>
+        </div>
+    </div>
+    <div class="glass-card summary">
+        <i class="bx bx-calendar-check"></i>
+        <div>
+            <p class="summary-num">@Model.ServicesDueToday</p>
+            <p class="summary-label">Services happening today</p>
+        </div>
+    </div>
+</div>
+
+<!-- last 7 days -->
+<div class="glass-card sum-card">
+    <div class="sum-card-head">
+        <h2>Last 7 days</h2>
+        <span class="muted">@Helper.RM(weekTotal) in total</span>
+    </div>
+
+    <div class="week-chart">
+        @foreach (var d in Model.LastSevenDays)
+        {
+            int height = maxDay == 0 ? 0 : (int)(d.Sales * 100 / maxDay);
+            <div class="week-col @(d.Day == DateTime.Today ? "today" : "")">
+                <span class="week-value">@(d.Sales == 0 ? "–" : Helper.RM(d.Sales))</span>
+                <div class="week-track"><div class="week-bar" data-height="@height"></div></div>
+                <span class="week-day">@(d.Day == DateTime.Today ? "Today" : d.Day.ToString("ddd d"))</span>
+                <span class="week-orders">@d.Orders order(s)</span>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="sum-grid">
+
+    <!-- top 3 -->
+    <div class="glass-card sum-card">
+        <div class="sum-card-head">
+            <h2>Top services this month</h2>
+            <span class="muted">@DateTime.Today.ToString("MMMM")</span>
+        </div>
+
+        @if (Model.TopServices.Count == 0)
+        {
+            <p class="muted">No orders this month yet.</p>
+        }
+        else
+        {
+            <ol class="top-list">
+                @foreach (var t in Model.TopServices)
+                {
+                    <li>
+                        <b>@t.Name</b>
+                        <span class="muted">@t.Orders order(s) · @Helper.RM(t.Revenue)</span>
+                    </li>
+                }
+            </ol>
+        }
+    </div>
+
+    <!-- by category -->
+    <div class="glass-card sum-card">
+        <div class="sum-card-head">
+            <h2>Sales by category</h2>
+            <span class="muted">@Helper.RM(Model.MonthSales) this month</span>
+        </div>
+
+        @foreach (var c in Model.ByCategory)
+        {
+            <div class="bar-row">
+                <span class="bar-name">@c.Key</span>
+                <div class="bar-track"><div class="bar-fill" data-width="@(maxCategory == 0 ? 0 : (int)(c.Value * 100 / maxCategory))"></div></div>
+                <b class="nowrap">@Helper.RM(c.Value)</b>
+            </div>
+        }
+    </div>
+
+</div>
+
+@section Scripts {
+    <script src="/js/summary.js" asp-append-version="true"></script>
+}

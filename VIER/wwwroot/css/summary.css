@@ -1,0 +1,359 @@
+﻿/* operation summary pages (manager / admin) */
+
+.sum-intro {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 16px;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+/* 4 numbers in a row */
+.sum-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+    /* late tile turns red */
+    .sum-tiles .sum-late i {
+        background: var(--red-bg);
+        color: var(--red);
+    }
+
+/* tiles that open another page */
+.sum-link {
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+    .sum-link:hover {
+        border-color: var(--gold);
+        transform: translateY(-2px);
+    }
+
+/* card grids */
+.sum-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+    .sum-grid.three {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .sum-grid.wide-left {
+        grid-template-columns: 2fr 1fr;
+    }
+
+.sum-card {
+    margin-bottom: 20px;
+    padding: 22px 26px;
+}
+
+.sum-grid .sum-card {
+    margin-bottom: 0;
+}
+
+.sum-card h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 16px;
+    font-size: 19px;
+}
+
+.sum-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.sum-note {
+    margin: 14px 0 0;
+    font-size: 13px;
+}
+
+/* nothing late */
+.sum-empty {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px;
+    border-radius: 14px;
+    background: var(--green-bg);
+    color: var(--green);
+}
+
+    .sum-empty i {
+        font-size: 26px;
+    }
+
+    .sum-empty p {
+        margin: 0;
+    }
+
+/* small cards on the right of the overview */
+.sum-side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.sum-mini {
+    display: block;
+    padding: 18px 22px;
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.2s ease;
+}
+
+    .sum-mini:hover {
+        border-color: var(--gold);
+    }
+
+.sum-mini-label {
+    margin: 0 0 4px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.sum-mini-num {
+    margin: 0 0 10px;
+    font-family: var(--font-title);
+    font-size: 28px;
+}
+
+    .sum-mini-num span {
+        font-family: var(--font-body);
+        font-size: 14px;
+        color: var(--muted);
+    }
+
+.sum-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--gold);
+}
+
+/* status number + badge */
+.sum-states {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+}
+
+.sum-state {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+}
+
+    .sum-state b {
+        font-family: var(--font-title);
+        font-size: 30px;
+        font-weight: 400;
+        line-height: 1;
+    }
+
+/* simple bar chart */
+.bar-row {
+    display: grid;
+    grid-template-columns: 130px 1fr 70px;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    font-size: 14px;
+}
+
+    .bar-row b {
+        text-align: right;
+    }
+
+    /* staff page: bar + text only */
+    .bar-row.tight {
+        grid-template-columns: 1fr auto;
+        margin: 8px 0 0;
+    }
+
+.bar-track {
+    height: 8px;
+    border-radius: 8px;
+    background: var(--card);
+    overflow: hidden;
+}
+
+.bar-fill {
+    width: 0;
+    height: 100%;
+    border-radius: 8px;
+    background: var(--gold);
+    transition: width 0.6s ease;
+}
+
+    .bar-fill.full {
+        background: var(--red);
+    }
+
+    .bar-fill.priority-high {
+        background: var(--red);
+    }
+
+    .bar-fill.priority-normal {
+        background: var(--blue);
+    }
+
+    .bar-fill.priority-low {
+        background: var(--grey);
+    }
+
+/* staff page: one person */
+.person {
+    display: flex;
+    gap: 14px;
+    padding: 14px 0;
+    border-top: 1px solid var(--border);
+}
+
+    .person:first-of-type {
+        border-top: none;
+    }
+
+.person-avatar {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-family: var(--font-title);
+    font-size: 17px;
+}
+
+.person-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.person-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.person-now {
+    margin: 2px 0 0;
+    font-size: 13px;
+}
+
+/* sales page: 7 columns */
+.week-chart {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 14px;
+}
+
+.week-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+}
+
+.week-value {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.week-track {
+    width: 46px;
+    height: 160px;
+    display: flex;
+    align-items: flex-end;
+    border-radius: 10px;
+    background: var(--card);
+    overflow: hidden;
+}
+
+.week-bar {
+    width: 100%;
+    height: 0;
+    border-radius: 10px;
+    background: var(--accent-hover);
+    transition: height 0.6s ease;
+}
+
+.week-col.today .week-bar {
+    background: var(--gold);
+}
+
+.week-day {
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.week-orders {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+/* top 3 services */
+.top-list {
+    margin: 0;
+    padding-left: 22px;
+}
+
+    .top-list li {
+        margin-bottom: 12px;
+    }
+
+        .top-list li b,
+        .top-list li span {
+            display: block;
+        }
+
+        .top-list li span {
+            font-size: 13px;
+        }
+
+/* staff page: at the limit but not started */
+.state.full {
+    color: var(--red);
+}
+
+.person-next {
+    display: block;
+    margin-top: 2px;
+    color: var(--muted);
+}
+
+/* open work list: "Raised: late" tag next to the priority */
+.raised-tag {
+    display: inline-block;
+    margin-left: 6px;
+    font-size: 12px;
+    color: var(--red);
+    white-space: nowrap;
+}

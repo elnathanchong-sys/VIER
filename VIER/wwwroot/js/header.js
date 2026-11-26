@@ -27,6 +27,20 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
+    // language / currency: the page reloads after the change,
+    // so remember where the user was and scroll back there (instead of jumping to the top)
+    document.querySelectorAll("form.keep-scroll").forEach(function (form) {
+        form.addEventListener("submit", function () {
+            sessionStorage.setItem("vier-scroll", window.scrollY);
+        });
+    });
+
+    const savedScroll = sessionStorage.getItem("vier-scroll");
+    if (savedScroll !== null) {
+        sessionStorage.removeItem("vier-scroll");
+        window.scrollTo({ top: parseInt(savedScroll), behavior: "instant" });
+    }
+
     // esc key also closes it
     document.addEventListener("keydown", function (e) {
         if (e.key === "Escape") {

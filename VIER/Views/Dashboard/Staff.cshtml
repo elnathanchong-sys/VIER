@@ -1,0 +1,82 @@
+@model StaffVM
+@{
+    ViewBag.Title = "Staff Workload";
+    Layout = "_StaffLayout";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/housekeeping.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/summary.css" asp-append-version="true" />
+}
+
+<p class="sum-intro"><i class="bx bx-show"></i> Who is working on what. New work goes to the free person with the fewest open jobs.</p>
+
+<div class="sum-grid">
+
+    @foreach (var group in new[] { ("Housekeepers", "bx-spray-can", Model.Housekeepers), ("Technicians", "bx-wrench", Model.Technicians) })
+    {
+        <div class="glass-card sum-card">
+            <div class="sum-card-head">
+                <h2><i class="bx @group.Item2"></i> @group.Item1</h2>
+                <span class="muted">@group.Item3.Count(w => w.Busy) of @group.Item3.Count working</span>
+            </div>
+
+            @if (group.Item3.Count == 0)
+            {
+                <p class="muted">No one yet.</p>
+            }
+
+            @foreach (var w in group.Item3)
+            {
+                <div class="person">
+                    <div class="person-avatar">@w.Name.Substring(0, 1)</div>
+
+                    <div class="person-main">
+                        <div class="person-top">
+                            <b>@w.Name</b>
+                            <!-- Busy = working on one now, Full = at the limit but not started, Available = can take more -->
+                            @if (w.Busy)
+                            {
+                                <span class="state busy"><i class="bx bxs-circle"></i> Busy</span>
+                            }
+                            else if (w.Open >= w.Max)
+                            {
+                                <span class="state full"><i class="bx bxs-circle"></i> Full · @w.Waiting waiting to start</span>
+                            }
+                            else
+                            {
+                                <span class="state free"><i class="bx bxs-circle"></i> Available</span>
+                            }
+                        </div>
+
+                        <p class="person-now">
+                            @if (w.WorkingOn != "")
+                            {
+                                <span>Now: room @w.WorkingOn</span>
+                            }
+                            else
+                            {
+                                <span class="muted">Not started a job yet</span>
+                            }
+                            @if (w.Next != "")
+                            {
+                                <span class="person-next">Next: room @w.Next</span>
+                            }
+                        </p>
+
+                        <!-- open jobs out of the limit -->
+                        <div class="bar-row tight">
+                            <div class="bar-track"><div class="bar-fill @(w.Open >= w.Max ? "full" : "")" data-width="@(w.Open * 100 / w.Max)"></div></div>
+                            <span class="nowrap muted">@w.Open / @w.Max open · @w.DoneToday done today</span>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+</div>
+
+@section Scripts {
+    <script src="/js/summary.js" asp-append-version="true"></script>
+}

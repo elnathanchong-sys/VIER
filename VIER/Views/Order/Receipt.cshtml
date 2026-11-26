@@ -1,0 +1,122 @@
+@model ServiceOrder
+@inject Helper hp
+@{
+    ViewBag.Title = hp.T("Receipt") + " " + Model.OrderNo;
+    Layout = "_Layout";
+
+    bool usesDays = ServiceRules.UsesDays(Model.Service.ChargeUnit);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/order.css" asp-append-version="true" />
+}
+
+<section class="order-page">
+    <div class="receipt-bar">
+        <a href="/Order/MyStay" class="back-link"><i class="bx bx-arrow-back"></i> @hp.T("MyStay")</a>
+        <div class="receipt-actions">
+            <a href="/Order/Index" class="home-btn line"><i class="bx bx-plus"></i> @hp.T("OrderAnother")</a>
+            <button type="button" class="home-btn line" data-print><i class="bx bx-printer"></i> @hp.T("Print")</button>
+        </div>
+    </div>
+
+    <div class="receipt">
+        <div class="receipt-head">
+            <div>
+                <p class="logo">Vier</p>
+                <p class="order-small">VIER Hotel, Kota Kinabalu, Sabah</p>
+            </div>
+            <div class="receipt-no">
+                <p class="label">@hp.T("Receipt")</p>
+                <p class="mono">@Model.OrderNo</p>
+                <span class="tag tag-@Model.Status.Replace(" ", "-").ToLower()">@hp.T(Model.Status)</span>
+            </div>
+        </div>
+
+        <div class="receipt-info">
+            <div>
+                <p class="label">@hp.T("Guest")</p>
+                <p>@Model.Guest.Name</p>
+                <p class="order-small">@Model.GuestEmail</p>
+            </div>
+            <div>
+                <p class="label">@hp.T("Stay")</p>
+                <p>@Model.BookingRef · @hp.T("Room") @Model.RoomNumber</p>
+            </div>
+            <div>
+                <p class="label">@hp.T("ServiceTime")</p>
+                <p>@Model.ServiceTime.ToString("dddd d MMM yyyy, h:mm tt")</p>
+            </div>
+        </div>
+
+        <table class="receipt-table">
+            <thead>
+                <tr>
+                    <th>@hp.T("Item")</th>
+                    <th>@hp.T("Price")</th>
+                    <th>@hp.T(ServiceRules.QuantityWord(Model.Service.ChargeUnit))</th>
+                    @if (usesDays)
+                    {
+                        <th>@hp.T(ServiceRules.DaysWord(Model.Service.ChargeUnit))</th>
+                    }
+                    <th>@hp.T("Amount")</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>
+                        @Model.Service.Name
+                        @if (Model.Note != null)
+                        {
+                            <span class="order-small">@hp.T("Note"): @Model.Note</span>
+                        }
+                    </td>
+                    <td>@Helper.RM(Model.UnitPrice)</td>
+                    <td>@Model.Quantity</td>
+                    @if (usesDays)
+                    {
+                        <td>@Model.Days</td>
+                    }
+                    <td>@Helper.RM(Model.TotalPaid)</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- the receipt always shows MYR, that is what the card was charged -->
+        <div class="receipt-total">
+            <div class="sum-line total"><span>@hp.T("TotalPaid")</span><b>@Helper.RM(Model.TotalPaid)</b></div>
+            <p class="order-small">@string.Format(hp.T("PaidBy"), Model.PaidAt.ToString("d MMM yyyy, h:mm tt"), Model.CardType, Model.CardLast4)</p>
+
+            @if (Model.Status == "Cancelled")
+            {
+                <div class="sum-line refund">
+                    <span>@hp.T("Refund")</span>
+                    <b>@Helper.RM(Model.RefundAmount ?? 0)</b>
+                </div>
+                <p class="order-small">
+                    @hp.T("Cancelled") @Model.CancelledAt?.ToString("d MMM yyyy, h:mm tt")
+                    @if (Model.CancelReason != null)
+                    {
+                        <span>· @Model.CancelReason</span>
+                    }
+                    @if ((Model.RefundAmount ?? 0) == 0)
+                    {
+                        <span>· @hp.T("RuleNoRefund")</span>
+                    }
+                </p>
+            }
+        </div>
+
+        @if (!Model.Service.IsTracked && Model.Status == "Confirmed")
+        {
+            <p class="receipt-show"><i class="bx bx-receipt"></i> @hp.T("ShowReceipt")</p>
+        }
+
+        <p class="receipt-foot">@hp.T("SimulatedNote")</p>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="/js/order.js" asp-append-version="true"></script>
+}

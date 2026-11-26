@@ -25,6 +25,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<Helper>();
+
+// TEMPORARY: fake bookings for Additional Services (swap for Jefferson's real bookings later)
+builder.Services.AddScoped<IBookingLookup, TempBookingLookup>();
 var app = builder.Build();
 
 app.UseDeveloperExceptionPage();

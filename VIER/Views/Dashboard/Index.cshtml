@@ -1,10 +1,136 @@
+@model OverviewVM
 @{
-    ViewBag.Title = "Dashboard";
+    ViewBag.Title = "Overview";
     Layout = "_StaffLayout";
+
+    int late = Model.LateTasks + Model.LateRequests;
+    DateTime now = DateTime.Now;
 }
 
-<div class="glass-card placeholder">
-    <i class="bx bx-grid-alt"></i>
-    <h2>Dashboard page</h2>
-    <p>Today's numbers from every module will show here.</p>
+@section Styles {
+    <link rel="stylesheet" href="/css/housekeeping.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/summary.css" asp-append-version="true" />
+}
+
+<p class="sum-intro"><i class="bx bx-show"></i> Read-only view of today. Supervisors handle the boards.</p>
+
+<!-- headline numbers -->
+<div class="sum-tiles">
+    <a href="/Dashboard/Operations" class="glass-card summary sum-link">
+        <i class="bx bx-spray-can"></i>
+        <div>
+            <p class="summary-num">@Model.OpenTasks</p>
+            <p class="summary-label">Open cleaning tasks</p>
+        </div>
+    </a>
+    <a href="/Dashboard/Operations" class="glass-card summary sum-link">
+        <i class="bx bx-wrench"></i>
+        <div>
+            <p class="summary-num">@Model.OpenRequests</p>
+            <p class="summary-label">Open maintenance</p>
+        </div>
+    </a>
+    <div class="glass-card summary @(late > 0 ? "sum-late" : "")">
+        <i class="bx bx-alarm-exclamation"></i>
+        <div>
+            <p class="summary-num">@late</p>
+            <p class="summary-label">Running late</p>
+        </div>
+    </div>
+    <a href="/Dashboard/Sales" class="glass-card summary sum-link">
+        <i class="bx bx-wallet"></i>
+        <div>
+            <p class="summary-num">@Helper.RM(Model.SalesToday)</p>
+            <p class="summary-label">Service sales today</p>
+        </div>
+    </a>
 </div>
+
+<div class="sum-grid wide-left">
+
+    <!-- late work, most late first -->
+    <div class="glass-card sum-card">
+        <div class="sum-card-head">
+            <h2>Needs attention</h2>
+            <span class="muted">@late late</span>
+        </div>
+
+        @if (Model.Late.Count == 0)
+        {
+            <div class="sum-empty">
+                <i class="bx bx-check-circle"></i>
+                <p>Nothing is running late. Everything is on time.</p>
+            </div>
+        }
+        else
+        {
+            <table class="glass-table">
+                <thead>
+                    <tr>
+                        <th>Room</th>
+                        <th>What</th>
+                        <th>Priority</th>
+                        <th>Ready by</th>
+                        <th>Who</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var x in Model.Late)
+                    {
+                        <tr>
+                            <td class="nowrap">
+                                <i class="bx @(x.IsCleaning ? "bx-spray-can" : "bx-wrench") muted"></i>
+                                <b>@x.Room</b>
+                            </td>
+                            <td>@x.What</td>
+                            <td><span class="badge priority-@x.Priority.ToLower()">@x.Priority</span></td>
+                            <td class="nowrap">
+                                @x.ReadyBy.ToString("h:mm tt")
+                                @if (x.ReadyBy < now)
+                                {
+                                    int over = (int)(now - x.ReadyBy).TotalMinutes;
+                                    <span class="late-tag">@(over < 1 ? "Just now" : over + " min over")</span>
+                                }
+                            </td>
+                            <td>
+                                @if (x.AssignedTo == "")
+                                {
+                                    <span class="muted">In the queue</span>
+                                }
+                                else
+                                {
+                                    <span>@x.AssignedTo</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+
+    <!-- small numbers that link to the other pages -->
+    <div class="sum-side">
+        <a href="/Dashboard/Staff" class="glass-card sum-mini">
+            <p class="sum-mini-label">Staff working now</p>
+            <p class="sum-mini-num">@Model.StaffBusy <span>/ @Model.StaffTotal</span></p>
+            <div class="bar-track"><div class="bar-fill" data-width="@(Model.StaffTotal == 0 ? 0 : Model.StaffBusy * 100 / Model.StaffTotal)"></div></div>
+            <span class="sum-more">Staff workload <i class="bx bx-right-arrow-alt"></i></span>
+        </a>
+        <a href="/Dashboard/Operations" class="glass-card sum-mini">
+            <p class="sum-mini-label">Finished today</p>
+            <p class="sum-mini-num">@Model.DoneToday <span>tasks and repairs</span></p>
+            <span class="sum-more">Cleaning &amp; Maintenance <i class="bx bx-right-arrow-alt"></i></span>
+        </a>
+        <a href="/Dashboard/Sales" class="glass-card sum-mini">
+            <p class="sum-mini-label">Services happening today</p>
+            <p class="sum-mini-num">@Model.ServicesDueToday <span>· @Model.OrdersToday ordered today</span></p>
+            <span class="sum-more">Service sales <i class="bx bx-right-arrow-alt"></i></span>
+        </a>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script src="/js/summary.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,168 @@
+@model OperationsVM
+@{
+    ViewBag.Title = "Cleaning & Maintenance";
+    Layout = "_StaffLayout";
+
+    string[] states = ["Queued", "Assigned", "In Progress", "Completed", "Cancelled"];
+    int maxType = Model.OpenByType.Values.DefaultIfEmpty(0).Max();
+    int maxCategory = Model.OpenByCategory.Values.DefaultIfEmpty(0).Max();
+    int maxPriority = Model.OpenByPriority.Values.DefaultIfEmpty(0).Max();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/housekeeping.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/summary.css" asp-append-version="true" />
+}
+
+<p class="sum-intro"><i class="bx bx-show"></i> Today's cleaning tasks and repairs. "Completed" and "Cancelled" count only today.</p>
+
+<!-- cleaning: one number per status -->
+<div class="glass-card sum-card">
+    <div class="sum-card-head">
+        <h2><i class="bx bx-spray-can"></i> Cleaning tasks</h2>
+        @if (Model.LateTasks > 0)
+        {
+            <span class="late-tag">@Model.LateTasks late</span>
+        }
+    </div>
+    <div class="sum-states">
+        @foreach (var s in states)
+        {
+            <div class="sum-state">
+                <b>@Model.TaskCounts.GetValueOrDefault(s)</b>
+                <span class="badge status-@s.Replace(" ", "-").ToLower()">@s</span>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- maintenance: one number per status -->
+<div class="glass-card sum-card">
+    <div class="sum-card-head">
+        <h2><i class="bx bx-wrench"></i> Maintenance requests</h2>
+        @if (Model.LateRequests > 0)
+        {
+            <span class="late-tag">@Model.LateRequests late</span>
+        }
+    </div>
+    <div class="sum-states">
+        @foreach (var s in states)
+        {
+            <div class="sum-state">
+                <b>@Model.RequestCounts.GetValueOrDefault(s)</b>
+                <span class="badge status-@s.Replace(" ", "-").ToLower()">@s</span>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="sum-grid three">
+
+    <div class="glass-card sum-card">
+        <h2>Open cleaning by type</h2>
+        @foreach (var x in Model.OpenByType)
+        {
+            <div class="bar-row">
+                <span class="bar-name">@x.Key</span>
+                <div class="bar-track"><div class="bar-fill" data-width="@(maxType == 0 ? 0 : x.Value * 100 / maxType)"></div></div>
+                <b>@x.Value</b>
+            </div>
+        }
+    </div>
+
+    <div class="glass-card sum-card">
+        <h2>Open maintenance by category</h2>
+        @foreach (var x in Model.OpenByCategory)
+        {
+            <div class="bar-row">
+                <span class="bar-name">@x.Key</span>
+                <div class="bar-track"><div class="bar-fill" data-width="@(maxCategory == 0 ? 0 : x.Value * 100 / maxCategory)"></div></div>
+                <b>@x.Value</b>
+            </div>
+        }
+    </div>
+
+    <div class="glass-card sum-card">
+        <h2>Open work by priority</h2>
+        @foreach (var x in Model.OpenByPriority)
+        {
+            <div class="bar-row">
+                <span class="bar-name">@x.Key</span>
+                <div class="bar-track"><div class="bar-fill priority-@x.Key.ToLower()" data-width="@(maxPriority == 0 ? 0 : x.Value * 100 / maxPriority)"></div></div>
+                <b>@x.Value</b>
+            </div>
+        }
+        <p class="muted sum-note">Late work is raised to High when a supervisor opens a board.</p>
+    </div>
+
+</div>
+
+<!-- the list behind the numbers: why something is High -->
+<div class="glass-card sum-card">
+    <div class="sum-card-head">
+        <h2>Open work</h2>
+        <span class="muted">@Model.OpenWork.Count open · High first</span>
+    </div>
+
+    @if (Model.OpenWork.Count == 0)
+    {
+        <p class="muted">No open cleaning tasks or repairs.</p>
+    }
+    else
+    {
+        <table class="glass-table">
+            <thead>
+                <tr>
+                    <th>Room</th>
+                    <th>What</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Who</th>
+                    <th>Ready by</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var x in Model.OpenWork)
+                {
+                    <tr>
+                        <td class="nowrap">
+                            <i class="bx @(x.IsCleaning ? "bx-spray-can" : "bx-wrench") muted"></i>
+                            <b>@x.Room</b>
+                        </td>
+                        <td>@x.What</td>
+                        <td class="nowrap">
+                            <span class="badge priority-@x.Priority.ToLower()">@x.Priority</span>
+                            @if (x.RaisedAt != null)
+                            {
+                                <span class="raised-tag" title="Raised to High by the system because it was running late">Raised: late @x.RaisedAt.Value.ToString("h:mm tt")</span>
+                            }
+                        </td>
+                        <td><span class="badge status-@x.Status.Replace(" ", "-").ToLower()">@x.Status</span></td>
+                        <td>
+                            @if (x.AssignedTo == "")
+                            {
+                                <span class="muted">In the queue</span>
+                            }
+                            else
+                            {
+                                <span>@x.AssignedTo</span>
+                            }
+                        </td>
+                        <td class="nowrap">
+                            @x.ReadyBy.ToString("h:mm tt")
+                            @if (x.IsLate)
+                            {
+                                <span class="late-tag">Late</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p class="muted sum-note">High with no "Raised" tag was set High when it was created (e.g. checkout cleans).</p>
+    }
+</div>
+
+@section Scripts {
+    <script src="/js/summary.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,228 @@
+@model OrderVM
+@inject Helper hp
+@{
+    var service = (Service)ViewBag.Service;
+    var stays = (List<StayInfo>)ViewBag.Stays;
+    var slots = (List<string>)ViewBag.Slots;
+
+    ViewBag.Title = hp.T("Order") + " " + service.Name;
+    Layout = "_Layout";
+
+    bool usesDays = ServiceRules.UsesDays(service.ChargeUnit);
+    bool perPerson = ServiceRules.PerPerson(service.ChargeUnit);
+
+    // the chosen currency is only an estimate, the card is charged in MYR
+    string currency = hp.CurrentCurrency();
+    decimal rate = Helper.Currencies[currency];
+
+    // shown when the availability check failed
+    string? unavailable = ViewBag.Unavailable as string;
+    DateTime? nextTime = ViewBag.NextTime as DateTime?;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/order.css" asp-append-version="true" />
+}
+
+<section class="order-page">
+    <a href="/Order/Index" class="back-link"><i class="bx bx-arrow-back"></i> @hp.T("AllServices")</a>
+
+    <div class="order-layout">
+
+        <!-- the form -->
+        <form asp-action="Create" method="post" class="order-form" id="orderForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ServiceId" />
+
+            <p class="label">@hp.T("OrderService")</p>
+            <h1 class="big-title">@service.Name</h1>
+
+            @if (unavailable != null)
+            {
+                <div class="order-alert">
+                    <i class="bx bx-calendar-x"></i>
+                    <div>
+                        <p><b>@hp.T("NotAvailable")</b> @unavailable</p>
+                        @if (nextTime != null)
+                        {
+                            <p>
+                                @hp.T("NextAvailable") <b>@nextTime.Value.ToString("dddd d MMM, h:mm tt")</b>
+                                <button type="button" class="link-btn" id="useNextTime"
+                                        data-date="@nextTime.Value.ToString("yyyy-MM-dd")"
+                                        data-slot="@nextTime.Value.ToString("HH:mm")">@hp.T("UseThisTime")</button>
+                            </p>
+                        }
+                        else
+                        {
+                            <p>@hp.T("NoFreeTime")</p>
+                        }
+                        <p class="order-small">@hp.T("EnterCardAgain")</p>
+                    </div>
+                </div>
+            }
+
+            <div asp-validation-summary="ModelOnly" class="field-error"></div>
+
+            <!-- 1. when -->
+            <h2 class="form-step"><span>1</span> @hp.T("StepWhen")</h2>
+
+            <div class="field">
+                <label asp-for="BookingRef">@hp.T("Booking")</label>
+                <select asp-for="BookingRef" id="bookingRef">
+                    @foreach (var s in stays)
+                    {
+                        <option value="@s.BookingRef"
+                                data-checkin="@s.CheckIn.ToString("yyyy-MM-dd")"
+                                data-checkout="@s.CheckOut.ToString("yyyy-MM-dd")">
+                            @s.Label (@s.Guests @hp.T("GuestsWord"))
+                        </option>
+                    }
+                </select>
+                <span asp-validation-for="BookingRef" class="field-error"></span>
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label asp-for="ServiceDate">@hp.T("Date")</label>
+                    <input asp-for="ServiceDate" type="date" id="serviceDate" />
+                    <span asp-validation-for="ServiceDate" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="ServiceSlot">@hp.T("Time")</label>
+                    <!-- order.js asks the server which times are free and greys out the rest -->
+                    <select asp-for="ServiceSlot" id="serviceSlot"
+                            data-url="/Order/Slots"
+                            data-service="@service.Id"
+                            data-full="@hp.T("Full")"
+                            data-none="@hp.T("DayFull")">
+                        <option value="">@hp.T("Choose")</option>
+                        @foreach (var slot in slots)
+                        {
+                            <option value="@slot">@DateTime.Today.Add(TimeSpan.Parse(slot)).ToString("h:mm tt")</option>
+                        }
+                    </select>
+                    <div class="day-full" id="slotHint"><i class="bx bx-calendar-x"></i><span></span></div>
+                    <span asp-validation-for="ServiceSlot" class="field-error"></span>
+                </div>
+            </div>
+
+            <!-- 2. how many -->
+            <h2 class="form-step"><span>2</span> @hp.T("StepHowMany")</h2>
+
+            <div class="field-row">
+                <div class="field">
+                    <label asp-for="Quantity">@hp.T(ServiceRules.QuantityWord(service.ChargeUnit))</label>
+                    <input asp-for="Quantity" type="number" min="1" max="@service.MaxPerOrder" id="quantity" />
+                    <span class="field-hint">@string.Format(hp.T("UpTo"), service.MaxPerOrder)@(perPerson ? hp.T("NotMoreThanGuests") : "")</span>
+                    <span asp-validation-for="Quantity" class="field-error"></span>
+                </div>
+
+                @if (usesDays)
+                {
+                    <div class="field">
+                        <label asp-for="Days">@hp.T(ServiceRules.DaysWord(service.ChargeUnit))</label>
+                        <input asp-for="Days" type="number" min="1" id="days" />
+                        <span class="field-hint">@hp.T("StartingOnDate")</span>
+                        <span asp-validation-for="Days" class="field-error"></span>
+                    </div>
+                }
+                else
+                {
+                    <input type="hidden" asp-for="Days" id="days" value="1" />
+                }
+            </div>
+
+            <div class="field">
+                <label asp-for="Note">@hp.T("NoteOptional")</label>
+                <textarea asp-for="Note" rows="2" maxlength="200" placeholder="@hp.T("NotePlaceholder")"></textarea>
+                <span asp-validation-for="Note" class="field-error"></span>
+            </div>
+
+            <!-- 3. payment -->
+            <h2 class="form-step"><span>3</span> @hp.T("StepPayment")</h2>
+            <p class="order-small"><i class="bx bx-lock-alt"></i> @hp.T("SimulatedPayment")</p>
+
+            <div class="field">
+                <label asp-for="CardNumber">@hp.T("CardNumber")</label>
+                <div class="card-box">
+                    <input asp-for="CardNumber" id="cardNumber" inputmode="numeric" maxlength="19" autocomplete="off" placeholder="1234 5678 9012 3456" />
+                    <span class="card-type" id="cardType"></span>
+                </div>
+                <span asp-validation-for="CardNumber" class="field-error"></span>
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label asp-for="CardExpiry">@hp.T("Expiry")</label>
+                    <input asp-for="CardExpiry" id="cardExpiry" maxlength="5" autocomplete="off" placeholder="MM/YY" />
+                    <span asp-validation-for="CardExpiry" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="CardCvv">CVV</label>
+                    <input asp-for="CardCvv" type="password" maxlength="3" inputmode="numeric" autocomplete="off" placeholder="123" />
+                    <span asp-validation-for="CardCvv" class="field-error"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="home-btn solid wide">@hp.T("Pay") <span id="payTotal"></span></button>
+        </form>
+
+        <!-- summary on the right -->
+        <aside class="order-summary" id="summary"
+               data-price="@service.Price"
+               data-rate="@rate"
+               data-currency="@currency"
+               data-uses-days="@(usesDays ? "yes" : "no")">
+
+            <div class="sum-photo">
+                @if (service.ImagePath != null)
+                {
+                    <img src="@service.ImagePath" alt="@service.Name" />
+                }
+                else
+                {
+                    <div class="svc-photo-empty"><i class="bx @ServiceRules.CategoryIcon(service.Category)"></i></div>
+                }
+            </div>
+
+            <p class="label">@hp.T("Summary")</p>
+            <h3>@service.Name</h3>
+            @if (service.Description != null)
+            {
+                <p class="svc-desc">@service.Description</p>
+            }
+
+            <div class="sum-line"><span>@hp.T("Price")</span><b>@hp.Money(service.Price) @hp.T(ServiceRules.UnitWords(service.ChargeUnit))</b></div>
+            <div class="sum-line"><span>@hp.T(ServiceRules.QuantityWord(service.ChargeUnit))</span><b id="sumQty">1</b></div>
+            @if (usesDays)
+            {
+                <div class="sum-line"><span>@hp.T(ServiceRules.DaysWord(service.ChargeUnit))</span><b id="sumDays">1</b></div>
+            }
+            <div class="sum-line total"><span>@hp.T("Total")</span><b id="sumTotal"></b></div>
+            @if (currency != "MYR")
+            {
+                <p class="order-small">@hp.T("ChargedInMyr") <b id="sumMyr"></b></p>
+            }
+
+            <ul class="sum-rules">
+                @if (ServiceRules.HoursText(service) != "")
+                {
+                    <li><i class="bx bx-door-open"></i> @string.Format(hp.T("RuleHours"), ServiceRules.HoursText(service))</li>
+                }
+                <li><i class="bx bx-time-five"></i> @string.Format(hp.T("RuleCutOff"), service.CutOffHours)</li>
+                <li><i class="bx bx-edit"></i> @string.Format(hp.T("RuleChange"), service.CutOffHours)</li>
+                <li><i class="bx bx-wallet"></i> @(service.IsRefundable ? hp.T("RuleRefund") : hp.T("RuleNoRefund"))</li>
+                @if (service.IsTracked)
+                {
+                    <li><i class="bx bx-radar"></i> @hp.T("RuleTracked")</li>
+                }
+            </ul>
+        </aside>
+
+    </div>
+</section>
+
+@section Scripts {
+    <script src="/js/order.js" asp-append-version="true"></script>
+}

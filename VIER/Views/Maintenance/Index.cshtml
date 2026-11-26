@@ -6,12 +6,24 @@
     // status tabs (empty = all)
     string[] tabs = ["", "Queued", "Assigned", "In Progress", "Completed", "Cancelled"];
     int all = Model.Counts.Values.Sum();
+
+    // how many late requests were raised to High when the board opened
+    int raised = ViewBag.Raised is int raisedCount ? raisedCount : 0;
+    DateTime now = DateTime.Now;
 }
 
 @section Styles {
     @* the board uses the same card / bar styles as housekeeping *@
     <link rel="stylesheet" href="/css/housekeeping.css" asp-append-version="true" />
     <link rel="stylesheet" href="/css/maintenance.css" asp-append-version="true" />
+}
+
+@if (raised > 0)
+{
+    <div class="late-alert">
+        <i class="bx bx-alarm-exclamation"></i>
+        <span><b>@raised late request(s)</b> were raised to High priority and are given out first.</span>
+    </div>
 }
 
 <!-- technician cards -->
@@ -102,6 +114,7 @@
                     <th>Priority</th>
                     <th>Status</th>
                     <th>Technician</th>
+                    <th>Fix by</th>
                     <th>Reported</th>
                     <th></th>
                 </tr>
@@ -139,10 +152,21 @@
                             }
                         </td>
                         <td class="nowrap">
+                            @r.ReadyBy.ToString("d MMM, h:mm tt")
+                            @if (TaskDispatcher.IsLate(r, now))
+                            {
+                                <span class="late-tag"><i class="bx bx-time-five"></i> Late</span>
+                            }
+                        </td>
+                        <td class="nowrap">
                             @r.CreatedAt.ToString("d MMM, h:mm tt")
                             @if (r.ReportedBy != null)
                             {
-                                <span class="note">by @r.ReportedBy.Name</span>
+                                <span class="note">by @r.ReportedBy.Name @(r.ReportedBy.Role == "Guest" ? "(guest)" : "")</span>
+                            }
+                            @if (r.BookingRef != null)
+                            {
+                                <span class="note mono">@r.BookingRef</span>
                             }
                         </td>
                         <td class="actions">
@@ -212,6 +236,16 @@
             </div>
 
             <p class="modal-hint"><i class="bx bx-info-circle"></i> The request is given to a free technician straight away. If nobody is free it waits in the queue.</p>
+            <p class="modal-hint">
+                <i class="bx bx-time-five"></i>
+                <span>
+                    Fix-by time is set from the priority:
+                    @foreach (var w in TaskDispatcher.MaintenanceWindow)
+                    {
+                        <span class="hint-chip">@w.Key @(w.Value / 60.0) h</span>
+                    }
+                </span>
+            </p>
 
             <div class="modal-actions">
                 <button type="button" class="pill-btn modal-close">Back</button>

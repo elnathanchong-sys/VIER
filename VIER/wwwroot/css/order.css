@@ -1,0 +1,1046 @@
+﻿/* guest pages: order a service, receipt, my stay, report a problem */
+
+.order-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 50px 40px 90px;
+}
+
+.order-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 30px;
+    margin-bottom: 34px;
+}
+
+.order-head-links {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+}
+
+.order-intro {
+    max-width: 620px;
+    margin: 0;
+    color: var(--muted);
+}
+
+.order-small {
+    display: block;
+    margin: 2px 0;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.order-empty {
+    padding: 30px 0;
+    color: var(--muted);
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 24px;
+    color: inherit;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+    .back-link:hover {
+        color: var(--link-hover);
+    }
+
+/* info box (no booking yet etc.) */
+.order-note {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+    padding: 16px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+}
+
+    .order-note i {
+        font-size: 22px;
+    }
+
+    .order-note p {
+        margin: 0;
+    }
+
+/* extra button styles */
+.home-btn.wide {
+    width: 100%;
+    margin-top: 10px;
+}
+
+.home-btn.danger {
+    background: var(--red);
+    color: #ffffff;
+}
+
+    .home-btn.danger:hover {
+        background: var(--red);
+        color: #ffffff;
+        opacity: 0.85;
+    }
+
+.home-btn i {
+    margin-right: 4px;
+}
+
+.link-btn {
+    margin-left: 8px;
+    padding: 0;
+    border: none;
+    border-bottom: 1px solid currentColor;
+    background: none;
+    color: inherit;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+/* ---------- service cards ---------- */
+.svc-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+}
+
+.svc-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    transition: border-color 0.2s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+    .svc-card:hover {
+        border-color: var(--border-strong);
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-lg);
+    }
+
+    .svc-card h3 {
+        margin: 0 0 8px;
+        font-size: 24px;
+    }
+
+    .svc-card .home-btn {
+        margin-top: auto;
+        text-align: center;
+    }
+
+/* photo on top of each card */
+.svc-photo {
+    position: relative;
+    height: 220px;
+    background: var(--card);
+    overflow: hidden;
+}
+
+    .svc-photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.6s ease;
+    }
+
+.svc-card:hover .svc-photo img {
+    transform: scale(1.05);
+}
+
+/* no photo yet: big category icon */
+.svc-photo-empty {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, var(--card), var(--accent));
+    color: var(--gold);
+    font-size: 64px;
+}
+
+/* category on the photo */
+.svc-cat {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    padding: 4px 12px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #1c1917;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+.svc-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 24px 26px 26px;
+}
+
+.svc-charged {
+    margin: -8px 0 14px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.svc-staff-note {
+    margin: auto 0 0;
+    font-size: 13px;
+    font-style: italic;
+    color: var(--muted);
+}
+
+/* ---------- how it works ---------- */
+.how-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-bottom: 40px;
+    padding: 26px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+}
+
+.how-step {
+    display: flex;
+    gap: 16px;
+}
+
+    .how-step span {
+        font-family: var(--font-title);
+        font-size: 30px;
+        line-height: 1;
+        color: var(--gold);
+    }
+
+    .how-step h3 {
+        margin: 0 0 4px;
+        font-size: 18px;
+    }
+
+    .how-step p {
+        margin: 0;
+        font-size: 14px;
+        color: var(--muted);
+    }
+
+/* ---------- category tabs ---------- */
+.cat-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 26px;
+}
+
+.cat-tab {
+    padding: 9px 20px;
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    color: var(--text);
+    font-family: var(--font-title);
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+    .cat-tab:hover {
+        background: var(--accent);
+        color: var(--accent-text);
+    }
+
+    .cat-tab.active {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--inverse);
+    }
+
+.svc-desc {
+    margin: 0 0 14px;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.svc-price {
+    margin: 0 0 14px;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+    .svc-price span {
+        font-size: 13px;
+        font-weight: normal;
+        color: var(--muted);
+    }
+
+.svc-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 22px;
+}
+
+    .svc-chips span {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 10px;
+        background: var(--card);
+        font-size: 12px;
+    }
+
+/* ---------- order form ---------- */
+.order-layout {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 40px;
+    align-items: start;
+}
+
+.order-form {
+    max-width: 680px;
+}
+
+.form-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 28px 0 14px;
+    font-size: 20px;
+}
+
+    .form-step span {
+        width: 28px;
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--ink);
+        color: var(--inverse);
+        font-size: 14px;
+    }
+
+/* the guest pages don't load staff.css, so the fields are styled here */
+.field {
+    flex: 1;
+    margin-bottom: 16px;
+}
+
+    .field label {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 13px;
+        font-weight: bold;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+        width: 100%;
+        padding: 12px 14px;
+        border: 1px solid var(--border-strong);
+        background: var(--field);
+        color: var(--text);
+        font-family: var(--font-body);
+        font-size: 15px;
+    }
+
+        .field input:focus,
+        .field select:focus,
+        .field textarea:focus {
+            outline: none;
+            border-color: var(--text);
+        }
+
+    .field textarea {
+        resize: vertical;
+    }
+
+.field-row {
+    display: flex;
+    gap: 16px;
+}
+
+.field-hint {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.field-error {
+    display: block;
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--red);
+}
+
+    .field-error ul {
+        margin: 0 0 10px;
+        padding-left: 18px;
+    }
+
+/* card number box with the card type on the right */
+.card-box {
+    position: relative;
+}
+
+.card-type {
+    position: absolute;
+    right: 14px;
+    top: 12px;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    color: var(--muted);
+}
+
+/* "not available" box */
+.order-alert {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 16px 20px;
+    background: var(--red-bg);
+    color: var(--red);
+}
+
+    .order-alert i {
+        font-size: 24px;
+    }
+
+    .order-alert p {
+        margin: 0 0 4px;
+    }
+
+    .order-alert .order-small {
+        color: var(--red);
+    }
+
+/* summary on the right */
+.order-summary {
+    position: sticky;
+    top: 140px;
+    padding: 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+}
+
+    .order-summary h3 {
+        margin: 0 0 8px;
+        font-size: 24px;
+    }
+
+.sum-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+}
+
+    .sum-line.total {
+        border-bottom: none;
+        font-size: 18px;
+    }
+
+    .sum-line.refund {
+        color: var(--green);
+    }
+
+.sum-rules {
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+    .sum-rules li {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+
+        .sum-rules li i {
+            margin-top: 2px;
+        }
+
+/* ---------- status tags ---------- */
+.tag {
+    display: inline-block;
+    padding: 4px 12px;
+    background: var(--grey-bg);
+    color: var(--grey);
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.tag-confirmed,
+.tag-received,
+.tag-assigned {
+    background: var(--blue-bg);
+    color: var(--blue);
+}
+
+.tag-preparing,
+.tag-on-the-way,
+.tag-in-progress,
+.tag-being-fixed {
+    background: var(--amber-bg);
+    color: var(--amber);
+}
+
+.tag-completed,
+.tag-fixed {
+    background: var(--green-bg);
+    color: var(--green);
+}
+
+.tag-cancelled {
+    background: var(--red-bg);
+    color: var(--red);
+}
+
+/* ---------- receipt ---------- */
+.receipt-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 760px;
+    margin: 0 auto;
+}
+
+.receipt {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 40px;
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+}
+
+.receipt-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+    .receipt-head .logo {
+        margin: 0;
+        font-size: 44px;
+    }
+
+.receipt-no {
+    text-align: right;
+}
+
+    .receipt-no .label {
+        margin-bottom: 4px;
+    }
+
+    .receipt-no p {
+        margin: 0 0 6px;
+    }
+
+.receipt-info {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    padding: 20px 0;
+}
+
+    .receipt-info .label {
+        margin-bottom: 4px;
+    }
+
+    .receipt-info p {
+        margin: 0;
+    }
+
+.receipt-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+    .receipt-table th {
+        padding: 10px 8px;
+        border-bottom: 2px solid var(--text);
+        font-size: 12px;
+        letter-spacing: 1px;
+        text-align: left;
+        text-transform: uppercase;
+    }
+
+    .receipt-table td {
+        padding: 12px 8px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+    }
+
+        .receipt-table th:last-child,
+        .receipt-table td:last-child {
+            text-align: right;
+        }
+
+.receipt-total {
+    max-width: 340px;
+    margin: 14px 0 0 auto;
+}
+
+.receipt-show {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 24px 0 0;
+    padding: 12px 16px;
+    background: var(--card);
+    font-weight: bold;
+}
+
+.receipt-foot {
+    margin: 24px 0 0;
+    font-size: 12px;
+    text-align: center;
+    color: var(--muted);
+}
+
+/* only the receipt is printed */
+@media print {
+    .site-header,
+    .site-footer,
+    .receipt-bar,
+    .toast-area {
+        display: none;
+    }
+
+    .order-page {
+        padding: 0;
+    }
+
+    .receipt {
+        border: none;
+    }
+}
+
+/* ---------- my stay ---------- */
+.stay-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 40px;
+}
+
+.stay-card {
+    min-width: 260px;
+    padding: 20px 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+}
+
+    .stay-card.now {
+        border-color: var(--border-strong);
+        background: var(--card);
+    }
+
+    .stay-card .label {
+        margin-bottom: 6px;
+    }
+
+    .stay-card h3 {
+        margin: 0 0 4px;
+        font-size: 22px;
+    }
+
+    .stay-card p {
+        margin: 0;
+    }
+
+.track-section {
+    margin-bottom: 40px;
+}
+
+.track-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 14px;
+}
+
+    .track-head h2 {
+        margin: 0;
+        font-size: 26px;
+    }
+
+.track-card {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 14px;
+    padding: 22px 26px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+}
+
+    .track-card.closed {
+        opacity: 0.7;
+    }
+
+/* small photo on the left of each order */
+.track-thumb {
+    width: 96px;
+    height: 96px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--card);
+    color: var(--gold);
+    font-size: 34px;
+    overflow: hidden;
+}
+
+    .track-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+.track-main {
+    flex: 1;
+    min-width: 0;
+}
+
+/* photo above the order summary */
+.sum-photo {
+    height: 170px;
+    margin: -28px -28px 20px;
+    overflow: hidden;
+}
+
+    .sum-photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .sum-photo .svc-photo-empty {
+        font-size: 48px;
+    }
+
+/* buttons above the receipt */
+.receipt-actions {
+    display: flex;
+    gap: 22px;
+}
+
+.track-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+}
+
+    .track-top h3 {
+        margin: 0;
+        font-size: 20px;
+    }
+
+        .track-top h3 .order-small {
+            display: inline;
+            margin-left: 6px;
+        }
+
+.track-desc {
+    margin: 10px 0 0;
+    font-size: 14px;
+}
+
+.track-eta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 14px 0 0;
+    font-size: 14px;
+}
+
+.track-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 22px;
+    margin-top: 12px;
+}
+
+    .track-actions .home-btn {
+        padding-top: 6px;
+        padding-bottom: 6px;
+    }
+
+/* stage bar: dots joined by a line */
+.stage-bar {
+    display: flex;
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+    .stage-bar li {
+        position: relative;
+        flex: 1;
+        padding-top: 22px;
+        font-size: 12px;
+        letter-spacing: 1px;
+        text-align: center;
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+
+        /* the dot */
+        .stage-bar li span {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 14px;
+            height: 14px;
+            margin-left: -7px;
+            border: 2px solid var(--border-strong);
+            border-radius: 50%;
+            background: var(--bg);
+            z-index: 1;
+        }
+
+        /* the line to the next dot */
+        .stage-bar li::after {
+            content: "";
+            position: absolute;
+            top: 6px;
+            left: 50%;
+            width: 100%;
+            height: 2px;
+            background: var(--border);
+        }
+
+        .stage-bar li:last-child::after {
+            display: none;
+        }
+
+        .stage-bar li.done,
+        .stage-bar li.now {
+            color: var(--text);
+            font-weight: bold;
+        }
+
+            .stage-bar li.done span {
+                border-color: var(--ink);
+                background: var(--ink);
+            }
+
+            .stage-bar li.done::after {
+                background: var(--ink);
+            }
+
+            /* the current stage pulses */
+            .stage-bar li.now span {
+                border-color: var(--link-hover);
+                background: var(--link-hover);
+                animation: stage-pulse 1.6s ease infinite;
+            }
+
+@keyframes stage-pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(160, 121, 28, 0.5);
+    }
+
+    100% {
+        box-shadow: 0 0 0 10px rgba(160, 121, 28, 0);
+    }
+}
+
+/* ---------- report a problem ---------- */
+.problem-box {
+    max-width: 680px;
+}
+
+/* ---------- guest pop-ups ---------- */
+.guest-modal {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 10, 10, 0.45);
+    z-index: 2000;
+}
+
+    .guest-modal.show {
+        display: flex;
+    }
+
+.guest-modal-box {
+    width: 520px;
+    padding: 28px 30px;
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lg);
+}
+
+.guest-modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+    .guest-modal-head h2 {
+        margin: 0;
+        font-size: 24px;
+    }
+
+    .guest-modal-head .guest-modal-close {
+        border: none;
+        background: none;
+        color: var(--text);
+        font-size: 24px;
+        cursor: pointer;
+    }
+
+.guest-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 22px;
+    margin-top: 20px;
+}
+
+/* ---------- small fixes and additions ---------- */
+
+/* lighter placeholders, so an empty box doesn't look filled in */
+.field input::placeholder,
+.field textarea::placeholder {
+    color: var(--muted);
+    opacity: 0.45;
+}
+
+/* "this day is full" warning under the time list */
+.day-full {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 12px 16px;
+    background: var(--red-bg);
+    border-left: 3px solid var(--red);
+    color: var(--red);
+    font-size: 15px;
+    font-weight: bold;
+}
+
+    .day-full.show {
+        display: flex;
+    }
+
+    .day-full i {
+        font-size: 22px;
+    }
+
+/* space between the intro and the note on Report a problem */
+.problem-box .order-intro {
+    margin-bottom: 28px;
+}
+
+/* my stay: hotel cancelled something */
+.notice-box {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 28px;
+    padding: 22px 26px;
+    background: var(--red-bg);
+    border-left: 4px solid var(--red);
+}
+
+    .notice-box > i {
+        font-size: 28px;
+        color: var(--red);
+    }
+
+.notice-body h3 {
+    margin: 0 0 8px;
+    font-size: 20px;
+    color: var(--red);
+}
+
+.notice-body p {
+    margin: 0 0 6px;
+    font-size: 15px;
+    color: var(--text);
+}
+
+.notice-body form {
+    margin-top: 12px;
+}
+
+/* my stay: jump to orders or problems */
+.jump-links {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+.jump-link {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    text-decoration: none;
+    transition: border-color 0.2s ease;
+}
+
+    .jump-link:hover {
+        border-color: var(--gold);
+    }
+
+    .jump-link i {
+        font-size: 24px;
+        color: var(--gold);
+    }
+
+    .jump-link span {
+        flex: 1;
+        font-family: var(--font-title);
+        font-size: 17px;
+    }
+
+    .jump-link b {
+        font-size: 14px;
+        color: var(--muted);
+    }
+
+/* the jump links land a bit below the sticky header */
+.track-section {
+    scroll-margin-top: 170px;
+}

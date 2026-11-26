@@ -1,0 +1,241 @@
+@model ServiceBoardVM
+@{
+    ViewBag.Title = "Service Board";
+    Layout = "_StaffLayout";
+
+    // status tabs (empty = all)
+    string[] tabs = ["", "Confirmed", "In Progress", "Completed", "Cancelled"];
+    int all = Model.Counts.Values.Sum();
+    string dateText = Model.Date?.ToString("yyyy-MM-dd") ?? "";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/housekeeping.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/service.css" asp-append-version="true" />
+}
+
+<!-- today's numbers -->
+<div class="summary-row">
+    <div class="glass-card summary">
+        <i class="bx bx-calendar-check"></i>
+        <div>
+            <p class="summary-num">@Model.TodayOrders</p>
+            <p class="summary-label">Orders for today</p>
+        </div>
+    </div>
+    <div class="glass-card summary">
+        <i class="bx bx-hourglass"></i>
+        <div>
+            <p class="summary-num">@Model.WaitingToStart</p>
+            <p class="summary-label">Waiting to start (today)</p>
+        </div>
+    </div>
+    <div class="glass-card summary">
+        <i class="bx bx-loader-circle"></i>
+        <div>
+            <p class="summary-num">@Model.InProgress</p>
+            <p class="summary-label">In progress now</p>
+        </div>
+    </div>
+</div>
+
+<div class="glass-card svc-section">
+    <div class="section-head">
+        <div>
+            <h2>Service orders</h2>
+            <p class="section-sub">Start and complete your own services. Housekeeper services follow their delivery task on the Cleaning Board.</p>
+        </div>
+    </div>
+
+    <!-- filters: date, service, search -->
+    <form method="get" asp-action="Index" class="svc-filters">
+        <input type="hidden" name="status" value="@Model.Status" />
+        <input type="date" name="date" value="@dateText" title="Service date" />
+        <select name="serviceId" title="Service">
+            <option value="">All services</option>
+            @foreach (var s in Model.Services)
+            {
+                <option value="@s.Id" selected="@(Model.ServiceId == s.Id)">@s.Name</option>
+            }
+        </select>
+        <div class="search-box">
+            <i class="bx bx-search"></i>
+            <input type="text" name="search" value="@Model.Search" placeholder="SO-0001, room or booking" maxlength="20" />
+        </div>
+        <button type="submit" class="pill-btn dark"><i class="bx bx-filter-alt"></i> Filter</button>
+        <a href="/ServiceBoard/Index" class="pill-btn">Clear</a>
+    </form>
+
+    <!-- status tabs -->
+    <div class="tabs">
+        @foreach (var tab in tabs)
+        {
+            int count = tab == "" ? all : Model.Counts.GetValueOrDefault(tab);
+            string active = (Model.Status ?? "") == tab ? "active" : "";
+            <a href="/ServiceBoard/Index?status=@tab&search=@Model.Search&date=@dateText&serviceId=@Model.ServiceId" class="tab @active">
+                @(tab == "" ? "All" : tab) <span class="tab-count">@count</span>
+            </a>
+        }
+    </div>
+
+    @if (Model.Orders.Count == 0)
+    {
+        <div class="empty">
+            <i class="bx bx-receipt"></i>
+            <p>No orders yet.</p>
+        </div>
+    }
+    else
+    {
+        <table class="glass-table">
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Guest</th>
+                    <th>Service</th>
+                    <th>Time</th>
+                    <th>Paid</th>
+                    <th>Status</th>
+                    <th>Handled by</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var o in Model.Orders)
+                {
+                    var task = Model.Tasks.GetValueOrDefault(o.Id);
+                    bool mine = o.Service.HandledBy == "Supervisor";
+                    string version = Convert.ToBase64String(o.RowVersion);
+
+                    <tr>
+                        <td class="nowrap mono">@o.OrderNo</td>
+                        <td>
+                            @o.Guest.Name
+                            <span class="note">Room @o.RoomNumber · @o.BookingRef</span>
+                        </td>
+                        <td>
+                            <b>@o.Service.Name</b>
+                            <span class="note">
+                                x@(o.Quantity)
+                                @if (o.Days > 1)
+                                {
+                                    <span>· @o.Days @ServiceRules.DaysWord(o.Service.ChargeUnit).ToLower()</span>
+                                }
+                            </span>
+                            @if (o.Note != null)
+                            {
+                                <span class="note"><i class="bx bx-note"></i> @o.Note</span>
+                            }
+                        </td>
+                        <td class="nowrap">@o.ServiceTime.ToString("ddd d MMM, h:mm tt")</td>
+                        <td class="nowrap">
+                            @Helper.RM(o.TotalPaid)
+                            @if (o.RefundAmount > 0)
+                            {
+                                <span class="note">Refunded @Helper.RM(o.RefundAmount.Value)</span>
+                            }
+                        </td>
+                        <td>
+                            <span class="badge status-@o.Status.Replace(" ", "-").ToLower()">@o.Status</span>
+                            @if (o.Status == "Cancelled" && o.CancelReason != null)
+                            {
+                                <span class="note">@o.CancelReason</span>
+                            }
+                        </td>
+                        <td>
+                            @if (mine)
+                            {
+                                <span>Supervisor</span>
+                                @if (!o.Service.IsTracked)
+                                {
+                                    <span class="note">Receipt only</span>
+                                }
+                            }
+                            else if (task != null)
+                            {
+                                <span>@(task.AssignedTo?.Name ?? "Waiting for a housekeeper")</span>
+                                <span class="note">Task: @task.Status@(o.OnTheWayAt != null && o.Status == "In Progress" ? " · on the way" : "")</span>
+                            }
+                            else
+                            {
+                                <span class="muted">Housekeeper</span>
+                            }
+                        </td>
+                        <td class="actions">
+                            <div class="svc-actions">
+                                @if (mine && o.Service.IsTracked && o.Status == "Confirmed")
+                                {
+                                    <form asp-action="Start" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@o.Id" />
+                                        <input type="hidden" name="rowVersion" value="@version" />
+                                        <button type="submit" class="pill-btn small dark"><i class="bx bx-play"></i> Start</button>
+                                    </form>
+                                }
+                                @if (mine && o.Service.IsTracked && o.Status == "In Progress")
+                                {
+                                    <form asp-action="Complete" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@o.Id" />
+                                        <input type="hidden" name="rowVersion" value="@version" />
+                                        <button type="submit" class="pill-btn small gold"><i class="bx bx-check"></i> Complete</button>
+                                    </form>
+                                }
+                                @if (o.Status != "Completed" && o.Status != "Cancelled")
+                                {
+                                    @if (task != null && task.Status == "In Progress")
+                                    {
+                                        <span class="note">Being delivered</span>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="pill-btn small cancel-btn"
+                                                data-id="@o.Id"
+                                                data-room="@o.OrderNo"
+                                                data-version="@version"
+                                                data-amount="@Helper.RM(o.TotalPaid)">
+                                            <i class="bx bx-x-circle"></i> Cancel
+                                        </button>
+                                    }
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+<!-- pop-up: cancel order (the open/close code is shared with the task boards) -->
+<div class="modal" id="cancelModal">
+    <div class="modal-box">
+        <div class="modal-head">
+            <h2>Cancel order <span id="cancelRoom"></span></h2>
+            <button type="button" class="modal-close"><i class="bx bx-x"></i></button>
+        </div>
+
+        <form asp-action="Cancel" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" id="cancelId" />
+            <input type="hidden" name="rowVersion" id="cancelVersion" />
+
+            <div class="field">
+                <label for="cancelReason">Reason (the guest will see it)</label>
+                <textarea name="reason" id="cancelReason" rows="3" minlength="5" maxlength="200" placeholder="At least 5 characters" required></textarea>
+            </div>
+
+            <p class="modal-hint"><i class="bx bx-info-circle"></i> The guest gets a full refund of <b id="cancelAmount"></b>. Its delivery task is cancelled too, and the order is kept as Cancelled.</p>
+
+            <div class="modal-actions">
+                <button type="button" class="pill-btn modal-close">Back</button>
+                <button type="submit" class="pill-btn danger"><i class="bx bx-x-circle"></i> Cancel order</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="/js/housekeeping.js" asp-append-version="true"></script>
+    <script src="/js/service.js" asp-append-version="true"></script>
+}

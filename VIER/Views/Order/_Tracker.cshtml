@@ -1,0 +1,152 @@
+@model MyStayVM
+@inject Helper hp
+@{
+    // the stay of each order, for the date limits in the change-time pop-up
+    var stays = Model.Stays.ToDictionary(s => s.BookingRef, s => s);
+}
+
+<!-- service orders -->
+<div class="track-section" id="orders">
+    <div class="track-head">
+        <h2>@hp.T("ServiceOrders")</h2>
+        <p class="order-small"><i class="bx bx-refresh"></i> @hp.T("Updated") @Model.Now.ToString("h:mm:ss tt")</p>
+    </div>
+
+    @if (Model.Orders.Count == 0)
+    {
+        <p class="order-empty">@hp.T("NoOrdersYet") <a href="/Order/Index">@hp.T("SeeServices")</a></p>
+    }
+    else
+    {
+        @foreach (var o in Model.Orders)
+        {
+            var stage = ServiceRules.OrderStage(o, o.Service, Model.Now);
+            bool canChange = ServiceRules.GuestCanChange(o, o.Service, Model.Now);
+            var stay = stays.GetValueOrDefault(o.BookingRef);
+
+            <div class="track-card @(stage.Closed ? "closed" : "")">
+                <div class="track-thumb">
+                    @if (o.Service.ImagePath != null)
+                    {
+                        <img src="@o.Service.ImagePath" alt="@o.Service.Name" />
+                    }
+                    else
+                    {
+                        <i class="bx @ServiceRules.CategoryIcon(o.Service.Category)"></i>
+                    }
+                </div>
+
+                <div class="track-main">
+                    <div class="track-top">
+                        <div>
+                            <h3>@o.Service.Name <span class="order-small">x@(o.Quantity)@(o.Days > 1 ? " · " + o.Days + " " + hp.T(ServiceRules.DaysWord(o.Service.ChargeUnit)).ToLower() : "")</span></h3>
+                            <p class="order-small">@o.OrderNo · @hp.T("Room") @o.RoomNumber · @Helper.RM(o.TotalPaid)</p>
+                        </div>
+                        <span class="tag tag-@stage.Label.Replace(" ", "-").ToLower()">@hp.T(stage.Label)</span>
+                    </div>
+
+                    <!-- stage bar -->
+                    @if (!stage.Cancelled)
+                    {
+                        <ol class="stage-bar">
+                            @for (int i = 0; i < stage.Steps.Count; i++)
+                            {
+                                string css = i < stage.Current ? "done" : (i == stage.Current ? "now" : "");
+                                <li class="@css"><span></span>@hp.T(stage.Steps[i])</li>
+                            }
+                        </ol>
+                    }
+
+                    <p class="track-eta">
+                        <i class="bx bx-time-five"></i> @(stage.EtaKey != null ? hp.T(stage.EtaKey) + " " + stage.EtaTime : stage.EtaText)
+                        @if (stage.Cancelled && o.RefundAmount > 0)
+                        {
+                            <span>· @Helper.RM(o.RefundAmount.Value) @hp.T("Refunded")</span>
+                        }
+                        @if (stage.Cancelled && o.CancelReason != null)
+                        {
+                            <span>· @o.CancelReason</span>
+                        }
+                    </p>
+
+                    <div class="track-actions">
+                        <a href="/Order/Receipt/@o.Id" class="home-btn line"><i class="bx bx-receipt"></i> @hp.T("Receipt")</a>
+
+                        @if (canChange && stay != null)
+                        {
+                            string version = Convert.ToBase64String(o.RowVersion);
+                            <button type="button" class="home-btn line change-btn"
+                                    data-id="@o.Id"
+                                    data-order="@o.OrderNo"
+                                    data-version="@version"
+                                    data-now="@o.ServiceTime.ToString("ddd d MMM, h:mm tt")"
+                                    data-date="@o.ServiceTime.ToString("yyyy-MM-dd")"
+                                    data-slot="@o.ServiceTime.ToString("HH:mm")"
+                                    data-min="@stay.CheckIn.ToString("yyyy-MM-dd")"
+                                    data-max="@stay.CheckOut.ToString("yyyy-MM-dd")">
+                                <i class="bx bx-calendar-edit"></i> @hp.T("ChangeTime")
+                            </button>
+                            <button type="button" class="home-btn line cancel-order-btn"
+                                    data-id="@o.Id"
+                                    data-order="@o.OrderNo"
+                                    data-version="@version"
+                                    data-refund="@(o.Service.IsRefundable ? Helper.RM(o.TotalPaid) : "")">
+                                <i class="bx bx-x-circle"></i> @hp.T("Cancel")
+                            </button>
+                        }
+                        else if (o.Status == "Confirmed")
+                        {
+                            <span class="order-small">@string.Format(hp.T("ChangesClosed"), o.Service.CutOffHours)</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+<!-- problems the guest reported -->
+<div class="track-section" id="problems">
+    <div class="track-head">
+        <h2>@hp.T("ProblemsReported")</h2>
+    </div>
+
+    @if (Model.Problems.Count == 0)
+    {
+        <p class="order-empty">@hp.T("NoProblems") <a href="/Problem/Report">@hp.T("ReportProblem")</a></p>
+    }
+
+    @foreach (var r in Model.Problems)
+    {
+        var stage = ServiceRules.ProblemStage(r);
+
+        <div class="track-card @(stage.Closed ? "closed" : "")">
+            <div class="track-thumb"><i class="bx bx-wrench"></i></div>
+
+            <div class="track-main">
+                <div class="track-top">
+                    <div>
+                        <h3>@hp.T(r.Category) <span class="order-small">@hp.T("Room") @r.RoomNumber</span></h3>
+                        <p class="order-small">@r.TicketNo · @hp.T("Reported") @r.CreatedAt.ToString("d MMM, h:mm tt")</p>
+                    </div>
+                    <span class="tag tag-@stage.Label.Replace(" ", "-").ToLower()">@hp.T(stage.Label)</span>
+                </div>
+
+                <p class="track-desc">@r.Description</p>
+
+                @if (!stage.Cancelled)
+                {
+                    <ol class="stage-bar">
+                        @for (int i = 0; i < stage.Steps.Count; i++)
+                        {
+                            string css = i < stage.Current ? "done" : (i == stage.Current ? "now" : "");
+                            <li class="@css"><span></span>@hp.T(stage.Steps[i])</li>
+                        }
+                    </ol>
+                }
+
+                <p class="track-eta"><i class="bx bx-time-five"></i> @(stage.EtaKey != null ? hp.T(stage.EtaKey) + " " + stage.EtaTime : stage.EtaText)</p>
+            </div>
+        </div>
+    }
+</div>

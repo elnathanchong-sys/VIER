@@ -6,10 +6,22 @@
     // status tabs (empty = all)
     string[] tabs = ["", "Queued", "Assigned", "In Progress", "Completed", "Cancelled"];
     int all = Model.Counts.Values.Sum();
+
+    // how many late tasks were raised to High when the board opened
+    int raised = ViewBag.Raised is int raisedCount ? raisedCount : 0;
+    DateTime now = DateTime.Now;
 }
 
 @section Styles {
     <link rel="stylesheet" href="/css/housekeeping.css" asp-append-version="true" />
+}
+
+@if (raised > 0)
+{
+    <div class="late-alert">
+        <i class="bx bx-alarm-exclamation"></i>
+        <span><b>@raised late task(s)</b> were raised to High priority and are given out first.</span>
+    </div>
 }
 
 <!-- housekeeper cards -->
@@ -33,7 +45,7 @@
 
                 @if (s.IsBusy)
                 {
-                    <span class="state busy"><i class="bx bxs-circle"></i> Cleaning room @s.CurrentRoom</span>
+                    <span class="state busy"><i class="bx bxs-circle"></i> Working on room @s.CurrentRoom</span>
                 }
                 else
                 {
@@ -99,7 +111,7 @@
                     <th>Priority</th>
                     <th>Status</th>
                     <th>Housekeeper</th>
-                    <th>Created</th>
+                    <th>Ready by</th>
                     <th></th>
                 </tr>
             </thead>
@@ -109,7 +121,14 @@
                     <tr class="@(t.Status == "Queued" ? "row-queued" : "")">
                         <td><span class="room-no">@t.RoomNumber</span></td>
                         <td>
-                            @t.TaskType
+                            @if (t.TaskType == TaskDispatcher.ServiceDelivery)
+                            {
+                                <span class="delivery"><i class="bx bx-package"></i> @t.TaskType</span>
+                            }
+                            else
+                            {
+                                <span>@t.TaskType</span>
+                            }
                             @if (t.Notes != null)
                             {
                                 <span class="note">@t.Notes</span>
@@ -137,9 +156,22 @@
                                 <span class="muted">Waiting</span>
                             }
                         </td>
-                        <td class="nowrap">@t.CreatedAt.ToString("d MMM, h:mm tt")</td>
+                        <td class="nowrap">
+                            @t.ReadyBy.ToString("d MMM, h:mm tt")
+                            @if (TaskDispatcher.IsLate(t, now))
+                            {
+                                <span class="late-tag"><i class="bx bx-time-five"></i> Late</span>
+                            }
+                        </td>
                         <td class="actions">
-                            @if (t.Status == "Queued" || t.Status == "Assigned")
+                            @if (t.TaskType == TaskDispatcher.ServiceDelivery && TaskDispatcher.IsWaiting(t.Status))
+                            {
+                                @* a delivery is cancelled together with its paid order *@
+                                <a href="/ServiceBoard/Index?search=@t.ServiceOrder?.OrderNo" class="pill-btn small" title="Cancel from the Service Board so the guest is refunded">
+                                    <i class="bx bx-receipt"></i> Service Board
+                                </a>
+                            }
+                            else if (t.Status == "Queued" || t.Status == "Assigned")
                             {
                                 <button type="button" class="pill-btn small cancel-btn"
                                         data-id="@t.Id"
@@ -205,6 +237,16 @@
             </div>
 
             <p class="modal-hint"><i class="bx bx-info-circle"></i> The task is given to a free housekeeper straight away. If nobody is free it waits in the queue.</p>
+            <p class="modal-hint">
+                <i class="bx bx-time-five"></i>
+                <span>
+                    Ready by is set for you:
+                    @foreach (var w in TaskDispatcher.CleaningWindow)
+                    {
+                        <span class="hint-chip">@w.Key @(w.Value / 60.0) h</span>
+                    }
+                </span>
+            </p>
 
             <div class="modal-actions">
                 <button type="button" class="pill-btn modal-close">Back</button>

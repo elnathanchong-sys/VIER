@@ -17,7 +17,7 @@
         <i class="bx bx-door-open"></i>
         <div>
             <p class="summary-num">@Model.Count / @TaskDispatcher.MaxRooms</p>
-            <p class="summary-label">Rooms to clean</p>
+            <p class="summary-label">Tasks to do</p>
         </div>
     </div>
     <div class="glass-card summary">
@@ -40,8 +40,8 @@
 <div class="glass-card hk-section">
     <div class="section-head">
         <div>
-            <h2>Rooms to clean</h2>
-            <p class="section-sub">Start one room at a time. Urgent rooms are at the top.</p>
+            <h2>Tasks to do</h2>
+            <p class="section-sub">Start one task at a time. Urgent tasks are at the top.</p>
         </div>
     </div>
 
@@ -63,11 +63,19 @@
                         <span class="badge priority-@t.Priority.ToLower()">@t.Priority</span>
                     </div>
 
-                    <p class="task-type">@t.TaskType</p>
+                    @if (t.TaskType == TaskDispatcher.ServiceDelivery)
+                    {
+                        <p class="task-type"><i class="bx bx-package"></i> Deliver: @(t.ServiceOrder?.Service?.Name ?? "Service order")</p>
+                    }
+                    else
+                    {
+                        <p class="task-type">@t.TaskType</p>
+                    }
                     @if (t.Notes != null)
                     {
                         <p class="task-note"><i class="bx bx-note"></i> @t.Notes</p>
                     }
+                    <p class="task-note"><i class="bx bx-time-five"></i> Ready by @t.ReadyBy.ToString("ddd d MMM, h:mm tt")</p>
 
                     <span class="badge status-@t.Status.Replace(" ", "-").ToLower()">@t.Status</span>
 
@@ -80,13 +88,23 @@
                             @if (busy)
                             {
                                 <button type="button" class="pill-btn full" disabled title="Finish your current room first">
-                                    <i class="bx bx-lock-alt"></i> Finish current room first
+                                    <i class="bx bx-lock-alt"></i> Finish your current task first
                                 </button>
                             }
                             else
                             {
-                                <button type="submit" class="pill-btn dark full"><i class="bx bx-play"></i> Start cleaning</button>
+                                <button type="submit" class="pill-btn dark full"><i class="bx bx-play"></i> @(t.TaskType == TaskDispatcher.ServiceDelivery ? "Start delivery" : "Start cleaning")</button>
                             }
+                        </form>
+                    }
+                    else if (t.TaskType == TaskDispatcher.ServiceDelivery && t.ServiceOrder != null && t.ServiceOrder.OnTheWayAt == null)
+                    {
+                        <!-- delivery step 2: tell the guest you are coming -->
+                        <form asp-action="OnTheWay" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@t.Id" />
+                            <p class="task-time"><i class="bx bx-time-five"></i> Started @(t.StartedAt?.ToString("h:mm tt")) · the guest sees "Preparing"</p>
+                            <button type="submit" class="pill-btn dark full"><i class="bx bx-walk"></i> On my way</button>
                         </form>
                     }
                     else
@@ -95,8 +113,16 @@
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="id" value="@t.Id" />
                             <input type="hidden" name="rowVersion" value="@Convert.ToBase64String(t.RowVersion)" />
-                            <p class="task-time"><i class="bx bx-time-five"></i> Started @(t.StartedAt?.ToString("h:mm tt"))</p>
-                            <button type="submit" class="pill-btn gold full"><i class="bx bx-check"></i> Done</button>
+                            @if (t.TaskType == TaskDispatcher.ServiceDelivery)
+                            {
+                                <p class="task-time"><i class="bx bx-walk"></i> On the way since @(t.ServiceOrder?.OnTheWayAt?.ToString("h:mm tt"))</p>
+                                <button type="submit" class="pill-btn gold full"><i class="bx bx-check"></i> Delivered</button>
+                            }
+                            else
+                            {
+                                <p class="task-time"><i class="bx bx-time-five"></i> Started @(t.StartedAt?.ToString("h:mm tt"))</p>
+                                <button type="submit" class="pill-btn gold full"><i class="bx bx-check"></i> Done</button>
+                            }
                         </form>
                     }
                 </div>

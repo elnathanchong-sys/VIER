@@ -9,12 +9,15 @@ namespace VIER.Controllers;
 
 public class MaintenanceController(DB db) : Controller
 {
-    // ===================== Manager: Maintenance Board =====================
+    // ===================== Supervisor: Maintenance Board =====================
 
     // GET: /Maintenance/Index
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = "Admin,Supervisor")]
     public IActionResult Index(string? search, string? status)
     {
+        // Figure 2.16: raise late requests to High, then give out the queue
+        ViewBag.Raised = TaskDispatcher.EscalateMaintenance(db);
+
         var vm = BuildBoard(search, status);
         return View(vm);
     }
@@ -22,7 +25,7 @@ public class MaintenanceController(DB db) : Controller
     // POST: /Maintenance/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = "Admin,Supervisor")]
     public IActionResult Create([Bind(Prefix = "NewRequest")] MaintenanceCreateVM model)
     {
         // only allow the values from our lists
@@ -39,7 +42,7 @@ public class MaintenanceController(DB db) : Controller
         // one open request per room + category
         if (ModelState.GetValidationState("NewRequest.RoomNumber") == ModelValidationState.Valid &&
             ModelState.GetValidationState("NewRequest.Category") == ModelValidationState.Valid &&
-            TaskDispatcher.RoomHasOpenRequest(db, model.RoomNumber.Trim().ToUpper(), model.Category))
+            TaskDispatcher.RoomHasOpenRequest(db, model.RoomNumber.Trim().ToUpper(), model.Category!))
         {
             ModelState.AddModelError("NewRequest.RoomNumber", $"Room {model.RoomNumber.ToUpper()} already has an open {model.Category} request.");
         }
@@ -53,8 +56,8 @@ public class MaintenanceController(DB db) : Controller
             return View("Index", vm);
         }
 
-        // save + auto assign
-        var request = TaskDispatcher.CreateMaintenanceRequest(db, model.RoomNumber, model.Category, model.Priority, model.Description, CurrentEmail());
+        // save (ReadyBy is set automatically from the priority) + auto assign
+        var request = TaskDispatcher.CreateMaintenanceRequest(db, model.RoomNumber, model.Category!, model.Priority!, model.Description, CurrentEmail(), null);
 
         if (request == null)
         {
@@ -63,7 +66,7 @@ public class MaintenanceController(DB db) : Controller
         else if (request.Status == "Assigned")
         {
             var name = db.User.Find(request.AssignedToEmail)?.Name;
-            TempData["Info"] = $"{request.TicketNo} for room {request.RoomNumber} was given to {name}.";
+            TempData["Info"] = $"{request.TicketNo} for room {request.RoomNumber} was given to {name}. Fix by {request.ReadyBy:h:mm tt}.";
         }
         else
         {
@@ -76,7 +79,7 @@ public class MaintenanceController(DB db) : Controller
     // POST: /Maintenance/Cancel
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = "Admin,Supervisor")]
     public IActionResult Cancel(int id, string? reason, string? rowVersion)
     {
         var request = db.MaintenanceRequest.Find(id);
@@ -174,7 +177,7 @@ public class MaintenanceController(DB db) : Controller
 
         if (!SaveWithCheck(request, rowVersion))
         {
-            TempData["Error"] = "This job was changed by the manager. Please check it again.";
+            TempData["Error"] = "This job was changed by the supervisor. Please check it again.";
             return RedirectToAction("MyJobs");
         }
 
@@ -211,7 +214,7 @@ public class MaintenanceController(DB db) : Controller
 
         if (!SaveWithCheck(request, rowVersion))
         {
-            TempData["Error"] = "This job was changed by the manager. Please check it again.";
+            TempData["Error"] = "This job was changed by the supervisor. Please check it again.";
             return RedirectToAction("MyJobs");
         }
 

@@ -9,10 +9,15 @@ namespace VIER.Controllers;
 
 public class HousekeepingController(DB db) : Controller
 {
+    // ===================== Supervisor: Cleaning Board =====================
+
     // GET /Housekeeping/Index
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = "Admin,Supervisor")]
     public IActionResult Index(string? search, string? status)
     {
+        // Figure 2.16: raise late tasks to High, then give out the queue
+        ViewBag.Raised = TaskDispatcher.EscalateHousekeeping(db);
+
         var vm = BuildBoard(search, status);
         return View(vm);
     }
@@ -20,10 +25,10 @@ public class HousekeepingController(DB db) : Controller
     // POST /Housekeeping/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = "Admin,Supervisor")]
     public IActionResult Create([Bind(Prefix = "NewTask")] HousekeepingCreateVM model)
     {
-        // only allow the values from our lists
+        // only allow the values from our lists (Service Delivery tasks come from service orders only)
         if (model.TaskType != null && !TaskDispatcher.CleaningTypes.Contains(model.TaskType))
         {
             ModelState.AddModelError("NewTask.TaskType", "Please choose a valid task type.");
@@ -50,8 +55,8 @@ public class HousekeepingController(DB db) : Controller
             return View("Index", vm);
         }
 
-        // save + auto assign
-        var task = TaskDispatcher.CreateCleaningTask(db, model.RoomNumber, model.TaskType, model.Priority, model.Notes);
+        // save (ReadyBy is set automatically) + auto assign
+        var task = TaskDispatcher.CreateCleaningTask(db, model.RoomNumber, model.TaskType!, model.Priority!, model.Notes);
 
         if (task == null)
         {
@@ -60,7 +65,7 @@ public class HousekeepingController(DB db) : Controller
         else if (task.Status == "Assigned")
         {
             var name = db.User.Find(task.AssignedToEmail)?.Name;
-            TempData["Info"] = $"Room {task.RoomNumber} was given to {name}.";
+            TempData["Info"] = $"Room {task.RoomNumber} was given to {name}. Ready by {task.ReadyBy:h:mm tt}.";
         }
         else
         {
@@ -73,7 +78,7 @@ public class HousekeepingController(DB db) : Controller
     // POST: /Housekeeping/Cancel
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Admin,Manager")]
+    [Authorize(Roles = "Admin,Supervisor")]
     public IActionResult Cancel(int id, string? reason, string? rowVersion)
     {
         var task = db.HousekeepingTask.Find(id);
@@ -81,6 +86,13 @@ public class HousekeepingController(DB db) : Controller
         if (task == null)
         {
             TempData["Error"] = "Task not found.";
+            return RedirectToAction("Index");
+        }
+
+        // a delivery belongs to a paid order, so it is cancelled together with the order (refund)
+        if (task.TaskType == TaskDispatcher.ServiceDelivery)
+        {
+            TempData["Error"] = "Service deliveries are cancelled from the Service Board, so the guest gets the refund.";
             return RedirectToAction("Index");
         }
 
@@ -116,7 +128,7 @@ public class HousekeepingController(DB db) : Controller
         return RedirectToAction("Index");
     }
 
-    // ===================== Housekeeper My Tasks =====================
+    // ===================== Housekeeper: My Tasks =====================
 
     // GET: /Housekeeping/MyTasks
     [Authorize(Roles = "Housekeeper")]
@@ -124,13 +136,15 @@ public class HousekeepingController(DB db) : Controller
     {
         string email = CurrentEmail();
 
-        // tasks still to do (urgent first)
+        // tasks still to do (the one in progress first, then urgent ones, then the earliest ready-by)
         var tasks = db.HousekeepingTask
+            .Include(t => t.ServiceOrder)
+            .ThenInclude(o => o!.Service)
             .Where(t => t.AssignedToEmail == email && (t.Status == "Assigned" || t.Status == "In Progress"))
             .OrderByDescending(t => t.Status == "In Progress")
             .ThenByDescending(t => t.Priority == "High")
             .ThenByDescending(t => t.Priority == "Normal")
-            .ThenBy(t => t.AssignedAt)
+            .ThenBy(t => t.ReadyBy)
             .ToList();
 
         // tasks finished today
@@ -162,20 +176,59 @@ public class HousekeepingController(DB db) : Controller
 
         if (db.HousekeepingTask.Any(t => t.AssignedToEmail == email && t.Status == "In Progress"))
         {
-            TempData["Error"] = "Please finish the room you are cleaning first.";
+            TempData["Error"] = "Please finish the room you are working on first.";
             return RedirectToAction("MyTasks");
         }
 
         task.Status = "In Progress";
         task.StartedAt = DateTime.Now;
 
+        // a delivery also moves the guest's order to In Progress
+        TaskDispatcher.SyncServiceOrder(db, task);
+
         if (!SaveWithCheck(task, rowVersion))
         {
-            TempData["Error"] = "This task was changed by the manager. Please check it again.";
+            TempData["Error"] = "This task was changed by the supervisor. Please check it again.";
             return RedirectToAction("MyTasks");
         }
 
-        TempData["Info"] = $"Started cleaning room {task.RoomNumber}.";
+        if (task.TaskType == TaskDispatcher.ServiceDelivery)
+        {
+            TempData["Info"] = $"Started the delivery to room {task.RoomNumber}.";
+        }
+        else
+        {
+            TempData["Info"] = $"Started cleaning room {task.RoomNumber}.";
+        }
+        return RedirectToAction("MyTasks");
+    }
+
+    // POST: /Housekeeping/OnTheWay (deliveries only: the guest now sees "On the way")
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Housekeeper")]
+    public IActionResult OnTheWay(int id)
+    {
+        string email = CurrentEmail();
+        var task = db.HousekeepingTask
+            .Include(t => t.ServiceOrder)
+            .FirstOrDefault(t => t.Id == id);
+
+        // only your own delivery that you already started
+        if (task == null || task.AssignedToEmail != email || task.Status != "In Progress" ||
+            task.TaskType != TaskDispatcher.ServiceDelivery || task.ServiceOrder == null)
+        {
+            TempData["Error"] = "You cannot update this delivery.";
+            return RedirectToAction("MyTasks");
+        }
+
+        if (task.ServiceOrder.OnTheWayAt == null)
+        {
+            task.ServiceOrder.OnTheWayAt = DateTime.Now;
+            db.SaveChanges();
+        }
+
+        TempData["Info"] = $"The guest in room {task.RoomNumber} can see you are on your way.";
         return RedirectToAction("MyTasks");
     }
 
@@ -197,16 +250,26 @@ public class HousekeepingController(DB db) : Controller
         task.Status = "Completed";
         task.CompletedAt = DateTime.Now;
 
+        // a delivery also completes the guest's order
+        TaskDispatcher.SyncServiceOrder(db, task);
+
         if (!SaveWithCheck(task, rowVersion))
         {
-            TempData["Error"] = "This task was changed by the manager. Please check it again.";
+            TempData["Error"] = "This task was changed by the supervisor. Please check it again.";
             return RedirectToAction("MyTasks");
         }
 
         // you are free again, so the queue may give you the next room
         TaskDispatcher.AssignHousekeeping(db);
 
-        TempData["Info"] = $"Room {task.RoomNumber} is clean. Well done!";
+        if (task.TaskType == TaskDispatcher.ServiceDelivery)
+        {
+            TempData["Info"] = $"Delivered to room {task.RoomNumber}. Well done!";
+        }
+        else
+        {
+            TempData["Info"] = $"Room {task.RoomNumber} is clean. Well done!";
+        }
         return RedirectToAction("MyTasks");
     }
 
@@ -244,7 +307,12 @@ public class HousekeepingController(DB db) : Controller
             .ToDictionary(x => x.Key, x => x.Total);
 
         // task table with search + status filter
-        var query = db.HousekeepingTask.Include(t => t.AssignedTo).AsQueryable();
+        // (the service order + service are needed to work out if a delivery is late)
+        var query = db.HousekeepingTask
+            .Include(t => t.AssignedTo)
+            .Include(t => t.ServiceOrder)
+            .ThenInclude(o => o!.Service)
+            .AsQueryable();
 
         if (!string.IsNullOrEmpty(vm.Search))
         {

@@ -219,7 +219,7 @@ html[data-theme="dark"] .dark .photo {
         line-height: 1.8;
     }
 
-/* ---------- gallery strip (photos at different heights like Aman) ---------- */
+/* ---------- gallery strip (every photo the same size, in one even row) ---------- */
 .gallery {
     padding: 80px 0;
     overflow-x: auto;
@@ -233,24 +233,11 @@ html[data-theme="dark"] .dark .photo {
     width: max-content;
 }
 
-    .gallery-track .photo.tall {
-        width: 340px;
-        height: 460px;
-    }
-
-    .gallery-track .photo.wide {
-        width: 460px;
-        height: 300px;
-    }
-
-    .gallery-track .photo.square {
-        width: 380px;
-        height: 380px;
-    }
-
-    /* "low" photos sit a bit lower to make the row uneven */
-    .gallery-track .photo.low {
-        margin-top: 120px;
+    /* same width and height for all, the photo is cropped to fit */
+    .gallery-track .photo {
+        width: 420px;
+        height: 420px;
+        margin-top: 0;
     }
 
 /* ---------- text on the left, content on the right (rooms + dining) ---------- */
@@ -286,23 +273,29 @@ html[data-theme="dark"] .dark .photo {
     gap: 26px;
 }
 
-.venue .photo {
-    height: 340px;
-    margin-bottom: 22px;
+/* each card is a column, so the buttons can sit at the bottom */
+.venue {
+    display: flex;
+    flex-direction: column;
 }
 
-/* photo zooms a little on hover */
-.venue:hover .photo img,
-.exp:hover .photo img,
-.offer:hover .photo img {
-    transform: scale(1.04);
-}
+    .venue .photo {
+        height: 340px;
+        margin-bottom: 22px;
+    }
 
-.venue h3 {
-    margin: 0;
-    font-size: 24px;
-    font-weight: normal;
-}
+    /* photo zooms a little on hover */
+    .venue:hover .photo img,
+    .exp:hover .photo img,
+    .offer:hover .photo img {
+        transform: scale(1.04);
+    }
+
+    .venue h3 {
+        margin: 0;
+        font-size: 24px;
+        font-weight: normal;
+    }
 
 .venue-tag {
     margin: 2px 0 14px;
@@ -313,10 +306,13 @@ html[data-theme="dark"] .dark .photo {
     font-size: 15px;
 }
 
+/* buttons line up at the bottom of every card, however long the text is */
 .venue-btns {
     display: flex;
     gap: 22px;
     align-items: center;
+    margin-top: auto;
+    padding-top: 6px;
 }
 
 /* ---------- experiences ---------- */

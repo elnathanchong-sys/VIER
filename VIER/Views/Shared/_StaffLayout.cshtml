@@ -10,10 +10,14 @@
     string role = "";
     if (User.IsInRole("Admin")) role = "Admin";
     else if (User.IsInRole("Manager")) role = "Manager";
+    else if (User.IsInRole("Supervisor")) role = "Supervisor";
     else if (User.IsInRole("Housekeeper")) role = "Housekeeper";
     else if (User.IsInRole("Technician")) role = "Technician";
 
-    bool isManager = role == "Admin" || role == "Manager";
+    // what each role can open
+    bool canSummary = role == "Admin" || role == "Manager";
+    bool canBoards = role == "Admin" || role == "Supervisor";
+    bool isAdmin = role == "Admin";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -29,7 +33,7 @@
     @*Google Fonts*@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Monsieur+La+Doulaise&family=PT+Serif:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&family=Monsieur+La+Doulaise&family=PT+Serif:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
 
     @*Icons*@
     <link href="https://cdn.jsdelivr.net/npm/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
@@ -59,27 +63,42 @@
         <!-- pages -->
         <nav class="sidebar-nav">
 
-            @if (isManager)
+            @if (canSummary)
             {
-                <p class="side-label">Overview</p>
-                <a href="/Dashboard/Index" title="Dashboard" class="side-link @(controller == "Dashboard" ? "active" : "")">
-                    <i class="bx bx-grid-alt"></i><span>Dashboard</span>
+                <p class="side-label">Operation Summary</p>
+                <a href="/Dashboard/Index" title="Overview" class="side-link @(controller == "Dashboard" && action == "Index" ? "active" : "")">
+                    <i class="bx bx-grid-alt"></i><span>Overview</span>
                 </a>
+                <a href="/Dashboard/Operations" title="Cleaning & Maintenance" class="side-link @(controller == "Dashboard" && action == "Operations" ? "active" : "")">
+                    <i class="bx bx-task"></i><span>Cleaning &amp; Maintenance</span>
+                </a>
+                <a href="/Dashboard/Staff" title="Staff Workload" class="side-link @(controller == "Dashboard" && action == "Staff" ? "active" : "")">
+                    <i class="bx bx-group"></i><span>Staff Workload</span>
+                </a>
+                <a href="/Dashboard/Sales" title="Service Sales" class="side-link @(controller == "Dashboard" && action == "Sales" ? "active" : "")">
+                    <i class="bx bx-line-chart"></i><span>Service Sales</span>
+                </a>
+            }
 
-                <p class="side-label">Housekeeping &amp; Maintenance</p>
+            @if (canBoards)
+            {
+                <p class="side-label">Operations</p>
                 <a href="/Housekeeping/Index" title="Cleaning Board" class="side-link @(controller == "Housekeeping" && action == "Index" ? "active" : "")">
                     <i class="bx bx-spray-can"></i><span>Cleaning Board</span>
                 </a>
                 <a href="/Maintenance/Index" title="Maintenance Board" class="side-link @(controller == "Maintenance" && action == "Index" ? "active" : "")">
                     <i class="bx bx-wrench"></i><span>Maintenance Board</span>
                 </a>
-
-                <p class="side-label">Payment &amp; Billing</p>
-                <a href="/PaymentAdmin/Index" title="Payments" class="side-link @(controller == "PaymentAdmin" && action == "Index" ? "active" : "")">
-                    <i class="bx bx-credit-card"></i><span>Payments</span>
+                <a href="/ServiceBoard/Index" title="Service Board" class="side-link @(controller == "ServiceBoard" ? "active" : "")">
+                    <i class="bx bx-receipt"></i><span>Service Board</span>
                 </a>
-                <a href="/PaymentAdmin/Report" title="Sales Report" class="side-link @(controller == "PaymentAdmin" && action == "Report" ? "active" : "")">
-                    <i class="bx bx-bar-chart-alt-2"></i><span>Sales Report</span>
+            }
+
+            @if (isAdmin)
+            {
+                <p class="side-label">Settings</p>
+                <a href="/Service/Index" title="Services" class="side-link @(controller == "Service" ? "active" : "")">
+                    <i class="bx bx-food-menu"></i><span>Services</span>
                 </a>
 
                 <p class="side-label">Website</p>
