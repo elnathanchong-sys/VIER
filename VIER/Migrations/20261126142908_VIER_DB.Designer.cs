@@ -12,8 +12,8 @@ using VIER.Models;
 namespace VIER.Migrations
 {
     [DbContext(typeof(DB))]
-    [Migration("20261126041111_AddServices")]
-    partial class AddServices
+    [Migration("20261126142908_VIER_DB")]
+    partial class VIER_DB
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -98,6 +98,9 @@ namespace VIER.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
 
+                    b.Property<DateTime?>("RaisedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("ReadyBy")
                         .HasColumnType("datetime2");
 
@@ -162,6 +165,9 @@ namespace VIER.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<bool>("CancelSeen")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime?>("CancelledAt")
                         .HasColumnType("datetime2");
 
@@ -189,6 +195,9 @@ namespace VIER.Migrations
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateTime?>("RaisedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime>("ReadyBy")
                         .HasColumnType("datetime2");
@@ -233,10 +242,18 @@ namespace VIER.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("ChargeUnit")
                         .IsRequired()
                         .HasMaxLength(25)
                         .HasColumnType("nvarchar(25)");
+
+                    b.Property<TimeSpan?>("ClosesAt")
+                        .HasColumnType("time");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -252,6 +269,10 @@ namespace VIER.Migrations
                         .IsRequired()
                         .HasMaxLength(15)
                         .HasColumnType("nvarchar(15)");
+
+                    b.Property<string>("ImagePath")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -277,6 +298,9 @@ namespace VIER.Migrations
                         .IsRequired()
                         .HasMaxLength(60)
                         .HasColumnType("nvarchar(60)");
+
+                    b.Property<TimeSpan?>("OpensAt")
+                        .HasColumnType("time");
 
                     b.Property<decimal>("Price")
                         .HasPrecision(8, 2)
@@ -310,6 +334,9 @@ namespace VIER.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<bool>("CancelSeen")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime?>("CancelledAt")
                         .HasColumnType("datetime2");
 
@@ -341,6 +368,9 @@ namespace VIER.Migrations
                     b.Property<string>("Note")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("OnTheWayAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateTime>("PaidAt")
                         .HasColumnType("datetime2");
