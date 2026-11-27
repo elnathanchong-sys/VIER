@@ -66,13 +66,14 @@
 </section>
 
 <!-- ===================== gallery strip ===================== -->
+<!-- photos below the top use loading="lazy": the browser only downloads them when the visitor scrolls near -->
 <section class="home-section gallery dark">
     <div class="gallery-track">
-        <div class="photo tall"><img src="/images/gallery-1.jpg" alt="Hotel lobby" /></div>
-        <div class="photo wide low"><img src="/images/gallery-2.jpg" alt="Pool with a sea view" /></div>
-        <div class="photo square"><img src="/images/gallery-3.jpg" alt="Guest room" /></div>
-        <div class="photo tall low"><img src="/images/gallery-4.jpg" alt="Island beach" /></div>
-        <div class="photo wide"><img src="/images/gallery-5.jpg" alt="Restaurant in the evening" /></div>
+        <div class="photo tall"><img src="/images/gallery-1.jpg" alt="Hotel lobby" loading="lazy" /></div>
+        <div class="photo wide low"><img src="/images/gallery-2.jpg" alt="Pool with a sea view" loading="lazy" /></div>
+        <div class="photo square"><img src="/images/gallery-3.jpg" alt="Guest room" loading="lazy" /></div>
+        <div class="photo tall low"><img src="/images/gallery-4.jpg" alt="Island beach" loading="lazy" /></div>
+        <div class="photo wide"><img src="/images/gallery-5.jpg" alt="Restaurant in the evening" loading="lazy" /></div>
     </div>
 </section>
 
@@ -88,7 +89,7 @@
 
         <div class="room-cards">
             @* replace this photo with the room cards when the Room / Booking modules are ready *@
-            <div class="photo room-photo"><img src="/images/gallery-3.jpg" alt="Guest room" /></div>
+            <div class="photo room-photo"><img src="/images/gallery-3.jpg" alt="Guest room" loading="lazy" /></div>
         </div>
     </div>
 </section>
@@ -104,7 +105,7 @@
 
         <div class="card-row">
             <div class="venue">
-                <div class="photo"><img src="/images/dining-1.jpg" alt="Tanjung seafood grill" /></div>
+                <div class="photo"><img src="/images/dining-1.jpg" alt="Tanjung seafood grill" loading="lazy" /></div>
                 <h3>Tanjung</h3>
                 <p class="venue-tag">Seafood grill on the terrace</p>
                 <p>Today's catch from the Kota Kinabalu fish market, grilled over charcoal and served with sambal and rice.</p>
@@ -115,7 +116,7 @@
             </div>
 
             <div class="venue">
-                <div class="photo"><img src="/images/dining-2.jpg" alt="Kopi Gaya cafe" /></div>
+                <div class="photo"><img src="/images/dining-2.jpg" alt="Kopi Gaya cafe" loading="lazy" /></div>
                 <h3>Kopi Gaya</h3>
                 <p class="venue-tag">All-day cafe</p>
                 <p>Sabah tea and Tenom coffee, kaya toast, soft-boiled eggs and a buffet breakfast every morning.</p>
@@ -126,7 +127,7 @@
             </div>
 
             <div class="venue">
-                <div class="photo"><img src="/images/dining-3.jpg" alt="Lantern rooftop bar" /></div>
+                <div class="photo"><img src="/images/dining-3.jpg" alt="Lantern rooftop bar" loading="lazy" /></div>
                 <h3>Lantern</h3>
                 <p class="venue-tag">Rooftop bar</p>
                 <p>Sunset drinks on the roof, facing the islands and the South China Sea.</p>
@@ -149,28 +150,28 @@
 
     <div class="exp-grid">
         <div class="exp">
-            <div class="photo"><img src="/images/exp-island.jpg" alt="Island hopping" /></div>
+            <div class="photo"><img src="/images/exp-island.jpg" alt="Island hopping" loading="lazy" /></div>
             <h3>Island Hopping</h3>
             <p>A 15-minute boat ride to Manukan and Sapi for clear water and snorkelling.</p>
             <button type="button" class="home-btn line info-btn" data-title="Island Hopping" data-hours="Boats leave 8:30 am and 10:30 am" data-img="/images/exp-island.jpg" data-text="Visit two islands of Tunku Abdul Rahman Marine Park with snorkelling gear and a beach lunch. Marine park fees are paid at the jetty.">Details</button>
         </div>
 
         <div class="exp">
-            <div class="photo"><img src="/images/exp-kinabalu.jpg" alt="Mount Kinabalu" /></div>
+            <div class="photo"><img src="/images/exp-kinabalu.jpg" alt="Mount Kinabalu" loading="lazy" /></div>
             <h3>Mount Kinabalu Day Trip</h3>
             <p>Cool air, mountain views and Kinabalu Park, two hours from the city.</p>
             <button type="button" class="home-btn line info-btn" data-title="Mount Kinabalu Day Trip" data-hours="Leaves 6:00 am, back around 5:00 pm" data-img="/images/exp-kinabalu.jpg" data-text="A private car to Kinabalu Park with stops at Nabalu market and Kundasang. Bring a jacket, it is much cooler up there.">Details</button>
         </div>
 
         <div class="exp">
-            <div class="photo"><img src="/images/exp-cruise.jpg" alt="River cruise" /></div>
+            <div class="photo"><img src="/images/exp-cruise.jpg" alt="River cruise" loading="lazy" /></div>
             <h3>Sunset River Cruise</h3>
             <p>See proboscis monkeys and fireflies along the Klias wetlands.</p>
             <button type="button" class="home-btn line info-btn" data-title="Sunset River Cruise" data-hours="Leaves 2:00 pm, back around 9:30 pm" data-img="/images/exp-cruise.jpg" data-text="A slow boat along the river at dusk to spot proboscis monkeys, then fireflies after dark. Dinner is included.">Details</button>
         </div>
 
         <div class="exp">
-            <div class="photo"><img src="/images/exp-spa.jpg" alt="Spa" /></div>
+            <div class="photo"><img src="/images/exp-spa.jpg" alt="Spa" loading="lazy" /></div>
             <h3>The Spa</h3>
             <p>Traditional Borneo massage with local oils and herbs.</p>
             <button type="button" class="home-btn line info-btn" data-title="The Spa" data-hours="Daily, 10:00 am to 10:00 pm" data-img="/images/exp-spa.jpg" data-text="Choose a 60 or 90 minute massage or a body scrub with coconut and pandan. Please book at least 2 hours before.">Details</button>
@@ -187,7 +188,7 @@
 
     <div class="offer-row">
         <div class="offer">
-            <div class="photo"><img src="/images/dining-2.jpg" alt="Breakfast" /></div>
+            <div class="photo"><img src="/images/dining-2.jpg" alt="Breakfast" loading="lazy" /></div>
             <div class="offer-text">
                 <h3>Breakfast by the Sea</h3>
                 <p>Breakfast for two every morning at Kopi Gaya, plus a late check-out until 2 pm when available.</p>
@@ -196,7 +197,7 @@
         </div>
 
         <div class="offer">
-            <div class="photo"><img src="/images/exp-island.jpg" alt="Island trip" /></div>
+            <div class="photo"><img src="/images/exp-island.jpg" alt="Island trip" loading="lazy" /></div>
             <div class="offer-text">
                 <h3>Island Escape</h3>
                 <p>Stay 3 nights or more and get a free return boat to the islands for two.</p>

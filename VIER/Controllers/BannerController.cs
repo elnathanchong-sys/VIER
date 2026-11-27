@@ -54,15 +54,9 @@ public class BannerController(DB db, IWebHostEnvironment en) : Controller
             return RedirectToAction("Index");
         }
 
-        // save the file with a random name so two photos never clash
-        string fileName = Guid.NewGuid().ToString("N") + ext;
+        // shrink the photo and save it with a random name so two photos never clash
         string folder = Path.Combine(en.WebRootPath, "uploads", "banners");
-        Directory.CreateDirectory(folder);
-
-        using (var stream = new FileStream(Path.Combine(folder, fileName), FileMode.Create))
-        {
-            photo.CopyTo(stream);
-        }
+        string fileName = ImageHelper.SavePhoto(photo, folder);
 
         // new banner goes to the end of the list
         int lastOrder = db.Banner.Any() ? db.Banner.Max(b => b.SortOrder) : 0;

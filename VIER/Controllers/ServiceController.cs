@@ -277,19 +277,11 @@ public class ServiceController(DB db, IWebHostEnvironment en) : Controller
         }
     }
 
-    // save the photo with a random name so two photos never clash
+    // shrink the photo and save it with a random name so two photos never clash
     private string SavePhoto(IFormFile photo)
     {
-        string ext = Path.GetExtension(photo.FileName).ToLower();
-        string fileName = Guid.NewGuid().ToString("N") + ext;
         string folder = Path.Combine(en.WebRootPath, "uploads", "services");
-        Directory.CreateDirectory(folder);
-
-        using (var stream = new FileStream(Path.Combine(folder, fileName), FileMode.Create))
-        {
-            photo.CopyTo(stream);
-        }
-
+        string fileName = ImageHelper.SavePhoto(photo, folder);
         return "/uploads/services/" + fileName;
     }
 

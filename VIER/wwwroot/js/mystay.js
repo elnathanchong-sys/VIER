@@ -6,6 +6,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // reload only the tracker part every 15 seconds (not the whole page)
     var tracker = $("#tracker");
+    var refreshTimer = null;   // the 15-second timer (null = not running)
+    var stopped = false;       // true once the guest is signed out, then it never starts again
 
     function refreshTracker() {
         // don't reload while a pop-up is open, the buttons inside would change under the guest
@@ -15,9 +17,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
         $.get(tracker.data("url"), function (html) {
             // signed out in another tab: the server sends the sign-in page instead of the tracker,
-            // so stop refreshing and keep the last tracker on the page
+            // so stop refreshing for good and keep the last tracker on the page
             if (html.indexOf("track-section") === -1) {
-                clearInterval(refreshTimer);
+                stopped = true;
+                stopTimer();
                 return;
             }
 
@@ -26,9 +29,39 @@ document.addEventListener("DOMContentLoaded", function () {
         // if the request fails (e.g. no connection), the old tracker just stays on the page
     }
 
-    var refreshTimer = null;
+    // start the 15-second timer (only if it isn't running already)
+    function startTimer() {
+        if (refreshTimer === null && !stopped) {
+            refreshTimer = setInterval(refreshTracker, 15000);
+        }
+    }
+
+    // stop the timer
+    function stopTimer() {
+        if (refreshTimer !== null) {
+            clearInterval(refreshTimer);
+            refreshTimer = null;
+        }
+    }
+
     if (tracker.length) {
-        refreshTimer = setInterval(refreshTracker, 15000);
+        // a page opened in a background tab waits until the guest looks at it
+        if (!document.hidden) {
+            startTimer();
+        }
+
+        // the guest switches to another tab or minimises the browser: stop asking the server,
+        // nobody is looking and every refresh uses the site's daily data limit.
+        // when they come back: update once straight away, then carry on every 15 seconds
+        document.addEventListener("visibilitychange", function () {
+            if (document.hidden) {
+                stopTimer();
+            }
+            else if (!stopped) {
+                refreshTracker();
+                startTimer();
+            }
+        });
     }
 
     // ---------- pop-ups ----------

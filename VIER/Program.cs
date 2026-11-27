@@ -46,7 +46,15 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-app.UseStaticFiles();
+// photos, CSS and JS: browsers keep their own copy for 7 days, so returning visitors download less
+// (CSS/JS use asp-append-version and uploads get new names, so changed files are still picked up)
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        ctx.Context.Response.Headers.CacheControl = "public,max-age=604800";
+    }
+});
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
