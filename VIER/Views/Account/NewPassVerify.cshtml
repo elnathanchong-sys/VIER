@@ -1,0 +1,320 @@
+﻿@{
+    ViewData["Title"] = "Password Reset Verification";
+}
+
+<div class="login-wrapper">
+    <div class="login-card">
+        <p class="verify-instruction">Enter the 6-number code that was sent to your email.</p>
+
+        <form asp-controller="Account"
+              asp-action="NewPassVerify"
+              id="verifyCodeForm"
+              method="post"
+              autocomplete="off"
+              data-welcome-url="@Url.Action("Welcome", "Account")">
+            <input type="hidden" id="VerificationCode" name="VerificationCode" />
+
+            <div class="otp-box-group" id="otpBoxGroup">
+                <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 1" />
+                <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 2" />
+                <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 3" />
+                <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 4" />
+                <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 5" />
+                <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 6" />
+            </div>
+
+            <div id="codeError" class="text-danger small text-center mt-3" style="display: none;"></div>
+
+            <div class="text-center mt-4">
+                <button type="button" id="btnResendEmail" class="btn-resend" disabled>
+                    Resend email (<span id="resendTimer">60</span>s)
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="resetSuccessModal" class="custom-modal-overlay" style="display: none;">
+    <div class="custom-modal-card success-modal-card">
+        <p class="custom-modal-text">You have successfully created a new password.</p>
+        <button type="button" class="btn custom-modal-btn" onclick="closeResetSuccess()">OK</button>
+    </div>
+</div>
+
+<style>
+    body {
+        background-color: #83FF24 !important;
+    }
+
+    .login-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 85vh;
+        padding: 2rem 1rem;
+    }
+
+    .login-card {
+        background-color: #ffffff;
+        border: 2px solid #000000;
+        border-radius: 8px;
+        padding: 2.5rem;
+        width: 100%;
+        max-width: 540px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .verify-instruction {
+        font-family: Arial, Helvetica, sans-serif;
+        font-weight: 700;
+        font-size: 1.05rem;
+        color: #2c3e50;
+        text-align: center;
+        margin-bottom: 1.75rem;
+    }
+
+    .otp-box-group {
+        display: flex;
+        justify-content: center;
+        gap: 0.65rem;
+    }
+
+    .otp-box {
+        width: 48px;
+        height: 54px;
+        text-align: center;
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: #000000;
+        background-color: #ffffff;
+        border: 2px solid #000000;
+        border-radius: 6px;
+        outline: none;
+        transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    }
+
+        .otp-box:focus {
+            border-color: #0D4921;
+            box-shadow: 0 0 0 0.2rem rgba(13, 73, 33, 0.25);
+        }
+
+    .btn-resend {
+        background: none;
+        border: none;
+        padding: 0;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #0D4921;
+        text-decoration: underline;
+        cursor: pointer;
+    }
+
+        .btn-resend:hover:not(:disabled) {
+            color: #093518;
+        }
+
+        .btn-resend:disabled {
+            color: #6c757d;
+            cursor: not-allowed;
+            opacity: 0.75;
+        }
+
+    .custom-modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background-color: rgba(0, 0, 0, 0.5);
+        justify-content: center;
+        align-items: center;
+        z-index: 2000;
+    }
+
+    .custom-modal-card {
+        background-color: #CF0000;
+        color: #FFFFFF;
+        border: 2px solid #000000;
+        border-radius: 8px;
+        padding: 2rem;
+        width: 90%;
+        max-width: 440px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        text-align: center;
+    }
+
+    .success-modal-card {
+        background-color: #84DBB8;
+        color: #000000;
+    }
+
+    .custom-modal-text {
+        text-align: center;
+        margin-bottom: 1.5rem;
+        font-size: 1rem;
+        line-height: 1.5;
+    }
+
+    .custom-modal-btn {
+        background-color: #FFFFFF;
+        color: #000000 !important;
+        border: 2px solid #000000;
+        font-weight: 700;
+        padding: 0.4rem 2rem;
+    }
+
+        .custom-modal-btn:hover {
+            background-color: #f0f0f0;
+            color: #000000 !important;
+        }
+</style>
+
+<script>
+    const RESET_COOLDOWN_STORAGE_KEY = "newPassVerifyCooldownEnd";
+
+    function closeResetSuccess() {
+        sessionStorage.removeItem(RESET_COOLDOWN_STORAGE_KEY);
+        document.getElementById("resetSuccessModal").style.display = "none";
+        const welcomeUrl = document.getElementById("verifyCodeForm").dataset.welcomeUrl;
+        window.location.href = welcomeUrl;
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const verifyForm = document.getElementById("verifyCodeForm");
+        const otpBoxes = Array.from(document.querySelectorAll(".otp-box"));
+        const hiddenCodeInput = document.getElementById("VerificationCode");
+        const codeErrorDiv = document.getElementById("codeError");
+        const btnResend = document.getElementById("btnResendEmail");
+        let isSubmitting = false;
+
+        async function submitVerificationCode() {
+            if (isSubmitting) return;
+            isSubmitting = true;
+
+            try {
+                const formData = new FormData(verifyForm);
+                const response = await fetch(verifyForm.action, {
+                    method: "POST",
+                    body: formData
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    codeErrorDiv.style.display = "none";
+                    codeErrorDiv.textContent = "";
+                    document.getElementById("resetSuccessModal").style.display = "flex";
+                } else {
+                    codeErrorDiv.textContent = result.message || "Invalid 6-digit code. Please try again.";
+                    codeErrorDiv.style.display = "block";
+                    otpBoxes.forEach(box => box.value = "");
+                    hiddenCodeInput.value = "";
+                    otpBoxes[0].focus();
+                }
+            } catch {
+                codeErrorDiv.textContent = "Unable to verify code. Please try again.";
+                codeErrorDiv.style.display = "block";
+            } finally {
+                isSubmitting = false;
+            }
+        }
+
+        function syncHiddenCode() {
+            const code = otpBoxes.map(box => box.value).join("");
+            hiddenCodeInput.value = code;
+            if (code.length === 6) {
+                submitVerificationCode();
+            }
+        }
+
+        otpBoxes.forEach((box, index) => {
+            box.addEventListener("input", function () {
+                const digit = box.value.replace(/\D/g, "").slice(0, 1);
+                box.value = digit;
+                if (digit) {
+                    codeErrorDiv.style.display = "none";
+                }
+                syncHiddenCode();
+
+                if (digit && index < otpBoxes.length - 1) {
+                    otpBoxes[index + 1].focus();
+                }
+            });
+
+            box.addEventListener("keydown", function (e) {
+                if (e.key === "Backspace" && !box.value && index > 0) {
+                    otpBoxes[index - 1].focus();
+                    otpBoxes[index - 1].value = "";
+                    syncHiddenCode();
+                } else if (e.key === "ArrowLeft" && index > 0) {
+                    otpBoxes[index - 1].focus();
+                } else if (e.key === "ArrowRight" && index < otpBoxes.length - 1) {
+                    otpBoxes[index + 1].focus();
+                }
+            });
+
+            box.addEventListener("paste", function (e) {
+                e.preventDefault();
+                const pastedDigits = (e.clipboardData || window.clipboardData)
+                    .getData("text")
+                    .replace(/\D/g, "")
+                    .slice(0, otpBoxes.length);
+
+                pastedDigits.split("").forEach((char, i) => {
+                    otpBoxes[i].value = char;
+                });
+
+                syncHiddenCode();
+
+                const nextFocusIndex = Math.min(pastedDigits.length, otpBoxes.length - 1);
+                otpBoxes[nextFocusIndex].focus();
+            });
+        });
+
+        let cooldownInterval = null;
+
+        function runCooldownUntil(endTimeMs) {
+            if (cooldownInterval) {
+                clearInterval(cooldownInterval);
+            }
+
+            function updateTimer() {
+                const remaining = Math.ceil((endTimeMs - Date.now()) / 1000);
+                if (remaining > 0) {
+                    btnResend.disabled = true;
+                    btnResend.innerHTML = `Resend email (${remaining}s)`;
+                } else {
+                    clearInterval(cooldownInterval);
+                    cooldownInterval = null;
+                    sessionStorage.removeItem(RESET_COOLDOWN_STORAGE_KEY);
+                    btnResend.disabled = false;
+                    btnResend.textContent = "Resend email";
+                }
+            }
+
+            updateTimer();
+            cooldownInterval = setInterval(updateTimer, 1000);
+        }
+
+        function startResendCooldown(seconds) {
+            const endTimeMs = Date.now() + seconds * 1000;
+            sessionStorage.setItem(RESET_COOLDOWN_STORAGE_KEY, endTimeMs.toString());
+            runCooldownUntil(endTimeMs);
+        }
+
+        const savedEndTime = parseInt(sessionStorage.getItem(RESET_COOLDOWN_STORAGE_KEY) || "0", 10);
+        if (savedEndTime > Date.now()) {
+            runCooldownUntil(savedEndTime);
+        } else {
+            startResendCooldown(60);
+        }
+
+        btnResend.addEventListener("click", async function () {
+            if (btnResend.disabled) return;
+            startResendCooldown(60);
+            codeErrorDiv.style.display = "none";
+            await fetch("/Account/ResendResetVerificationCode", { method: "POST" });
+        });
+    });
+</script>

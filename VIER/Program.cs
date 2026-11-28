@@ -9,7 +9,6 @@ builder.Services.AddControllersWithViews();
 // connect to the database
 builder.Services.AddSqlServer<DB>($@"
     Data Source=(LocalDB)\MSSQLLocalDB;
-    AttachDbFilename={builder.Environment.ContentRootPath}\VIER_DB.mdf;
     Database=VIER_DB;
     Trusted_Connection=True;
     TrustServerCertificate=True;
