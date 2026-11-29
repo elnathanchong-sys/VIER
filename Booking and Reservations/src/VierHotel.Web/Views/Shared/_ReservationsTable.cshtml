@@ -1,0 +1,7 @@
+@model IEnumerable<Reservation>
+<div class="table-wrap"><table><thead><tr><th>Reservation / guest</th><th>Room</th><th>Stay</th><th>Status</th><th>Billing</th><th><span class="sr-only">Action</span></th></tr></thead><tbody>
+@foreach (var b in Model) { var t = BillingRules.Calculate(b.Invoice); var label = BillingRules.StatusLabel(b.Status);
+<tr><td><a class="guest-cell" asp-controller="Reservations" asp-action="Details" asp-route-id="@b.Id"><span class="avatar">@BillingRules.Initials(b.Customer.Name)</span><span><strong>@b.Customer.Name</strong><span class="subline block">@b.Code @if (b.Customer.IsVip) { <span class="badge vip">VIP</span> }</span></span></a></td><td><strong>@b.Room.Number</strong><div class="subline">@b.Room.Type</div></td><td>@b.CheckIn.ToString("dd MMM") → @b.CheckOut.ToString("dd MMM yyyy")<div class="subline">@b.Nights night(s) · @b.Guests guest(s)</div></td><td><span class="badge @BillingRules.BadgeClass(label)">@label</span></td><td><span class="badge @BillingRules.BadgeClass(t.Status)">@t.Status</span><div class="subline">@BillingRules.Money(t.TotalCents)</div></td><td><a class="table-action" asp-controller="Reservations" asp-action="Details" asp-route-id="@b.Id">View →</a></td></tr>
+}
+@if (!Model.Any()) { <tr><td colspan="6" class="empty">No reservations to show.</td></tr> }
+</tbody></table></div>

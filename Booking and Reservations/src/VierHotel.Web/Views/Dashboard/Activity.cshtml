@@ -1,0 +1,5 @@
+@model List<ActivityEntry>
+@inject HotelClock Clock
+@{ ViewData["Title"] = "Activity"; }
+<div class="page-heading"><div><div class="eyebrow">FRONT DESK</div><h1>Recent activity</h1><p class="subtitle">The latest 20 updates across your hotel.</p></div><a class="btn" asp-action="Index">Back to overview</a></div>
+<div class="card padded">@foreach (var a in Model) { <article class="activity-row"><span class="activity-bullet"></span><div><h3>@a.Title</h3><p>@a.Detail</p><small class="muted">@a.Actor · @a.RecordedAtUtc.AddHours(Clock.Options.UtcOffsetHours).ToString("dd MMM yyyy, HH:mm")</small></div></article> }@if (Model.Count == 0) { <p class="empty">No activity yet.</p> }</div>

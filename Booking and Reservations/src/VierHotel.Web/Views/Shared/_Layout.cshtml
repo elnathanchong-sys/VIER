@@ -1,0 +1,26 @@
+@inject HotelClock Clock
+@{ var section = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Dashboard";
+   var title = ViewData["Title"]?.ToString() ?? section;
+   var nav = new[] { ("Dashboard", "Overview", "◫"), ("Reservations", "Reservations", "▤"), ("Customers", "Customers", "♙"), ("Rooms", "Rooms & inventory", "▦"), ("Billing", "Payment & billing", "▣") }; }
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>@title · Vier</title><link rel="icon" href="~/favicon.svg" type="image/svg+xml"/>
+<link rel="stylesheet" href="~/css/base.css" asp-append-version="true"/><link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/></head><body>
+<a class="skip-link" href="#main">Skip to content</a><div class="mobile-scrim" data-close-menu></div>
+<aside class="sidebar" id="sidebar" aria-label="Main navigation">
+<a class="brand" asp-controller="Dashboard" asp-action="Index"><img src="~/favicon.svg" alt=""/><span class="brand-name">Vier<span>.</span></span></a>
+<div class="property"><span class="property-icon" aria-hidden="true">V</span><div><div class="property-title">Vier</div><div class="property-sub">Hotel management</div></div></div>
+<div class="nav-label">WORKSPACE</div>
+@foreach (var item in nav) { <a class="nav-item @(section == item.Item1 ? "active" : "")" aria-current="@(section == item.Item1 ? "page" : null)" asp-controller="@item.Item1" asp-action="Index"><span class="nav-glyph" aria-hidden="true">@item.Item3</span>@item.Item2</a> }
+<div class="sidebar-spacer"></div>
+<div class="demo-card"><div class="demo-title"><span class="status-dot"></span>@(Clock.IsDemo ? "Demo hotel date" : "Hotel date")</div><p>@BillingRules.Date(Clock.Today)</p><a asp-controller="Dashboard" asp-action="Guide" class="text-button">Project guide ↗</a></div>
+<div class="profile"><span class="avatar" aria-hidden="true">V</span><div><div class="profile-name">Front desk</div></div></div>
+</aside>
+<div class="workspace"><header class="topbar"><div class="flex gap12"><button type="button" class="icon-button mobile-menu" data-menu aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation">☰</button><div class="breadcrumb"><span class="root-crumb">Workspace /</span><strong>@title</strong></div></div>
+<div class="top-actions"><form asp-controller="Search" asp-action="Index" method="get" class="global-search-form"><label class="sr-only" for="global-q">Search the hotel</label><input id="global-q" name="q" placeholder="Search guests, bookings…" maxlength="120"/><button type="submit" class="icon-button" aria-label="Search">⌕</button></form><a asp-controller="Dashboard" asp-action="Activity" class="activity-link">Activity</a><span class="avatar" aria-label="Vier">V</span></div></header>
+<main class="main" id="main">
+@if (TempData["Success"] is string success) { <div class="notice success" role="status">@success</div> }
+@if (TempData["Error"] is string error) { <div class="notice error" role="alert">@error</div> }
+@RenderBody()
+</main></div>
+<script src="~/js/site.js" asp-append-version="true" defer></script>@await RenderSectionAsync("Scripts", required: false)
+</body></html>
