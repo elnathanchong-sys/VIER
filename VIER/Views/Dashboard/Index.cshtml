@@ -88,8 +88,7 @@
                                 @x.ReadyBy.ToString("h:mm tt")
                                 @if (x.ReadyBy < now)
                                 {
-                                    int over = (int)(now - x.ReadyBy).TotalMinutes;
-                                    <span class="late-tag">@(over < 1 ? "Just now" : over + " min over")</span>
+                                    <span class="late-tag">@TaskDispatcher.LateText(x.ReadyBy, now)</span>
                                 }
                             </td>
                             <td>

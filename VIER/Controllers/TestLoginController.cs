@@ -3,7 +3,7 @@ using VIER.Models;
 
 namespace VIER.Controllers;
 
-// temporary login for testing
+// TEMPORARY: test login, replaced by the User & Account module's login later
 public class TestLoginController(DB db, Helper hp) : Controller
 {
     // GET: /TestLogin/Login

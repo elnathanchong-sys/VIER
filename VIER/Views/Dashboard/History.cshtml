@@ -1,0 +1,112 @@
+@model HistoryVM
+@{
+    ViewBag.Title = "Cleaning History";
+    Layout = "_StaffLayout";
+
+    string dateText = Model.Date.ToString("yyyy-MM-dd");
+    string todayText = DateTime.Today.ToString("yyyy-MM-dd");
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/housekeeping.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/summary.css" asp-append-version="true" />
+}
+
+<p class="sum-intro"><i class="bx bx-show"></i> Rooms cleaned or skipped (Do Not Disturb) on one day. Read-only records.</p>
+
+<!-- numbers for the chosen day -->
+<div class="sum-tiles three">
+    <div class="glass-card summary">
+        <i class="bx bx-check-double"></i>
+        <div>
+            <p class="summary-num">@Model.Cleaned</p>
+            <p class="summary-label">Rooms cleaned</p>
+        </div>
+    </div>
+    <div class="glass-card summary">
+        <i class="bx bx-hide"></i>
+        <div>
+            <p class="summary-num">@Model.Skipped</p>
+            <p class="summary-label">Skipped (DND)</p>
+        </div>
+    </div>
+    <div class="glass-card summary">
+        <i class="bx bx-timer"></i>
+        <div>
+            <p class="summary-num">@(Model.AverageMinutes == 0 ? "-" : Model.AverageMinutes + " min")</p>
+            <p class="summary-label">Average time per clean</p>
+        </div>
+    </div>
+</div>
+
+<div class="glass-card sum-card">
+    <div class="sum-card-head">
+        <h2><i class="bx bx-history"></i> @Model.Date.ToString("dddd, d MMMM yyyy")</h2>
+        <span class="muted">@Model.Rows.Count record(s)</span>
+    </div>
+
+    <!-- filters: day, room, housekeeper -->
+    <form method="get" asp-action="History" class="hist-filters">
+        <input type="date" name="date" value="@dateText" max="@todayText" title="Day" />
+        <div class="search-box">
+            <i class="bx bx-search"></i>
+            <input type="text" name="room" value="@Model.Room" placeholder="Room number" maxlength="6" />
+        </div>
+        <select name="staff" title="Housekeeper">
+            <option value="">All housekeepers</option>
+            @foreach (var h in Model.Housekeepers)
+            {
+                <option value="@h.Email" selected="@(Model.Staff == h.Email)">@h.Name</option>
+            }
+        </select>
+        <button type="submit" class="pill-btn dark"><i class="bx bx-filter-alt"></i> Filter</button>
+        <a href="/Dashboard/History" class="pill-btn">Today</a>
+    </form>
+
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="empty">
+            <i class="bx bx-spray-can"></i>
+            <p>No rooms were cleaned or skipped for these filters.</p>
+        </div>
+    }
+    else
+    {
+        <table class="glass-table">
+            <thead>
+                <tr>
+                    <th>Room</th>
+                    <th>Task</th>
+                    <th>Housekeeper</th>
+                    <th>Started</th>
+                    <th>Finished</th>
+                    <th>Time taken</th>
+                    <th>Result</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    <tr>
+                        <td><span class="room-no">@r.Room</span></td>
+                        <td>@r.TaskType</td>
+                        <td>@r.Housekeeper</td>
+                        <td class="nowrap">@(r.StartedAt?.ToString("h:mm tt") ?? "-")</td>
+                        <td class="nowrap">@r.FinishedAt.ToString("h:mm tt")</td>
+                        <td>@(r.Minutes == null ? "-" : r.Minutes + " min")</td>
+                        <td>
+                            @if (r.Skipped)
+                            {
+                                <span class="badge @TaskDispatcher.StatusClass(TaskDispatcher.SkippedDnd)">Skipped (DND)</span>
+                            }
+                            else
+                            {
+                                <span class="badge status-completed">Cleaned</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>

@@ -25,6 +25,7 @@ if (string.IsNullOrEmpty(connection))
 builder.Services.AddSqlServer<DB>(connection);
 
 // cookie login
+// TEMPORARY: the paths point to the test login until the real login (User & Account module) is joined in
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -35,7 +36,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<Helper>();
 
-// TEMPORARY: fake bookings for Additional Services (swap for Jefferson's real bookings later)
+// TEMPORARY: test bookings, swap this for the real class once the Booking & Reservation module is joined in
 builder.Services.AddScoped<IBookingLookup, TempBookingLookup>();
 var app = builder.Build();
 

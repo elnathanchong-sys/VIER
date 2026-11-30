@@ -17,6 +17,10 @@
     margin-bottom: 20px;
 }
 
+    .sum-tiles.three {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
     /* late tile turns red */
     .sum-tiles .sum-late i {
         background: var(--red-bg);
@@ -153,6 +157,11 @@
     grid-template-columns: repeat(5, 1fr);
     gap: 12px;
 }
+
+    /* cleaning has one more status (Skipped) */
+    .sum-states.six {
+        grid-template-columns: repeat(6, 1fr);
+    }
 
 .sum-state {
     display: flex;
@@ -357,3 +366,27 @@
     color: var(--red);
     white-space: nowrap;
 }
+
+/* cleaning history filters */
+.hist-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+    .hist-filters input[type="date"],
+    .hist-filters select {
+        padding: 9px 12px;
+        border: 1px solid var(--border-strong);
+        border-radius: 20px;
+        background: var(--field);
+        color: var(--text);
+        font-size: 14px;
+    }
+
+    .hist-filters .search-box {
+        flex: 1;
+        min-width: 180px;
+    }

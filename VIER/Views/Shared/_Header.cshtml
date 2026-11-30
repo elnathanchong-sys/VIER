@@ -76,6 +76,7 @@
         <!-- right side: manage booking, dark mode, login -->
         <div class="header-right">
 
+            @* TEMPORARY: link for the Booking & Reservation module, page not joined in yet *@
             <a href="/Payment/Manage" class="header-link">@hp.T("ManageBooking")</a>
 
             <button type="button" class="theme-toggle">
@@ -106,11 +107,13 @@
                                 }
                             </a>
                             <a href="/Problem/Report">@hp.T("ReportProblem")</a>
+                            <a href="/Stay/Info">@hp.T("StayInfo")</a>
                         }
                         else
                         {
                             <a href="/Staff/Index">Staff area</a>
                         }
+                        @* TEMPORARY: sign out goes through the test login *@
                         <form asp-controller="TestLogin" asp-action="Logout" method="post">
                             @Html.AntiForgeryToken()
                             <button type="submit">@hp.T("SignOut")</button>
@@ -120,6 +123,7 @@
             }
             else
             {
+                @* TEMPORARY: Sign In goes to the test login until the User & Account module is joined in *@
                 <a href="/Account/Register" class="header-link">@hp.T("Join")</a>
                 <span class="header-line">|</span>
                 <a href="/TestLogin/Login" class="header-link">
@@ -134,6 +138,7 @@
     <!-- menu -->
     <nav class="main-nav">
         <a href="/Home/Index" class="@(controller == "Home" ? "active" : "")">@hp.T("Home")</a>
+        @* TEMPORARY: Rooms goes to the Booking & Reservation module, page not joined in yet *@
         <a href="/Booking/Select" class="@(controller == "Booking" ? "active" : "")">@hp.T("Rooms")</a>
         <a href="/Home/Index#dining">@hp.T("Dining")</a>
         <a href="/Order/Index" class="@(controller == "Order" && action == "Index" ? "active" : "")">@hp.T("Services")</a>

@@ -4,6 +4,9 @@
     Layout = "_StaffLayout";
 
     var done = ViewBag.Done as List<HousekeepingTask>;
+
+    // "Done today" only counts real cleans, not rooms skipped for Do Not Disturb
+    int doneCount = done?.Count(t => t.Status == "Completed") ?? 0;
     bool busy = ViewBag.Busy == true;
 }
 
@@ -23,7 +26,7 @@
     <div class="glass-card summary">
         <i class="bx bx-check-double"></i>
         <div>
-            <p class="summary-num">@(done?.Count ?? 0)</p>
+            <p class="summary-num">@doneCount</p>
             <p class="summary-label">Done today</p>
         </div>
     </div>
@@ -77,7 +80,7 @@
                     }
                     <p class="task-note"><i class="bx bx-time-five"></i> Ready by @t.ReadyBy.ToString("ddd d MMM, h:mm tt")</p>
 
-                    <span class="badge status-@t.Status.Replace(" ", "-").ToLower()">@t.Status</span>
+                    <span class="badge @TaskDispatcher.StatusClass(t.Status)">@t.Status</span>
 
                     @if (t.Status == "Assigned")
                     {
@@ -96,6 +99,17 @@
                                 <button type="submit" class="pill-btn dark full"><i class="bx bx-play"></i> @(t.TaskType == TaskDispatcher.ServiceDelivery ? "Start delivery" : "Start cleaning")</button>
                             }
                         </form>
+
+                        if (t.TaskType == TaskDispatcher.DailyService)
+                        {
+                            <!-- the Do Not Disturb sign is on the door: skip this room for today -->
+                            <form asp-action="SkipDnd" method="post" class="dnd-form" data-room="@t.RoomNumber">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@t.Id" />
+                                <input type="hidden" name="rowVersion" value="@Convert.ToBase64String(t.RowVersion)" />
+                                <button type="submit" class="pill-btn full"><i class="bx bx-hide"></i> DND – skip today</button>
+                            </form>
+                        }
                     }
                     else if (t.TaskType == TaskDispatcher.ServiceDelivery && t.ServiceOrder != null && t.ServiceOrder.OnTheWayAt == null)
                     {
@@ -141,13 +155,18 @@
         <div class="done-list">
             @foreach (var t in done)
             {
-                <div class="done-item">
-                    <i class="bx bx-check-circle"></i>
+                bool skipped = t.Status == TaskDispatcher.SkippedDnd;
+                <div class="done-item @(skipped ? "skipped" : "")">
+                    <i class="bx @(skipped ? "bx-hide" : "bx-check-circle")"></i>
                     <span class="room-no">@t.RoomNumber</span>
-                    <span>@t.TaskType</span>
+                    <span>@(skipped ? t.TaskType + " · skipped (DND)" : t.TaskType)</span>
                     <span class="muted">@(t.CompletedAt?.ToString("h:mm tt"))</span>
                 </div>
             }
         </div>
     </div>
+}
+
+@section Scripts {
+    <script src="/js/housekeeping.js" asp-append-version="true"></script>
 }

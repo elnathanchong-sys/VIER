@@ -14,17 +14,31 @@ public static class TaskDispatcher
     // housekeeping
     public const int MaxRooms = 5;
     public const string ServiceDelivery = "Service Delivery";
+    public const string DailyService = "Daily Service";
     public static readonly string[] CleaningTypes = ["Checkout Clean", "Daily Service", "Deep Clean"];
+
+    // the supervisor only adds these by hand (daily cleans are made by the system)
+    public static readonly string[] ManualCleaningTypes = ["Checkout Clean", "Deep Clean"];
+
+    // daily cleaning: made from 7:00 am, every occupied room must be done by 3:00 pm (check-in time)
+    public const int DailyStartHour = 7;
+    public const int DailyReadyHour = 15;
+
+    // the housekeeper saw the Do Not Disturb sign, so the daily clean was skipped
+    public const string SkippedDnd = "Skipped (DND)";
+
+    // a daily clean that is still not started this many hours after 3:00 pm is cancelled by the system
+    public const int DailyCancelAfterHours = 3;
 
     // maintenance
     public const int MaxJobs = 2;
     public static readonly string[] MaintenanceCategories = ["Plumbing", "Electrical", "Air-conditioning", "Furniture", "Appliance", "Other"];
 
     // ReadyBy is set automatically: created time + these minutes (kept short for the demo)
+    // (Daily Service is not here, it is always ready by 3:00 pm)
     public static readonly Dictionary<string, int> CleaningWindow = new()
     {
         ["Checkout Clean"] = 60,
-        ["Daily Service"] = 120,
         ["Deep Clean"] = 240,
     };
 
@@ -70,6 +84,36 @@ public static class TaskDispatcher
         return status == "Queued" || status == "Assigned";
     }
 
+    // how late something is, e.g. "25 min over", "2 h 10 min over", "3 h+ over"
+    // (stops counting at 3 hours, after that it only matters that it is very late)
+    public static string LateText(DateTime readyBy, DateTime now)
+    {
+        int minutes = (int)(now - readyBy).TotalMinutes;
+
+        if (minutes < 1)
+        {
+            return "Just now";
+        }
+
+        if (minutes < 60)
+        {
+            return $"{minutes} min over";
+        }
+
+        if (minutes < 180)
+        {
+            return $"{minutes / 60} h {minutes % 60} min over";
+        }
+
+        return "3 h+ over";
+    }
+
+    // css class of a status badge, e.g. "In Progress" -> status-in-progress, "Skipped (DND)" -> status-skipped-dnd
+    public static string StatusClass(string status)
+    {
+        return "status-" + status.ToLower().Replace("(", "").Replace(")", "").Replace(" ", "-");
+    }
+
     // ===================== housekeeping =====================
 
     // true if the room already has a cleaning task that is not finished
@@ -112,12 +156,112 @@ public static class TaskDispatcher
         return task;
     }
 
-    // FOR JEFFERSON: call this in the check-out action after the guest has checked out
+    // for the Check-in & Check-out module: call this in the check-out action after the guest has left
     // e.g. TaskDispatcher.CreateCheckoutClean(db, "305");
     // returns null if the room already has an open cleaning task
     public static HousekeepingTask? CreateCheckoutClean(DB db, string roomNumber)
     {
         return CreateCleaningTask(db, roomNumber, "Checkout Clean", "High", "Guest checked out");
+    }
+
+    // daily cleaning for every room with a guest staying in it
+    // called when a staff page opens (a website has no clock of its own, so this is the moment it "wakes up")
+    // returns how many daily cleans were made
+    public static int CreateDailyCleans(DB db, IBookingLookup bookings)
+    {
+        DateTime now = DateTime.Now;
+        DateTime today = DateTime.Today;
+
+        // first close daily cleans that were never started in time
+        CancelLateDailyCleans(db);
+
+        // only between 7:00 am and 3:00 pm
+        if (now.Hour < DailyStartHour || now.Hour >= DailyReadyHour)
+        {
+            return 0;
+        }
+
+        // rooms that already got a daily clean today (any status, so a cancelled or skipped one is not made again)
+        var doneRooms = db.HousekeepingTask
+            .Where(t => t.TaskType == DailyService && t.CreatedAt >= today)
+            .Select(t => t.RoomNumber)
+            .ToList();
+
+        // rooms that already have an open cleaning task (e.g. a deep clean)
+        var openRooms = db.HousekeepingTask
+            .Where(t => t.TaskType != ServiceDelivery &&
+                        (t.Status == "Queued" || t.Status == "Assigned" || t.Status == "In Progress"))
+            .Select(t => t.RoomNumber)
+            .ToList();
+
+        int made = 0;
+        foreach (var stay in bookings.StaysOn(today))
+        {
+            // not on the arrival day (the room was just cleaned) or the check-out day (it gets a checkout clean)
+            if (stay.CheckIn.Date >= today || stay.CheckOut.Date <= today)
+            {
+                continue;
+            }
+
+            string room = stay.RoomNumber.Trim().ToUpper();
+            if (doneRooms.Contains(room) || openRooms.Contains(room))
+            {
+                continue;
+            }
+
+            db.HousekeepingTask.Add(new HousekeepingTask
+            {
+                RoomNumber = room,
+                TaskType = DailyService,
+                Priority = "Normal",
+                Notes = "Daily clean",
+                Status = "Queued",
+                ReadyBy = today.AddHours(DailyReadyHour),
+                CreatedAt = now
+            });
+
+            doneRooms.Add(room);    // in case two stays share one room
+            made++;
+        }
+
+        if (made > 0)
+        {
+            db.SaveChanges();
+            AssignHousekeeping(db);
+        }
+
+        return made;
+    }
+
+    // a daily clean still waiting 3 hours after its ready-by time is cancelled
+    // (checkout/deep cleans, deliveries and repairs are never cancelled by the system, they still have to be done)
+    // returns how many were cancelled
+    public static int CancelLateDailyCleans(DB db)
+    {
+        DateTime cutOff = DateTime.Now.AddHours(-DailyCancelAfterHours);
+
+        var late = db.HousekeepingTask
+            .Where(t => t.TaskType == DailyService &&
+                        (t.Status == "Queued" || t.Status == "Assigned") &&
+                        t.ReadyBy < cutOff)
+            .ToList();
+
+        foreach (var task in late)
+        {
+            task.Status = "Cancelled";
+            task.CancelReason = "Not done in time (cancelled by the system)";
+            task.CancelledAt = DateTime.Now;
+        }
+
+        if (late.Count > 0)
+        {
+            db.SaveChanges();
+
+            // the housekeepers have free slots again
+            AssignHousekeeping(db);
+        }
+
+        return late.Count;
     }
 
     // a housekeeper delivers a service order (laundry, extra bed...) to the room

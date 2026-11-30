@@ -5,7 +5,7 @@ using VIER.Models;
 
 namespace VIER.Controllers;
 
-// manager / admin: Operation Summary, split into 4 pages
+// manager / admin: Operation Summary, split into 5 pages
 // (only reads, it never escalates or assigns anything)
 [Authorize(Roles = "Admin,Manager")]
 public class DashboardController(DB db) : Controller
@@ -164,6 +164,65 @@ public class DashboardController(DB db) : Controller
         {
             vm.ByCategory[c] = month.Where(o => o.Service.Category == c).Sum(o => o.TotalPaid);
         }
+
+        return View(vm);
+    }
+
+    // GET: /Dashboard/History (Cleaning History)
+    // every room cleaned or skipped (Do Not Disturb) on one day, with filters
+    public IActionResult History(DateTime? date, string? room, string? staff)
+    {
+        DateTime day = (date ?? DateTime.Today).Date;
+        DateTime nextDay = day.AddDays(1);
+
+        var vm = new HistoryVM
+        {
+            Date = day,
+            Room = room?.Trim().ToUpper() ?? "",
+            Staff = staff ?? "",
+            Housekeepers = db.Housekeeper.OrderBy(h => h.Name).ToList()
+        };
+
+        // cleaning tasks only (not service deliveries) that finished or were skipped on this day
+        var query = db.HousekeepingTask
+            .Include(t => t.AssignedTo)
+            .Where(t => t.TaskType != TaskDispatcher.ServiceDelivery &&
+                        (t.Status == "Completed" || t.Status == TaskDispatcher.SkippedDnd) &&
+                        t.CompletedAt >= day && t.CompletedAt < nextDay);
+
+        if (vm.Room != "")
+        {
+            query = query.Where(t => t.RoomNumber.Contains(vm.Room));
+        }
+
+        if (vm.Staff != "")
+        {
+            query = query.Where(t => t.AssignedToEmail == vm.Staff);
+        }
+
+        foreach (var t in query.OrderByDescending(t => t.CompletedAt).ToList())
+        {
+            bool skipped = t.Status == TaskDispatcher.SkippedDnd;
+
+            vm.Rows.Add(new HistoryRow
+            {
+                Room = t.RoomNumber,
+                TaskType = t.TaskType,
+                Housekeeper = t.AssignedTo?.Name ?? "",
+                StartedAt = t.StartedAt,
+                FinishedAt = t.CompletedAt!.Value,
+                // minutes from start to finish (a skipped room was never started)
+                Minutes = !skipped && t.StartedAt != null ? (int)(t.CompletedAt.Value - t.StartedAt.Value).TotalMinutes : null,
+                Skipped = skipped
+            });
+        }
+
+        // numbers at the top
+        vm.Cleaned = vm.Rows.Count(r => !r.Skipped);
+        vm.Skipped = vm.Rows.Count(r => r.Skipped);
+
+        var times = vm.Rows.Where(r => r.Minutes != null).Select(r => r.Minutes!.Value).ToList();
+        vm.AverageMinutes = times.Count == 0 ? 0 : (int)Math.Round(times.Average());
 
         return View(vm);
     }

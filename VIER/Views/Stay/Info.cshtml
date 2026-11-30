@@ -1,0 +1,94 @@
+@inject Helper hp
+@{
+    ViewBag.Title = hp.T("StayInfo");
+    Layout = "_Layout";
+
+    var stay = ViewBag.Stay as StayInfo;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/stay.css" asp-append-version="true" />
+}
+
+<section class="order-page">
+    <p class="label">@hp.T("StayInfo")</p>
+    <h1 class="big-title">@hp.T("StayInfoTitle")</h1>
+    <p class="order-intro">@hp.T("StayInfoIntro")</p>
+
+    <!-- the guest's current room, if they are staying now -->
+    @if (stay != null)
+    {
+        <div class="stay-now">
+            <i class="bx bx-door-open"></i>
+            <div>
+                <p class="stay-small">@hp.T("YourStay")</p>
+                <p class="stay-big">@hp.T("Room") @stay.RoomNumber</p>
+            </div>
+            <div>
+                <p class="stay-small">@hp.T("CheckOutOn")</p>
+                <p class="stay-big">@stay.CheckOut.ToString("ddd d MMM, h:mm tt")</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="order-note">
+            <i class="bx bx-info-circle"></i>
+            <p>@hp.T("NoStayNow")</p>
+        </div>
+    }
+
+    <div class="stay-grid">
+
+        <!-- Wi-Fi -->
+        <div class="stay-card">
+            <h2><i class="bx bx-wifi"></i> @hp.T("StayWifi")</h2>
+            <p class="stay-row"><span>@hp.T("StayNetwork")</span> <b>VIER-Guest</b></p>
+            <p class="stay-row"><span>@hp.T("StayPassword")</span> <b>Kinabalu2026</b></p>
+            <p class="stay-note">@hp.T("StayWifiNote")</p>
+        </div>
+
+        <!-- check-in / check-out -->
+        <div class="stay-card">
+            <h2><i class="bx bx-key"></i> @hp.T("StayTimes")</h2>
+            <p class="stay-row">@hp.T("StayCheckIn")</p>
+            <p class="stay-row">@hp.T("StayCheckOut")</p>
+            <p class="stay-note">@hp.T("StayLateOut")</p>
+        </div>
+
+        <!-- opening hours (same times as the home page) -->
+        <div class="stay-card">
+            <h2><i class="bx bx-time-five"></i> @hp.T("StayHours")</h2>
+            <p class="stay-row"><span>@hp.T("StayBreakfast")</span> <b>6:30 am – 10:30 am</b></p>
+            <p class="stay-row"><span>@hp.T("StayPool")</span> <b>7:00 am – 9:00 pm</b></p>
+            <p class="stay-row"><span>@hp.T("StayGym")</span> <b>6:00 am – 10:00 pm</b></p>
+            <p class="stay-row"><span>@hp.T("StaySpa")</span> <b>10:00 am – 10:00 pm</b></p>
+            <p class="stay-row"><span>@hp.T("StayTanjung")</span> <b>6:00 pm – 10:30 pm</b></p>
+            <p class="stay-row"><span>@hp.T("StayLantern")</span> <b>5:00 pm – 1:00 am</b></p>
+        </div>
+
+        <!-- room cleaning -->
+        <div class="stay-card">
+            <h2><i class="bx bx-spray-can"></i> @hp.T("StayCleaning")</h2>
+            <p class="stay-note">@hp.T("StayCleaningText")</p>
+        </div>
+
+        <!-- front desk -->
+        <div class="stay-card">
+            <h2><i class="bx bx-phone"></i> @hp.T("StayFrontDesk")</h2>
+            <p class="stay-row"><b><a href="tel:+6088356000">+60 88-356 000</a></b></p>
+            <p class="stay-note">@hp.T("StayFrontDeskText")</p>
+        </div>
+
+        <!-- quick links to the other guest pages -->
+        <div class="stay-card">
+            <h2><i class="bx bx-bell"></i> @hp.T("StayNeed")</h2>
+            <a href="/Order/Index" class="stay-link"><i class="bx bx-dish"></i> @hp.T("OrderService")</a>
+            <a href="/Order/MyStay" class="stay-link"><i class="bx bx-list-check"></i> @hp.T("MyStay")</a>
+            <a href="/Problem/Report" class="stay-link"><i class="bx bx-error-circle"></i> @hp.T("ReportProblem")</a>
+        </div>
+
+    </div>
+</section>

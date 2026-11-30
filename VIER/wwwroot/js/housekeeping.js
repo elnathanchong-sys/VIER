@@ -43,6 +43,15 @@ document.addEventListener("DOMContentLoaded", function () {
         $("#cancelReason").focus();
     });
 
+    // My Tasks: "DND - skip today" closes the task for good, so ask first
+    // (confirm() shows a yes/no box, preventDefault() stops the form if the housekeeper says no)
+    $(document).on("submit", ".dnd-form", function (e) {
+        var room = $(this).data("room");
+        if (!confirm("Skip room " + room + " for today because of the Do Not Disturb sign?")) {
+            e.preventDefault();
+        }
+    });
+
     // room number box: change letters to capitals while typing
     $(document).on("input", "input.upper", function () {
         this.value = this.value.toUpperCase();

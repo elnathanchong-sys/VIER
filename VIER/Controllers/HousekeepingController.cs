@@ -7,18 +7,24 @@ using VIER.Models;
 
 namespace VIER.Controllers;
 
-public class HousekeepingController(DB db) : Controller
+public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
 {
     // ===================== Supervisor: Cleaning Board =====================
 
     // GET /Housekeeping/Index
     [Authorize(Roles = "Admin,Supervisor")]
-    public IActionResult Index(string? search, string? status)
+    public IActionResult Index(string? search, string? status, string? view)
     {
+        // close daily cleans that were not started 3 hours after 3:00 pm
+        ViewBag.DailyCancelled = TaskDispatcher.CancelLateDailyCleans(db);
+
+        // make today's daily cleans for occupied rooms (only once per room, 7:00 am to 3:00 pm)
+        ViewBag.DailyMade = TaskDispatcher.CreateDailyCleans(db, bookings);
+
         // Figure 2.16: raise late tasks to High, then give out the queue
         ViewBag.Raised = TaskDispatcher.EscalateHousekeeping(db);
 
-        var vm = BuildBoard(search, status);
+        var vm = BuildBoard(search, status, view);
         return View(vm);
     }
 
@@ -28,8 +34,9 @@ public class HousekeepingController(DB db) : Controller
     [Authorize(Roles = "Admin,Supervisor")]
     public IActionResult Create([Bind(Prefix = "NewTask")] HousekeepingCreateVM model)
     {
-        // only allow the values from our lists (Service Delivery tasks come from service orders only)
-        if (model.TaskType != null && !TaskDispatcher.CleaningTypes.Contains(model.TaskType))
+        // only allow the values from our lists
+        // (Service Delivery comes from service orders, Daily Service is made by the system)
+        if (model.TaskType != null && !TaskDispatcher.ManualCleaningTypes.Contains(model.TaskType))
         {
             ModelState.AddModelError("NewTask.TaskType", "Please choose a valid task type.");
         }
@@ -49,7 +56,7 @@ public class HousekeepingController(DB db) : Controller
         if (!ModelState.IsValid)
         {
             // show the board again with the pop-up open and the errors inside
-            var vm = BuildBoard(null, null);
+            var vm = BuildBoard(null, null, null);
             vm.NewTask = model;
             ViewBag.ShowCreate = true;
             return View("Index", vm);
@@ -79,35 +86,35 @@ public class HousekeepingController(DB db) : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin,Supervisor")]
-    public IActionResult Cancel(int id, string? reason, string? rowVersion)
+    public IActionResult Cancel(int id, string? reason, string? rowVersion, string? view)
     {
         var task = db.HousekeepingTask.Find(id);
 
         if (task == null)
         {
             TempData["Error"] = "Task not found.";
-            return RedirectToAction("Index");
+            return RedirectToAction("Index", new { view });
         }
 
         // a delivery belongs to a paid order, so it is cancelled together with the order (refund)
         if (task.TaskType == TaskDispatcher.ServiceDelivery)
         {
             TempData["Error"] = "Service deliveries are cancelled from the Service Board, so the guest gets the refund.";
-            return RedirectToAction("Index");
+            return RedirectToAction("Index", new { view });
         }
 
         // only tasks that have not started can be cancelled
         if (task.Status != "Queued" && task.Status != "Assigned")
         {
             TempData["Error"] = $"Room {task.RoomNumber} is already {task.Status.ToLower()} and cannot be cancelled.";
-            return RedirectToAction("Index");
+            return RedirectToAction("Index", new { view });
         }
 
         reason = reason?.Trim();
         if (string.IsNullOrEmpty(reason) || reason.Length < 5 || reason.Length > 200)
         {
             TempData["Error"] = "Please give a reason of 5 to 200 characters.";
-            return RedirectToAction("Index");
+            return RedirectToAction("Index", new { view });
         }
 
         // the record is kept, only the status changes
@@ -118,14 +125,14 @@ public class HousekeepingController(DB db) : Controller
         if (!SaveWithCheck(task, rowVersion))
         {
             TempData["Error"] = "This task was changed by someone else. Please check it again.";
-            return RedirectToAction("Index");
+            return RedirectToAction("Index", new { view });
         }
 
         // a staff slot may be free now
         TaskDispatcher.AssignHousekeeping(db);
 
         TempData["Info"] = $"Task for room {task.RoomNumber} was cancelled.";
-        return RedirectToAction("Index");
+        return RedirectToAction("Index", new { view });
     }
 
     // ===================== Housekeeper: My Tasks =====================
@@ -135,6 +142,9 @@ public class HousekeepingController(DB db) : Controller
     public IActionResult MyTasks()
     {
         string email = CurrentEmail();
+
+        // make today's daily cleans if nobody has opened a staff page yet today
+        TaskDispatcher.CreateDailyCleans(db, bookings);
 
         // tasks still to do (the one in progress first, then urgent ones, then the earliest ready-by)
         var tasks = db.HousekeepingTask
@@ -147,10 +157,12 @@ public class HousekeepingController(DB db) : Controller
             .ThenBy(t => t.ReadyBy)
             .ToList();
 
-        // tasks finished today
+        // tasks finished (or skipped for Do Not Disturb) today
         var today = DateTime.Today;
         ViewBag.Done = db.HousekeepingTask
-            .Where(t => t.AssignedToEmail == email && t.Status == "Completed" && t.CompletedAt >= today)
+            .Where(t => t.AssignedToEmail == email &&
+                        (t.Status == "Completed" || t.Status == TaskDispatcher.SkippedDnd) &&
+                        t.CompletedAt >= today)
             .OrderByDescending(t => t.CompletedAt)
             .ToList();
 
@@ -273,6 +285,41 @@ public class HousekeepingController(DB db) : Controller
         return RedirectToAction("MyTasks");
     }
 
+    // POST: /Housekeeping/SkipDnd
+    // daily clean only: the Do Not Disturb sign is on the door, so the room is skipped for today
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Housekeeper")]
+    public IActionResult SkipDnd(int id, string? rowVersion)
+    {
+        string email = CurrentEmail();
+        var task = db.HousekeepingTask.Find(id);
+
+        // only your own daily clean that you have not started yet
+        if (task == null || task.AssignedToEmail != email || task.Status != "Assigned" ||
+            task.TaskType != TaskDispatcher.DailyService)
+        {
+            TempData["Error"] = "You cannot skip this task.";
+            return RedirectToAction("MyTasks");
+        }
+
+        // the task is closed and kept in the records (CompletedAt = the time it was skipped)
+        task.Status = TaskDispatcher.SkippedDnd;
+        task.CompletedAt = DateTime.Now;
+
+        if (!SaveWithCheck(task, rowVersion))
+        {
+            TempData["Error"] = "This task was changed by the supervisor. Please check it again.";
+            return RedirectToAction("MyTasks");
+        }
+
+        // a slot is free now, so the queue may give you the next room
+        TaskDispatcher.AssignHousekeeping(db);
+
+        TempData["Info"] = $"Room {task.RoomNumber} was skipped (Do Not Disturb). It is saved in the records.";
+        return RedirectToAction("MyTasks");
+    }
+
     // ===================== helpers =====================
 
     // email of the logged in user (saved in the login cookie)
@@ -282,11 +329,13 @@ public class HousekeepingController(DB db) : Controller
     }
 
     // data for the Cleaning Board page
-    private HousekeepingBoardVM BuildBoard(string? search, string? status)
+    // view = "tasks" (checkout, deep, deliveries) or "daily" (daily cleans)
+    private HousekeepingBoardVM BuildBoard(string? search, string? status, string? view)
     {
         var vm = new HousekeepingBoardVM();
         vm.Search = search?.Trim();
         vm.Status = status;
+        vm.View = view == "daily" ? "daily" : "tasks";
 
         // housekeeper cards
         vm.Staff = db.Housekeeper
@@ -300,15 +349,35 @@ public class HousekeepingController(DB db) : Controller
             })
             .ToList();
 
-        // number of tasks in each status (for the tabs)
-        vm.Counts = db.HousekeepingTask
+        // the board only shows open tasks + tasks closed today (older ones are in Cleaning History)
+        DateTime today = DateTime.Today;
+        var onBoard = db.HousekeepingTask
+            .Where(t => t.Status == "Queued" || t.Status == "Assigned" || t.Status == "In Progress" ||
+                        t.CompletedAt >= today || t.CancelledAt >= today);
+
+        // numbers on the two top tabs
+        vm.DailyTotal = onBoard.Count(t => t.TaskType == TaskDispatcher.DailyService);
+        vm.TaskTotal = onBoard.Count(t => t.TaskType != TaskDispatcher.DailyService);
+
+        // only the tab that is open
+        if (vm.View == "daily")
+        {
+            onBoard = onBoard.Where(t => t.TaskType == TaskDispatcher.DailyService);
+        }
+        else
+        {
+            onBoard = onBoard.Where(t => t.TaskType != TaskDispatcher.DailyService);
+        }
+
+        // number of tasks in each status (for the status tabs)
+        vm.Counts = onBoard
             .GroupBy(t => t.Status)
             .Select(g => new { g.Key, Total = g.Count() })
             .ToDictionary(x => x.Key, x => x.Total);
 
-        // task table with search + status filter
+        // task list with search + status filter
         // (the service order + service are needed to work out if a delivery is late)
-        var query = db.HousekeepingTask
+        var query = onBoard
             .Include(t => t.AssignedTo)
             .Include(t => t.ServiceOrder)
             .ThenInclude(o => o!.Service)
@@ -324,7 +393,15 @@ public class HousekeepingController(DB db) : Controller
             query = query.Where(t => t.Status == vm.Status);
         }
 
-        vm.Tasks = query.OrderByDescending(t => t.CreatedAt).ToList();
+        // daily cleans in room order (for the floor grid), other tasks newest first
+        if (vm.View == "daily")
+        {
+            vm.Tasks = query.OrderBy(t => t.RoomNumber).ToList();
+        }
+        else
+        {
+            vm.Tasks = query.OrderByDescending(t => t.CreatedAt).ToList();
+        }
         return vm;
     }
 

@@ -1,0 +1,110 @@
+/* guest: stay info page */
+
+/* current room + check-out */
+.stay-now {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 40px;
+    margin-bottom: 28px;
+    padding: 20px 26px;
+    background: var(--card);
+    border: 1px solid var(--border);
+}
+
+    .stay-now > i {
+        color: var(--gold);
+        font-size: 34px;
+    }
+
+.stay-small {
+    margin: 0 0 2px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.stay-big {
+    margin: 0;
+    font-family: var(--font-title);
+    font-size: 20px;
+}
+
+/* info cards */
+.stay-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.stay-card {
+    padding: 22px 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+}
+
+    .stay-card h2 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 14px;
+        font-family: var(--font-title);
+        font-size: 18px;
+        font-weight: 500;
+    }
+
+        .stay-card h2 i {
+            color: var(--gold);
+            font-size: 22px;
+        }
+
+/* one line: name on the left, value on the right */
+.stay-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 8px;
+    font-size: 15px;
+}
+
+    .stay-row a {
+        color: inherit;
+    }
+
+.stay-note {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* quick links */
+.stay-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    color: var(--text);
+    text-decoration: none;
+    border-bottom: 1px solid var(--border);
+}
+
+    .stay-link:hover {
+        color: var(--gold);
+    }
+
+/* tablet and phone */
+@media (max-width: 900px) {
+    .stay-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .stay-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stay-now {
+        gap: 20px;
+    }
+}

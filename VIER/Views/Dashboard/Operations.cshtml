@@ -4,6 +4,9 @@
     Layout = "_StaffLayout";
 
     string[] states = ["Queued", "Assigned", "In Progress", "Completed", "Cancelled"];
+
+    // cleaning tasks can also be skipped for Do Not Disturb
+    string[] taskStates = ["Queued", "Assigned", "In Progress", "Completed", TaskDispatcher.SkippedDnd, "Cancelled"];
     int maxType = Model.OpenByType.Values.DefaultIfEmpty(0).Max();
     int maxCategory = Model.OpenByCategory.Values.DefaultIfEmpty(0).Max();
     int maxPriority = Model.OpenByPriority.Values.DefaultIfEmpty(0).Max();
@@ -14,7 +17,7 @@
     <link rel="stylesheet" href="/css/summary.css" asp-append-version="true" />
 }
 
-<p class="sum-intro"><i class="bx bx-show"></i> Today's cleaning tasks and repairs. "Completed" and "Cancelled" count only today.</p>
+<p class="sum-intro"><i class="bx bx-show"></i> Today's cleaning tasks and repairs. "Completed", "Skipped" and "Cancelled" count only today.</p>
 
 <!-- cleaning: one number per status -->
 <div class="glass-card sum-card">
@@ -25,12 +28,12 @@
             <span class="late-tag">@Model.LateTasks late</span>
         }
     </div>
-    <div class="sum-states">
-        @foreach (var s in states)
+    <div class="sum-states six">
+        @foreach (var s in taskStates)
         {
             <div class="sum-state">
                 <b>@Model.TaskCounts.GetValueOrDefault(s)</b>
-                <span class="badge status-@s.Replace(" ", "-").ToLower()">@s</span>
+                <span class="badge @TaskDispatcher.StatusClass(s)">@s</span>
             </div>
         }
     </div>

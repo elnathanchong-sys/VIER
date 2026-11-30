@@ -8,13 +8,16 @@ namespace VIER.Controllers;
 
 // supervisor: all service orders, start / complete supervisor services, cancel with refund
 [Authorize(Roles = "Admin,Supervisor")]
-public class ServiceBoardController(DB db) : Controller
+public class ServiceBoardController(DB db, IBookingLookup bookings) : Controller
 {
     // GET: /ServiceBoard/Index (Figure 2.6, supervisor side)
     public IActionResult Index(string? status, string? search, DateTime? date, int? serviceId)
     {
         // breakfast / tours finish by themselves once their time has passed
         ServiceRules.AutoCompleteUntracked(db);
+
+        // make today's daily cleans for occupied rooms if nobody has yet today
+        TaskDispatcher.CreateDailyCleans(db, bookings);
 
         var vm = new ServiceBoardVM
         {

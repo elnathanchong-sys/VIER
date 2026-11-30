@@ -3,12 +3,19 @@
     ViewBag.Title = "Cleaning Board";
     Layout = "_StaffLayout";
 
-    // status tabs (empty = all)
-    string[] tabs = ["", "Queued", "Assigned", "In Progress", "Completed", "Cancelled"];
+    // status tabs (empty = all), only daily cleans can be skipped for DND
+    bool daily = Model.View == "daily";
+    string[] tabs = daily
+        ? ["", "Queued", "Assigned", "In Progress", "Completed", TaskDispatcher.SkippedDnd, "Cancelled"]
+        : ["", "Queued", "Assigned", "In Progress", "Completed", "Cancelled"];
     int all = Model.Counts.Values.Sum();
 
     // how many late tasks were raised to High when the board opened
     int raised = ViewBag.Raised is int raisedCount ? raisedCount : 0;
+
+    // how many daily cleans the system made / cancelled just now
+    int dailyMade = ViewBag.DailyMade is int madeCount ? madeCount : 0;
+    int dailyCancelled = ViewBag.DailyCancelled is int cancelledCount ? cancelledCount : 0;
     DateTime now = DateTime.Now;
 }
 
@@ -21,6 +28,23 @@
     <div class="late-alert">
         <i class="bx bx-alarm-exclamation"></i>
         <span><b>@raised late task(s)</b> were raised to High priority and are given out first.</span>
+    </div>
+}
+
+@if (dailyMade > 0)
+{
+    <div class="daily-alert">
+        <i class="bx bx-calendar-check"></i>
+        <span><b>@dailyMade daily clean(s)</b> were made for rooms with guests staying. Ready by 3:00 pm.</span>
+        <a href="/Housekeeping/Index?view=daily" class="alert-link">See daily cleaning</a>
+    </div>
+}
+
+@if (dailyCancelled > 0)
+{
+    <div class="daily-alert grey">
+        <i class="bx bx-calendar-x"></i>
+        <span><b>@dailyCancelled daily clean(s)</b> were cancelled because they were not started @TaskDispatcher.DailyCancelAfterHours hours after the ready-by time.</span>
     </div>
 }
 
@@ -65,19 +89,42 @@
     </div>
 </div>
 
-<!-- task table -->
+<!-- tasks: two tabs, other tasks and daily cleans -->
 <div class="glass-card hk-section">
+    <div class="view-tabs">
+        <a href="/Housekeeping/Index" class="view-tab @(daily ? "" : "active")">
+            <i class="bx bx-spray-can"></i> Tasks <span class="tab-count">@Model.TaskTotal</span>
+        </a>
+        <a href="/Housekeeping/Index?view=daily" class="view-tab @(daily ? "active" : "")">
+            <i class="bx bx-calendar-check"></i> Daily cleaning <span class="tab-count">@Model.DailyTotal</span>
+        </a>
+    </div>
+
     <div class="section-head">
-        <h2>Cleaning tasks</h2>
+        <div>
+            <h2>@(daily ? "Daily cleaning" : "Cleaning tasks")</h2>
+            <p class="section-sub">
+                @if (daily)
+                {
+                    <span>Made by the system every morning for rooms with guests staying. Ready by 3:00 pm.</span>
+                }
+                else
+                {
+                    <span>Checkout cleans, deep cleans and service deliveries.</span>
+                }
+                Open tasks and tasks closed today. Older ones are in Cleaning History.
+            </p>
+        </div>
 
         <!-- search by room -->
         <form method="get" asp-action="Index" class="search-box">
             <input type="hidden" name="status" value="@Model.Status" />
+            <input type="hidden" name="view" value="@Model.View" />
             <i class="bx bx-search"></i>
             <input type="text" name="search" value="@Model.Search" placeholder="Search room number" maxlength="6" />
             @if (!string.IsNullOrEmpty(Model.Search))
             {
-                <a href="/Housekeeping/Index?status=@Model.Status" class="search-clear" title="Clear search"><i class="bx bx-x"></i></a>
+                <a href="/Housekeeping/Index?view=@Model.View&status=@Uri.EscapeDataString(Model.Status ?? "")" class="search-clear" title="Clear search"><i class="bx bx-x"></i></a>
             }
         </form>
     </div>
@@ -88,7 +135,7 @@
         {
             int count = tab == "" ? all : Model.Counts.GetValueOrDefault(tab);
             string active = (Model.Status ?? "") == tab ? "active" : "";
-            <a href="/Housekeeping/Index?status=@tab&search=@Model.Search" class="tab @active">
+            <a href="/Housekeeping/Index?view=@Model.View&status=@Uri.EscapeDataString(tab)&search=@Model.Search" class="tab @active">
                 @(tab == "" ? "All" : tab) <span class="tab-count">@count</span>
             </a>
         }
@@ -98,8 +145,42 @@
     {
         <div class="empty">
             <i class="bx bx-spray-can"></i>
-            <p>No tasks here.</p>
+            <p>@(daily ? "No daily cleans here. They are made between 7:00 am and 3:00 pm." : "No tasks here.")</p>
         </div>
+    }
+    else if (daily)
+    {
+        @* daily cleans as small room cards, one row per floor (room 305 is on floor 3) *@
+        foreach (var floor in Model.Tasks.GroupBy(t => t.RoomNumber.Length > 2 ? t.RoomNumber.Substring(0, t.RoomNumber.Length - 2) : t.RoomNumber))
+        {
+            <p class="floor-label">Floor @floor.Key</p>
+            <div class="room-grid">
+                @foreach (var t in floor)
+                {
+                    <div class="room-card @TaskDispatcher.StatusClass(t.Status)-card">
+                        <div class="room-card-top">
+                            <span class="room-no">@t.RoomNumber</span>
+                            @if (TaskDispatcher.IsLate(t, now))
+                            {
+                                <span class="late-tag"><i class="bx bx-time-five"></i> Late</span>
+                            }
+                        </div>
+                        <span class="badge @TaskDispatcher.StatusClass(t.Status)">@t.Status</span>
+                        <p class="room-card-who">@(t.AssignedTo?.Name ?? "Waiting for a housekeeper")</p>
+
+                        @if (t.Status == "Queued" || t.Status == "Assigned")
+                        {
+                            <button type="button" class="room-card-cancel cancel-btn" title="Cancel"
+                                    data-id="@t.Id"
+                                    data-room="@t.RoomNumber"
+                                    data-version="@Convert.ToBase64String(t.RowVersion)">
+                                <i class="bx bx-x"></i>
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+        }
     }
     else
     {
@@ -136,7 +217,7 @@
                         </td>
                         <td><span class="badge priority-@t.Priority.ToLower()">@t.Priority</span></td>
                         <td>
-                            <span class="badge status-@t.Status.Replace(" ", "-").ToLower()">@t.Status</span>
+                            <span class="badge @TaskDispatcher.StatusClass(t.Status)">@t.Status</span>
                             @if (t.Status == "Cancelled")
                             {
                                 <span class="note">@t.CancelReason</span>
@@ -210,7 +291,7 @@
                     <label asp-for="NewTask.TaskType">Task type</label>
                     <select asp-for="NewTask.TaskType">
                         <option value="">Choose...</option>
-                        @foreach (var type in TaskDispatcher.CleaningTypes)
+                        @foreach (var type in TaskDispatcher.ManualCleaningTypes)
                         {
                             <option value="@type">@type</option>
                         }
@@ -247,6 +328,7 @@
                     }
                 </span>
             </p>
+            <p class="modal-hint"><i class="bx bx-calendar-check"></i> Daily cleans are made by the system every morning for rooms with guests staying.</p>
 
             <div class="modal-actions">
                 <button type="button" class="pill-btn modal-close">Back</button>
@@ -268,6 +350,7 @@
             @Html.AntiForgeryToken()
             <input type="hidden" name="id" id="cancelId" />
             <input type="hidden" name="rowVersion" id="cancelVersion" />
+            <input type="hidden" name="view" value="@Model.View" />
 
             <div class="field">
                 <label for="cancelReason">Reason</label>

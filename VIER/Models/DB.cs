@@ -28,7 +28,7 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<Banner> Banner { get; set; }
 }
 
-// temporary user table for testing
+// shared user table (TEMPORARY fields for testing until the User & Account module is joined in)
 public class User
 {
     // Column
@@ -83,7 +83,7 @@ public class HousekeepingTask
     [Key]
     public int Id { get; set; }
     [MaxLength(6)]
-    public string RoomNumber { get; set; }      // plain text for now (Lee's Room table later)
+    public string RoomNumber { get; set; }      // plain text for now (links to the Room table later)
     [MaxLength(20)]
     public string TaskType { get; set; }        // Checkout Clean, Daily Service, Deep Clean, Service Delivery
     [MaxLength(10)]
@@ -126,7 +126,7 @@ public class MaintenanceRequest
     [Key]
     public int Id { get; set; }
     [MaxLength(6)]
-    public string RoomNumber { get; set; }      // plain text for now (Lee's Room table later)
+    public string RoomNumber { get; set; }      // plain text for now (links to the Room table later)
     [MaxLength(20)]
     public string Category { get; set; }        // Plumbing, Electrical, Air-conditioning, Furniture, Appliance, Other
     [MaxLength(10)]
@@ -140,7 +140,7 @@ public class MaintenanceRequest
     [MaxLength(200)]
     public string? CancelReason { get; set; }
     [MaxLength(20)]
-    public string? BookingRef { get; set; }     // only when a guest reported it (Jefferson's Booking later)
+    public string? BookingRef { get; set; }     // only when a guest reported it (links to the Booking table later)
 
     public DateTime ReadyBy { get; set; }       // should be fixed by this time
     public DateTime CreatedAt { get; set; }
@@ -216,7 +216,7 @@ public class ServiceOrder
     [Key]
     public int Id { get; set; }
     [MaxLength(20)]
-    public string BookingRef { get; set; }      // fake booking for now (Jefferson's Booking later)
+    public string BookingRef { get; set; }      // test booking for now (links to the Booking table later)
     [MaxLength(6)]
     public string RoomNumber { get; set; }
     public DateTime ServiceTime { get; set; }   // must be within the stay

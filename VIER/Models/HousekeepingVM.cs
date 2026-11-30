@@ -41,6 +41,11 @@ namespace VIER.Models
 
         public string Search { get; set; }
         public string Status { get; set; }
+        public string View { get; set; }            // "tasks" or "daily" (the two tabs at the top)
+
+        // how many rows each top tab has (open + closed today)
+        public int TaskTotal { get; set; }
+        public int DailyTotal { get; set; }
 
         public HousekeepingCreateVM NewTask { get; set; } = new();
     }

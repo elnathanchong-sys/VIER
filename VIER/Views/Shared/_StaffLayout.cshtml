@@ -78,6 +78,9 @@
                 <a href="/Dashboard/Sales" title="Service Sales" class="side-link @(controller == "Dashboard" && action == "Sales" ? "active" : "")">
                     <i class="bx bx-line-chart"></i><span>Service Sales</span>
                 </a>
+                <a href="/Dashboard/History" title="Cleaning History" class="side-link @(controller == "Dashboard" && action == "History" ? "active" : "")">
+                    <i class="bx bx-history"></i><span>Cleaning History</span>
+                </a>
             }
 
             @if (canBoards)
@@ -144,6 +147,7 @@
                 </div>
             </div>
 
+            @* TEMPORARY: sign out goes through the test login *@
             <form asp-controller="TestLogin" asp-action="Logout" method="post">
                 @Html.AntiForgeryToken()
                 <button type="submit" title="Sign out" class="side-link sign-out">

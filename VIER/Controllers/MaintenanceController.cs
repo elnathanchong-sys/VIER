@@ -7,7 +7,7 @@ using VIER.Models;
 
 namespace VIER.Controllers;
 
-public class MaintenanceController(DB db) : Controller
+public class MaintenanceController(DB db, IBookingLookup bookings) : Controller
 {
     // ===================== Supervisor: Maintenance Board =====================
 
@@ -15,6 +15,9 @@ public class MaintenanceController(DB db) : Controller
     [Authorize(Roles = "Admin,Supervisor")]
     public IActionResult Index(string? search, string? status)
     {
+        // make today's daily cleans for occupied rooms if nobody has yet today
+        TaskDispatcher.CreateDailyCleans(db, bookings);
+
         // Figure 2.16: raise late requests to High, then give out the queue
         ViewBag.Raised = TaskDispatcher.EscalateMaintenance(db);
 
@@ -128,6 +131,9 @@ public class MaintenanceController(DB db) : Controller
     [Authorize(Roles = "Technician")]
     public IActionResult MyJobs()
     {
+        // make today's daily cleans for occupied rooms if nobody has yet today
+        TaskDispatcher.CreateDailyCleans(db, bookings);
+
         string email = CurrentEmail();
 
         // jobs still to do (the one in progress first, then urgent ones)

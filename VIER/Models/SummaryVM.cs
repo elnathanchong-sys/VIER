@@ -100,4 +100,32 @@ namespace VIER.Models
         public int Orders { get; set; }
         public decimal Revenue { get; set; }
     }
+
+    // page 5: Cleaning History (rooms cleaned or skipped on one day)
+    public class HistoryVM
+    {
+        // filters
+        public DateTime Date { get; set; }
+        public string Room { get; set; }
+        public string Staff { get; set; }           // housekeeper email (empty = everyone)
+        public List<Housekeeper> Housekeepers { get; set; } = [];
+
+        public int Cleaned { get; set; }
+        public int Skipped { get; set; }
+        public int AverageMinutes { get; set; }     // average time of a clean (0 = none)
+
+        public List<HistoryRow> Rows { get; set; } = [];
+    }
+
+    // one room in the history table
+    public class HistoryRow
+    {
+        public string Room { get; set; }
+        public string TaskType { get; set; }
+        public string Housekeeper { get; set; }
+        public DateTime? StartedAt { get; set; }
+        public DateTime FinishedAt { get; set; }    // finished, or the time it was skipped
+        public int? Minutes { get; set; }           // empty when skipped
+        public bool Skipped { get; set; }
+    }
 }

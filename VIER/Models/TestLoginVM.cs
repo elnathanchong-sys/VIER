@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VIER.Models
 {
-    // temporary login form
+    // TEMPORARY: test login form
     public class TestLoginVM
     {
         [StringLength(100)]
