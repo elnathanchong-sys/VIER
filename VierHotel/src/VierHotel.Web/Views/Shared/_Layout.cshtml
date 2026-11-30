@@ -12,7 +12,7 @@
 <div class="nav-label">WORKSPACE</div>
 @foreach (var item in nav) { <a class="nav-item @(section == item.Item1 ? "active" : "")" aria-current="@(section == item.Item1 ? "page" : null)" asp-controller="@item.Item1" asp-action="Index"><span class="nav-glyph" aria-hidden="true">@item.Item3</span>@item.Item2</a> }
 <div class="sidebar-spacer"></div>
-<div class="demo-card"><div class="demo-title"><span class="status-dot"></span>@(Clock.IsDemo ? "Demo hotel date" : "Hotel date")</div><p>@BillingRules.Date(Clock.Today)</p><a asp-controller="Dashboard" asp-action="Guide" class="text-button">Project guide ↗</a></div>
+<div class="demo-card"><div class="demo-title"><span class="status-dot"></span>@(Clock.IsDemo ? "Demo hotel date" : "Hotel date")</div><p>@BillingRules.Date(Clock.Today)</p></div>
 <div class="profile"><span class="avatar" aria-hidden="true">V</span><div><div class="profile-name">Front desk</div></div></div>
 </aside>
 <div class="workspace"><header class="topbar"><div class="flex gap12"><button type="button" class="icon-button mobile-menu" data-menu aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation">☰</button><div class="breadcrumb"><span class="root-crumb">Workspace /</span><strong>@title</strong></div></div>
