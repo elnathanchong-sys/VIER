@@ -76,8 +76,8 @@
         <!-- right side: manage booking, dark mode, login -->
         <div class="header-right">
 
-            @* TEMPORARY: link for the Booking & Reservation module, page not joined in yet *@
-            <a href="/Payment/Manage" class="header-link">@hp.T("ManageBooking")</a>
+            @* ===================== Booking & Reservation: Reserve button (starts the booking steps) ===================== *@
+            <a href="/Booking/Index" class="header-reserve">@hp.T("Reserve")</a>
 
             <button type="button" class="theme-toggle">
                 <i class="bx bx-moon"></i>
@@ -138,7 +138,6 @@
     <!-- menu -->
     <nav class="main-nav">
         <a href="/Home/Index" class="@(controller == "Home" ? "active" : "")">@hp.T("Home")</a>
-        @* TEMPORARY: Rooms goes to the Booking & Reservation module, page not joined in yet *@
         <a href="/Booking/Select" class="@(controller == "Booking" ? "active" : "")">@hp.T("Rooms")</a>
         <a href="/Home/Index#dining">@hp.T("Dining")</a>
         <a href="/Order/Index" class="@(controller == "Order" && action == "Index" ? "active" : "")">@hp.T("Services")</a>

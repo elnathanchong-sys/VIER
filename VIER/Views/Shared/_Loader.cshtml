@@ -1,0 +1,9 @@
+@inject Helper hp
+@* loading screen: shown by loader.js when a form with data-loading is sent *@
+<div class="loader" id="loader" aria-hidden="true">
+    <div class="loader-box">
+        <p class="loader-logo">Vier</p>
+        <div class="loader-line"><span></span></div>
+        <p class="loader-text">@hp.T("Processing")<span class="loader-dots"></span></p>
+    </div>
+</div>

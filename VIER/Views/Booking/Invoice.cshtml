@@ -1,0 +1,147 @@
+@model BookingDetailsVM
+@inject Helper hp
+@{
+    ViewBag.Title = hp.T("BkInvoiceTitle") + " " + Model.BookingRef;
+    Layout = "_Layout";
+
+    var first = Model.First;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
+}
+
+<section class="order-page">
+    <div class="receipt-bar">
+        <a href="/Booking/Details/@Model.BookingRef" class="back-link"><i class="bx bx-arrow-back"></i> @hp.T("BkYourBooking")</a>
+        <div class="receipt-actions">
+            <button type="button" class="home-btn line" data-print><i class="bx bx-printer"></i> @hp.T("Print")</button>
+        </div>
+    </div>
+
+    <!-- one invoice for the whole booking (every room + extras), always in MYR -->
+    <div class="receipt bk-invoice">
+        <div class="receipt-head">
+            <div>
+                <p class="logo">Vier</p>
+                <p class="order-small">VIER Hotel, Kota Kinabalu, Sabah</p>
+                <p class="order-small">+60 16-331 9038</p>
+            </div>
+            <div class="receipt-no">
+                <p class="label">@hp.T("BkInvoiceTitle")</p>
+                <p class="mono">@Model.BookingRef</p>
+                <p class="order-small">@hp.T("BkIssued") @first.CreatedOn.ToString("d MMM yyyy")</p>
+            </div>
+        </div>
+
+        <div class="receipt-info">
+            <div>
+                <p class="label">@hp.T("BkBilledTo")</p>
+                <p>@Model.Guest?.Name</p>
+                <p class="order-small">@Model.Guest?.Email</p>
+            </div>
+            <div>
+                <p class="label">@hp.T("Stay")</p>
+                <p>@first.CheckIn.ToString("d MMM yyyy") – @first.CheckOut.ToString("d MMM yyyy")</p>
+                <p class="order-small">@string.Format(hp.T("BkNights"), first.Nights)</p>
+            </div>
+        </div>
+
+        <table class="receipt-table">
+            <thead>
+                <tr>
+                    <th>@hp.T("Item")</th>
+                    <th>@hp.T("Price")</th>
+                    <th>@hp.T("Quantity")</th>
+                    <th>@hp.T("Amount")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Rooms)
+                {
+                    var inv = r.Invoice;
+                    bool cancelled = r.Status == ReservationStatus.Cancelled;
+
+                    <tr class="@(cancelled ? "cancelled" : "")">
+                        <td>
+                            @r.Room.RoomType.Name · @string.Format(hp.T("BkRoomNo"), r.Room.Number)
+                            <span class="order-small">
+                                @(inv != null ? inv.Code + " · " : "")@string.Format(hp.T("BkGuestsText"), r.Adults, r.Children)
+                                @if (cancelled)
+                                {
+                                    <text>· @hp.T("Cancelled")</text>
+                                }
+                            </span>
+                        </td>
+                        <td>@BookingRules.Money(r.NightlyRateCents)</td>
+                        <td>@string.Format(hp.T("BkNights"), r.Nights)</td>
+                        <td>@Helper.RM(BookingDetailsVM.RoomCharge(r))</td>
+                    </tr>
+
+                    @* changes made by the front desk (discounts, minibar ...) *@
+                    if (inv != null && !cancelled)
+                    {
+                        foreach (var a in inv.Adjustments)
+                        {
+                            <tr>
+                                <td class="bk-indent">@a.Description</td>
+                                <td></td>
+                                <td></td>
+                                <td>@BookingRules.Money(a.AmountCents)</td>
+                            </tr>
+                        }
+                    }
+                }
+
+                @foreach (var o in Model.Extras)
+                {
+                    bool cancelled = o.Status == "Cancelled";
+                    string qty = o.Quantity + (o.Days > 1 ? " × " + o.Days : "");
+
+                    <tr class="@(cancelled ? "cancelled" : "")">
+                        <td>
+                            @o.Service.Name
+                            <span class="order-small">
+                                @o.OrderNo · @hp.T("Room") @o.RoomNumber · @o.ServiceTime.ToString("d MMM, h:mm tt")
+                                @if (cancelled)
+                                {
+                                    <text>· @hp.T("Cancelled")</text>
+                                }
+                            </span>
+                        </td>
+                        <td>@Helper.RM(o.UnitPrice)</td>
+                        <td>@qty</td>
+                        <td>@Helper.RM(BookingDetailsVM.ExtraCharge(o))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div class="receipt-total">
+            <div class="sum-line"><span>@hp.T("BkRoomsTotal")</span><b>@Helper.RM(Model.RoomsTotal)</b></div>
+            @if (Model.Extras.Count > 0)
+            {
+                <div class="sum-line"><span>@hp.T("BkExtrasTotal")</span><b>@Helper.RM(Model.ExtrasTotal)</b></div>
+            }
+            <div class="sum-line total"><span>@hp.T("Total")</span><b>@Helper.RM(Model.Total)</b></div>
+            <div class="sum-line"><span>@hp.T("BkAmountPaid")</span><b>@Helper.RM(Model.Paid)</b></div>
+            @if (Model.Refunded > 0)
+            {
+                <div class="sum-line refund"><span>@hp.T("Refund")</span><b>- @Helper.RM(Model.Refunded)</b></div>
+            }
+            <div class="sum-line"><span>@hp.T("BkBalance")</span><b>@Helper.RM(Model.Balance)</b></div>
+            @if (Model.CardText != "")
+            {
+                <p class="order-small">@hp.T("BkPaidWith") @Model.CardText</p>
+            }
+        </div>
+
+        <p class="receipt-foot">@hp.T("SimulatedNote")</p>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="/js/order.js" asp-append-version="true"></script>
+}

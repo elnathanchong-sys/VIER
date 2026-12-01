@@ -1,0 +1,95 @@
+@model BookingPayPageVM
+@inject Helper hp
+@{
+    ViewBag.Title = hp.T("BkStepPay");
+    Layout = "_Layout";
+
+    var cart = Model.Cart;
+    var guest = Model.Guest;
+    var freeUntil = BookingRules.FreeCancelUntil(cart.CheckIn!.Value);
+
+    // amount on the Pay button (always MYR, the card is charged in MYR)
+    decimal total = BookingRules.RoomTotalCents(cart, Model.Types) / 100m;
+    foreach (var e in cart.Extras)
+    {
+        if (Model.ServiceById.TryGetValue(e.ServiceId, out var s))
+        {
+            total += BookingRules.ExtraPrice(e, s);
+        }
+    }
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
+}
+
+<section class="order-page">
+    <partial name="_Steps" model="4" />
+    <a href="/Booking/Extras" class="back-link"><i class="bx bx-arrow-back"></i> @hp.T("BkStepExtras")</a>
+
+    <div class="order-layout bk-layout">
+
+        <form asp-action="Pay" method="post" class="order-form" data-loading>
+            @Html.AntiForgeryToken()
+
+            <p class="label">@hp.T("BkStepPay")</p>
+            <h1 class="big-title">@hp.T("BkGuestDetails")</h1>
+
+            <!-- the signed-in guest account (changed on the account page, not here) -->
+            <div class="bk-guest">
+                <div><span>@hp.T("Guest")</span><b>@guest?.Name</b></div>
+                <div><span>Email</span><b>@guest?.Email</b></div>
+            </div>
+
+            <div class="field">
+                <label asp-for="Form.SpecialRequest">@hp.T("BkSpecialRequest")</label>
+                <textarea asp-for="Form.SpecialRequest" rows="3" maxlength="200"></textarea>
+                <span class="field-hint">@hp.T("BkSpecialHint")</span>
+                <span asp-validation-for="Form.SpecialRequest" class="field-error"></span>
+            </div>
+
+            <h2 class="bk-sub">@hp.T("BkPayment")</h2>
+            <p class="order-small">@hp.T("BkPayNote")</p>
+
+            <div class="field">
+                <label asp-for="Form.CardNumber">@hp.T("CardNumber")</label>
+                <div class="card-box">
+                    <input asp-for="Form.CardNumber" id="cardNumber" inputmode="numeric" maxlength="19" autocomplete="off" placeholder="1234 5678 9012 3456" />
+                    <span class="card-type" id="cardType"></span>
+                </div>
+                <span asp-validation-for="Form.CardNumber" class="field-error"></span>
+            </div>
+
+            <div class="field-row">
+                <div class="field">
+                    <label asp-for="Form.CardExpiry">@hp.T("Expiry")</label>
+                    <input asp-for="Form.CardExpiry" id="cardExpiry" maxlength="5" autocomplete="off" placeholder="MM/YY" />
+                    <span asp-validation-for="Form.CardExpiry" class="field-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Form.CardCvv">CVV</label>
+                    <input asp-for="Form.CardCvv" id="CardCvv" type="password" maxlength="3" inputmode="numeric" autocomplete="off" placeholder="123" />
+                    <span asp-validation-for="Form.CardCvv" class="field-error"></span>
+                </div>
+            </div>
+
+            <ul class="sum-rules">
+                <li><i class="bx bx-calendar-check"></i> @string.Format(hp.T("BkFreeCancel"), freeUntil.ToString("ddd d MMM yyyy, h:mm tt"))</li>
+                <li><i class="bx bx-wallet"></i> @hp.T("BkNoRefund")</li>
+                <li><i class="bx bx-time-five"></i> @hp.T("BkCheckTimes")</li>
+            </ul>
+
+            <button type="submit" class="home-btn solid wide">@hp.T("Pay") @Helper.RM(total)</button>
+        </form>
+
+        <div class="bk-side">
+            <partial name="_Summary" model="(cart, Model.Types, Model.ServiceById, false)" />
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="/js/order.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,1138 @@
+/* guest: booking steps (dates, rooms, extras, pay, confirmation) */
+
+/* ---------- step bar ---------- */
+.bk-steps {
+    display: flex;
+    justify-content: center;
+    gap: 34px;
+    margin: 0 0 40px;
+    padding: 0 0 22px;
+    list-style: none;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--font-title);
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+    .bk-steps li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+        .bk-steps li.current {
+            color: var(--text);
+            font-weight: 500;
+        }
+
+.bk-step-no {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    font-size: 12px;
+}
+
+.bk-steps li.current .bk-step-no {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--inverse);
+}
+
+.bk-steps li.done .bk-step-no {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #fff;
+}
+
+.bk-errors {
+    margin-bottom: 18px;
+}
+
+    .bk-errors p {
+        margin: 0 0 4px;
+    }
+
+/* ---------- step 1: calendar ---------- */
+.bk-dates-head {
+    margin-bottom: 26px;
+}
+
+.bk-calendar {
+    position: relative;
+    padding: 30px 60px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+}
+
+.bk-cal-months {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+}
+
+.bk-cal-month h3 {
+    margin: 0 0 16px;
+    font-family: var(--font-title);
+    font-weight: 400;
+    font-size: 18px;
+    text-align: center;
+}
+
+.bk-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px 0;
+}
+
+.bk-cal-week {
+    padding-bottom: 8px;
+    font-family: var(--font-title);
+    font-size: 12px;
+    text-align: center;
+    color: var(--muted);
+}
+
+.bk-day {
+    height: 42px;
+    padding: 0;
+    background: none;
+    border: none;
+    font-family: var(--font-body);
+    font-size: 15px;
+    color: var(--text);
+    cursor: pointer;
+}
+
+    .bk-day:hover:not(:disabled) {
+        outline: 1px solid var(--border-strong);
+    }
+
+    .bk-day:disabled {
+        color: var(--muted);
+        opacity: 0.45;
+        cursor: default;
+    }
+
+    /* sold out: crossed out */
+    .bk-day.sold {
+        text-decoration: line-through;
+    }
+
+    .bk-day.between {
+        background: var(--card);
+    }
+
+    .bk-day.start,
+    .bk-day.end {
+        background: var(--ink);
+        color: var(--inverse);
+        opacity: 1;
+    }
+
+    .bk-day.can-leave {
+        font-weight: 700;
+    }
+
+.bk-cal-nav {
+    position: absolute;
+    top: 26px;
+    width: 36px;
+    height: 36px;
+    background: none;
+    border: 1px solid var(--border-strong);
+    border-radius: 50%;
+    color: var(--text);
+    font-size: 20px;
+    cursor: pointer;
+}
+
+    .bk-cal-nav.prev {
+        left: 14px;
+    }
+
+    .bk-cal-nav.next {
+        right: 14px;
+    }
+
+    .bk-cal-nav:disabled {
+        opacity: 0.3;
+        cursor: default;
+    }
+
+.bk-cal-hint {
+    margin: 12px 0 26px;
+    font-size: 14px;
+    text-align: center;
+    color: var(--muted);
+}
+
+/* arrival / departure / guests bar */
+.bk-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 0;
+    border: 1px solid var(--border);
+}
+
+.bk-bar-item {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px 20px;
+    border-right: 1px solid var(--border);
+}
+
+    .bk-bar-item span,
+    .bk-bar-item label {
+        font-family: var(--font-title);
+        font-size: 11px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+
+    .bk-bar-item b {
+        font-weight: 400;
+        font-size: 16px;
+    }
+
+    .bk-bar-item small {
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+    .bk-bar-item select {
+        padding: 4px 0;
+        background: var(--field);
+        border: none;
+        border-bottom: 1px solid var(--border-strong);
+        color: var(--text);
+        font-family: var(--font-body);
+        font-size: 16px;
+    }
+
+.bk-bar .home-btn {
+    align-self: stretch;
+    margin: 0;
+    border-radius: 0;
+}
+
+    .bk-bar .home-btn:disabled {
+        opacity: 0.4;
+        cursor: default;
+    }
+
+.bk-times {
+    margin-top: 14px;
+}
+
+/* ---------- steps 2-4: page with a summary on the right ---------- */
+.bk-layout {
+    margin-top: 10px;
+}
+
+.bk-side .order-summary {
+    position: static;
+}
+
+.bk-side {
+    position: sticky;
+    top: 140px;
+}
+
+.bk-sum-dates {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 6px;
+}
+
+    .bk-sum-dates div {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .bk-sum-dates span {
+        font-size: 11px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+
+    .bk-sum-dates small {
+        color: var(--muted);
+    }
+
+.bk-sum-room {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.bk-sum-photo {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 76px;
+    height: 58px;
+    overflow: hidden;
+    background: var(--card);
+    color: var(--muted);
+    font-size: 24px;
+}
+
+    .bk-sum-photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+.bk-sum-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+}
+
+    .bk-sum-text b {
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    .bk-sum-text small {
+        font-size: 13px;
+        color: var(--muted);
+    }
+
+.bk-sum-extra {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.bk-remove button {
+    padding: 2px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 18px;
+    cursor: pointer;
+}
+
+    .bk-remove button:hover {
+        color: var(--red);
+    }
+
+/* ---------- step 2: rooms (wide page, like the hotel's own booking engine) ---------- */
+.bk-wide {
+    max-width: 1760px;
+    margin: 0 auto;
+    padding: 50px 40px 90px;
+}
+
+/* dates page: wider calendar */
+.bk-dates-page {
+    max-width: 1440px;
+}
+
+/* stay box on top */
+.bk-stay-box {
+    max-width: 1100px;
+    margin: 0 auto 30px;
+    padding: 16px 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-align: center;
+}
+
+    .bk-stay-box p {
+        margin: 0;
+    }
+
+    .bk-stay-box b {
+        font-weight: 400;
+    }
+
+.bk-stay-name {
+    margin-bottom: 4px !important;
+    font-family: var(--font-title);
+    font-size: 19px;
+}
+
+.bk-divider {
+    display: inline-block;
+    width: 1px;
+    height: 14px;
+    margin: 0 12px;
+    background: var(--border-strong);
+    vertical-align: middle;
+}
+
+/* chosen rooms + "Select room for" bar */
+.bk-picks {
+    display: grid;
+    grid-template-columns: 1fr 1100px 1fr;
+    gap: 20px;
+    margin-bottom: 40px;
+}
+
+.bk-picks-list {
+    display: flex;
+    grid-column: 2;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.bk-pick {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    min-height: 80px;
+    padding-right: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+}
+
+    .bk-pick.editing {
+        border-color: var(--text);
+    }
+
+.bk-pick-photo {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 140px;
+    height: 80px;
+    overflow: hidden;
+    background: var(--card);
+    color: var(--muted);
+    font-size: 28px;
+}
+
+    .bk-pick-photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+.bk-pick-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+}
+
+    .bk-pick-text b {
+        font-family: var(--font-title);
+        font-weight: 400;
+        font-size: 14px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+
+    .bk-pick-text small {
+        font-size: 13px;
+        color: var(--muted);
+    }
+
+.bk-pick-actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.bk-pick-bar {
+    justify-content: center;
+    padding: 18px 24px;
+}
+
+.bk-occupancy {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    font-size: 14px;
+}
+
+    .bk-occupancy select {
+        min-width: 110px;
+        padding: 10px 12px;
+        background: var(--field);
+        border: 1px solid var(--text);
+        color: var(--text);
+        font-family: var(--font-body);
+        font-size: 14px;
+    }
+
+.bk-picks-side {
+    grid-column: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+    .bk-picks-side .home-btn {
+        margin: 0;
+    }
+
+.bk-add-room {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--text);
+    font-family: var(--font-title);
+    font-size: 17px;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+}
+
+    .bk-add-room:hover {
+        color: var(--link-hover);
+    }
+
+.bk-picks-total {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+    .bk-picks-total b {
+        color: var(--text);
+        font-size: 17px;
+    }
+
+/* small buttons */
+.bk-dark-btn {
+    display: inline-block;
+    padding: 11px 22px;
+    background: var(--ink);
+    border: 1px solid var(--ink);
+    color: var(--inverse);
+    font-family: var(--font-title);
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+    .bk-dark-btn:hover {
+        background: var(--gold);
+        border-color: var(--gold);
+        color: #fff;
+    }
+
+.bk-text-btn {
+    padding: 0 0 2px;
+    background: none;
+    border: none;
+    border-bottom: 1px solid currentColor;
+    color: var(--text);
+    font-family: var(--font-title);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+    .bk-text-btn:hover {
+        color: var(--link-hover);
+    }
+
+/* room cards: big photo left, details right */
+.bk-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+}
+
+.bk-card {
+    display: grid;
+    grid-template-columns: 52% 48%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    scroll-margin-top: 130px;
+}
+
+    .bk-card.dim {
+        opacity: 0.55;
+    }
+
+.bk-card-photo {
+    height: 430px;
+    overflow: hidden;
+    background: var(--card);
+}
+
+    .bk-card-photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+.bk-photo-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    background: var(--card);
+    color: var(--muted);
+    font-size: 64px;
+}
+
+    .bk-photo-empty.small {
+        height: 180px;
+        font-size: 32px;
+    }
+
+.bk-card-body {
+    display: flex;
+    flex-direction: column;
+    padding: 44px 50px 26px;
+}
+
+.bk-card-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 30px;
+}
+
+.bk-card-info h2 {
+    margin: 0 0 12px;
+    font-family: var(--font-title);
+    font-weight: 400;
+    font-size: 28px;
+}
+
+.bk-desc {
+    margin: 0 0 12px;
+    line-height: 1.7;
+}
+
+.bk-guests {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.bk-card-price {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    text-align: right;
+}
+
+    .bk-card-price form {
+        margin-top: 10px;
+    }
+
+    .bk-card-price > .bk-dark-btn,
+    .bk-card-price > .bk-tag {
+        margin-top: 10px;
+    }
+
+.bk-from {
+    font-size: 18px;
+}
+
+.bk-rate {
+    margin: 0;
+    font-family: var(--font-title);
+    font-size: 26px;
+    white-space: nowrap;
+}
+
+    .bk-rate span {
+        font-size: 16px;
+    }
+
+.bk-left {
+    font-size: 13px;
+    color: var(--red);
+}
+
+.bk-tag {
+    padding: 8px 14px;
+    background: var(--grey-bg);
+    color: var(--grey);
+    font-size: 13px;
+}
+
+/* amenity icons with the name under them */
+.bk-amenities {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px 28px;
+    margin: auto 0 0;
+    padding: 30px 0 0;
+    list-style: none;
+}
+
+    .bk-amenities li {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        width: 86px;
+        font-size: 13px;
+        line-height: 1.3;
+        text-align: center;
+        color: var(--muted);
+    }
+
+    .bk-amenities i {
+        color: var(--text);
+        font-size: 34px;
+    }
+
+.bk-details-btn {
+    align-self: flex-end;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 20px;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: var(--font-title);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+    .bk-details-btn:hover {
+        color: var(--text);
+    }
+
+/* the 3 feature blocks, hidden until "View room details" */
+.bk-features {
+    display: none;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 30px;
+    padding: 30px 40px 40px;
+    border-top: 1px solid var(--border);
+}
+
+.bk-card.show-details .bk-features {
+    display: grid;
+}
+
+.bk-feature img {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+}
+
+.bk-feature h3 {
+    margin: 14px 0 6px;
+    font-family: var(--font-title);
+    font-weight: 500;
+    font-size: 17px;
+}
+
+.bk-feature p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--muted);
+}
+
+/* ---------- step 3: extras ---------- */
+.bk-added {
+    margin: 10px 0 28px;
+    border: 1px solid var(--border);
+}
+
+.bk-added-line {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+    .bk-added-line:last-child {
+        border-bottom: none;
+    }
+
+    .bk-added-line > i {
+        color: var(--gold);
+        font-size: 22px;
+    }
+
+    .bk-added-line div {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+    }
+
+    .bk-added-line small {
+        font-size: 13px;
+        color: var(--muted);
+    }
+
+.bk-extras {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 20px;
+}
+
+.bk-extra.svc-card,
+.bk-extra.svc-card:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+.bk-extra-head {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 14px;
+}
+
+.bk-extra-photo {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 110px;
+    height: 80px;
+    overflow: hidden;
+    background: var(--card);
+    color: var(--muted);
+    font-size: 30px;
+}
+
+    .bk-extra-photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+.bk-extra-text {
+    flex: 1;
+}
+
+    .bk-extra-text h3 {
+        margin: 0 0 4px;
+        font-size: 17px;
+    }
+
+    .bk-extra-text p {
+        margin: 0 0 6px;
+        font-size: 14px;
+        color: var(--muted);
+    }
+
+    .bk-extra-text b {
+        font-weight: 400;
+        font-size: 14px;
+    }
+
+.bk-extra .home-btn {
+    margin: 0;
+}
+
+.bk-extra-form {
+    display: none;
+    padding: 18px;
+    border-top: 1px solid var(--border);
+}
+
+.bk-extra.open .bk-extra-form {
+    display: block;
+}
+
+.bk-extra.open .bk-extra-toggle {
+    visibility: hidden;
+}
+
+.field.grow {
+    flex: 2;
+}
+
+/* ---------- step 4: pay ---------- */
+.bk-guest {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 20px;
+    padding: 16px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+}
+
+    .bk-guest div {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .bk-guest span {
+        font-size: 11px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+
+.bk-sub {
+    margin: 30px 0 4px;
+    font-family: var(--font-title);
+    font-weight: 400;
+    font-size: 22px;
+}
+
+/* ---------- step 5: confirmation ---------- */
+.bk-done {
+    max-width: 900px;
+}
+
+.bk-done-head {
+    margin-bottom: 30px;
+    text-align: center;
+}
+
+    .bk-done-head > i {
+        font-size: 54px;
+        color: var(--green);
+    }
+
+    .bk-done-head .order-intro {
+        margin: 0 auto;
+    }
+
+.bk-done-bar {
+    margin-bottom: 26px;
+}
+
+    .bk-done-bar .bk-bar-item:last-child {
+        border-right: none;
+    }
+
+.bk-done-rooms {
+    display: flex;
+    flex-direction: column;
+}
+
+.bk-done-room {
+    display: flex;
+    gap: 18px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+    .bk-done-room h3 {
+        margin: 0 0 4px;
+        font-size: 17px;
+    }
+
+    .bk-done-room .bk-sum-photo {
+        width: 120px;
+        height: 86px;
+    }
+
+.bk-done-total {
+    max-width: 380px;
+    margin: 20px 0 0 auto;
+}
+
+.bk-done-links {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 40px;
+}
+
+/* ---------- booking details (from My Stay) ---------- */
+.bk-details-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin: 10px 0 26px;
+}
+
+.bk-done-room-text {
+    flex: 1;
+}
+
+.bk-done-room-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.bk-room-extras {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+    .bk-room-extras li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 0;
+        border-top: 1px dashed var(--border);
+        font-size: 14px;
+    }
+
+        .bk-room-extras li > span:first-of-type {
+            flex: 1;
+        }
+
+        .bk-room-extras li.cancelled > span:first-of-type {
+            text-decoration: line-through;
+            color: var(--muted);
+        }
+
+    .bk-room-extras i {
+        color: var(--gold);
+        font-size: 18px;
+    }
+
+    .bk-room-extras a {
+        color: inherit;
+        font-size: 13px;
+    }
+
+.bk-request {
+    margin-top: 24px;
+}
+
+/* status tags of bookings */
+.tag-upcoming,
+.tag-resconfirmed {
+    background: var(--blue-bg);
+    color: var(--blue);
+}
+
+.tag-stayingnow,
+.tag-checkedin {
+    background: var(--amber-bg);
+    color: var(--amber);
+}
+
+.tag-checkedout {
+    background: var(--green-bg);
+    color: var(--green);
+}
+
+.tag-noshow {
+    background: var(--red-bg);
+    color: var(--red);
+}
+
+/* ---------- printed invoice ---------- */
+.bk-invoice tr.cancelled td {
+    color: var(--muted);
+}
+
+.bk-indent {
+    padding-left: 26px !important;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.receipt-table td .order-small {
+    display: block;
+}
+
+/* ---------- step 2: total + Continue bar fixed to the bottom ---------- */
+.bk-total-bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 50;
+    background: var(--bg);
+    border-top: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lg);
+}
+
+.bk-total-inner {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    max-width: 1680px;
+    margin: 0 auto;
+    padding: 16px 40px;
+}
+
+.bk-total-stay {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+}
+
+    .bk-total-stay b {
+        font-family: var(--font-title);
+        font-weight: 400;
+        font-size: 17px;
+    }
+
+    .bk-total-stay span {
+        font-size: 14px;
+        color: var(--muted);
+    }
+
+.bk-total-money {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+    .bk-total-money span {
+        font-family: var(--font-title);
+        font-size: 11px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--muted);
+    }
+
+    .bk-total-money b {
+        font-family: var(--font-title);
+        font-weight: 400;
+        font-size: 24px;
+    }
+
+    .bk-total-money small {
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+.bk-total-inner .home-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding-right: 34px;
+    padding-left: 34px;
+}
+
+/* keep the footer above the fixed bar */
+body:has(.bk-total-bar) {
+    padding-bottom: 84px;
+}

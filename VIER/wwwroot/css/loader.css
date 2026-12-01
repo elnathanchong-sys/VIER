@@ -1,0 +1,92 @@
+/* loading screen for slow actions (search, pay, cancel, check-in ...) */
+
+.loader {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s, visibility 0.3s;
+}
+
+    .loader.show {
+        opacity: 0.97;
+        visibility: visible;
+    }
+
+.loader-box {
+    width: 320px;
+    text-align: center;
+}
+
+.loader-logo {
+    margin: 0 0 18px;
+    font-family: var(--font-logo);
+    font-size: 72px;
+    line-height: 1;
+    color: var(--text);
+}
+
+/* thin gold line that runs left to right */
+.loader-line {
+    position: relative;
+    height: 1px;
+    overflow: hidden;
+    background: var(--border);
+}
+
+    .loader-line span {
+        position: absolute;
+        top: 0;
+        left: -40%;
+        width: 40%;
+        height: 100%;
+        background: var(--gold);
+        animation: loader-run 1.2s ease-in-out infinite;
+    }
+
+.loader-text {
+    margin: 18px 0 0;
+    font-family: var(--font-title);
+    font-size: 12px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.loader-dots::after {
+    content: "";
+    animation: loader-dots 1.5s steps(4) infinite;
+}
+
+@keyframes loader-run {
+    from {
+        left: -40%;
+    }
+
+    to {
+        left: 100%;
+    }
+}
+
+@keyframes loader-dots {
+    0% {
+        content: "";
+    }
+
+    25% {
+        content: ".";
+    }
+
+    50% {
+        content: "..";
+    }
+
+    75% {
+        content: "...";
+    }
+}

@@ -96,12 +96,14 @@
         <div class="stay-row">
             @foreach (var s in Model.Stays)
             {
-                <div class="stay-card @(s.IsCurrent ? "now" : "")">
+                @* ===================== Booking & Reservation: each card opens the booking's details ===================== *@
+                <a href="/Booking/Details/@s.BookingRef" class="stay-card @(s.IsCurrent ? "now" : "")">
                     <p class="label">@(s.IsCurrent ? hp.T("StayingNow") : hp.T("Upcoming"))</p>
                     <h3>@hp.T("Room") @s.RoomNumber</h3>
                     <p>@s.CheckIn.ToString("ddd d MMM") – @s.CheckOut.ToString("ddd d MMM yyyy")</p>
                     <p class="order-small">@s.RoomType · @s.BookingRef · @s.Guests @hp.T("GuestsWord")</p>
-                </div>
+                    <span class="stay-card-link">@hp.T("BkViewBooking") <i class="bx bx-right-arrow-alt"></i></span>
+                </a>
             }
         </div>
     }
@@ -120,7 +122,7 @@
             <button type="button" class="guest-modal-close"><i class="bx bx-x"></i></button>
         </div>
 
-        <form asp-action="ChangeTime" method="post">
+        <form asp-action="ChangeTime" method="post" data-loading>
             @Html.AntiForgeryToken()
             <input type="hidden" name="id" id="changeId" />
             <input type="hidden" name="rowVersion" id="changeVersion" />
@@ -165,7 +167,7 @@
             <button type="button" class="guest-modal-close"><i class="bx bx-x"></i></button>
         </div>
 
-        <form asp-action="Cancel" method="post">
+        <form asp-action="Cancel" method="post" data-loading>
             @Html.AntiForgeryToken()
             <input type="hidden" name="id" id="cancelOrderId" />
             <input type="hidden" name="rowVersion" id="cancelOrderVersion" />

@@ -28,6 +28,7 @@
     <link rel="stylesheet" href="/css/header.css" asp-append-version="true" />
     <link rel="stylesheet" href="/css/footer.css" asp-append-version="true" />
     <link rel="stylesheet" href="/css/flash.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/loader.css" asp-append-version="true" />
     @RenderSection("Styles", required: false)
 </head>
 <body>
@@ -36,6 +37,9 @@
 
     @* Flash Messages *@
     <partial name="_Flash" />
+
+    @* loading screen for slow actions (forms with data-loading) *@
+    <partial name="_Loader" />
 
     <main>
         @RenderBody()
@@ -47,6 +51,7 @@
     <script src="/js/app.js" asp-append-version="true"></script>
     <script src="/js/header.js" asp-append-version="true"></script>
     <script src="/js/flash.js" asp-append-version="true"></script>
+    <script src="/js/loader.js" asp-append-version="true"></script>
     @RenderSection("Scripts", required: false)
 </body>
 </html>

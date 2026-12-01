@@ -220,17 +220,49 @@ html[data-theme="dark"] .dark .photo {
     }
 
 /* ---------- gallery strip (every photo the same size, in one even row) ---------- */
+/* the photos slide left forever: home.js copies them once, and the track moves by half its width,
+   so the copy is exactly where the first photos were when the animation starts again */
 .gallery {
     padding: 80px 0;
-    overflow-x: auto;
+    overflow: hidden;
 }
 
 .gallery-track {
     display: flex;
     align-items: center;
     gap: 40px;
-    padding: 0 80px;
+    padding-right: 40px;    /* same as the gap, so both halves are exactly the same width */
     width: max-content;
+}
+
+    .gallery-track.moving {
+        animation: gallery-loop 60s linear infinite;
+    }
+
+    /* stop while the visitor looks at a photo */
+    .gallery-track.moving:hover {
+        animation-play-state: paused;
+    }
+
+@keyframes gallery-loop {
+    from {
+        transform: translateX(0);
+    }
+
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+/* visitors who turned off animations in their system settings */
+@media (prefers-reduced-motion: reduce) {
+    .gallery {
+        overflow-x: auto;
+    }
+
+    .gallery-track.moving {
+        animation: none;
+    }
 }
 
     /* same width and height for all, the photo is cropped to fit */
@@ -239,6 +271,11 @@ html[data-theme="dark"] .dark .photo {
         height: 420px;
         margin-top: 0;
     }
+
+/* the menu links (Dining, Offers ...) jump to a section: stop below the sticky header, not under it */
+.home-section {
+    scroll-margin-top: 110px;
+}
 
 /* ---------- text on the left, content on the right (rooms + dining) ---------- */
 .section-split {

@@ -1,0 +1,269 @@
+@model BookingRoomsVM
+@inject Helper hp
+@{
+    ViewBag.Title = hp.T("BkSelectRoom");
+    Layout = "_Layout";
+
+    var cart = Model.Cart;
+    bool picking = cart.HasDates && (cart.Picking || cart.Rooms.Count == 0);
+    bool editing = picking && cart.EditIndex != null && cart.EditIndex < cart.Rooms.Count;
+    bool full = cart.Rooms.Count >= BookingRules.MaxRoomsPerBooking;
+    long roomCents = BookingRules.RoomTotalCents(cart, Model.Types);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
+}
+
+<section class="bk-wide">
+    @if (cart.HasDates)
+    {
+        <partial name="_Steps" model="2" />
+    }
+
+    <!-- the stay (dates) on top, like the hotel's own booking engine -->
+    <div class="bk-stay-box">
+        <p class="bk-stay-name">VIER Kota Kinabalu</p>
+        @if (cart.HasDates)
+        {
+            <p>
+                @hp.T("Arrival"): <b>@cart.CheckIn!.Value.ToString("dddd, d MMMM yyyy")</b>
+                <span class="bk-divider"></span>
+                @hp.T("Departure"): <b>@cart.CheckOut!.Value.ToString("dddd, d MMMM yyyy")</b>
+                <span class="bk-divider"></span>
+                @string.Format(hp.T("BkNights"), cart.Nights) · <a href="/Booking/Index">@hp.T("BkChange")</a>
+            </p>
+        }
+        else
+        {
+            <p>@hp.T("BkNoDatesYet") <a href="/Booking/Index">@hp.T("BkChooseDates")</a></p>
+        }
+    </div>
+
+    @if (cart.HasDates)
+    {
+        <div class="bk-picks">
+            <div class="bk-picks-list">
+
+                <!-- rooms already chosen -->
+                @for (int i = 0; i < cart.Rooms.Count; i++)
+                {
+                    var line = cart.Rooms[i];
+                    if (!Model.Types.TryGetValue(line.TypeId, out var type))
+                    {
+                        continue;
+                    }
+                    bool thisOne = editing && cart.EditIndex == i;
+
+                    <div class="bk-pick @(thisOne ? "editing" : "")">
+                        <div class="bk-pick-photo">
+                            @if (type.ImagePath != null)
+                            {
+                                <img src="@type.ImagePath" alt="@type.Name" />
+                            }
+                            else
+                            {
+                                <i class="bx bx-bed"></i>
+                            }
+                        </div>
+                        <div class="bk-pick-text">
+                            <b>@string.Format(hp.T("BkRoomFor"), i + 1): @type.Name</b>
+                            <small>@hp.T("Adults"): @line.Adults | @hp.T("Children"): @line.Children · @hp.Money(type.NightlyRate * cart.Nights)</small>
+                        </div>
+                        <div class="bk-pick-actions">
+                            @if (!thisOne)
+                            {
+                                <form asp-action="EditRoom" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="index" value="@i" />
+                                    <button type="submit" class="bk-dark-btn">@hp.T("Edit")</button>
+                                </form>
+                            }
+                            <form asp-action="RemoveRoom" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="index" value="@i" />
+                                <button type="submit" class="bk-text-btn">@hp.T("Remove")</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+
+                <!-- who the next (or edited) room is for -->
+                @if (picking)
+                {
+                    <div class="bk-pick bk-pick-bar">
+                        <form asp-action="Occupancy" method="post" class="bk-occupancy">
+                            @Html.AntiForgeryToken()
+                            <span>@(editing ? string.Format(hp.T("BkChangeRoomFor"), cart.EditIndex!.Value + 1) : hp.T("BkSelectRoomFor"))</span>
+                            <select name="adults" class="auto-submit">
+                                @for (int i = 1; i <= 6; i++)
+                                {
+                                    <option value="@i" selected="@(i == cart.Adults)">@i @hp.T("Adults")</option>
+                                }
+                            </select>
+                            <select name="children" class="auto-submit">
+                                @for (int i = 0; i <= 5; i++)
+                                {
+                                    <option value="@i" selected="@(i == cart.Children)">@i @hp.T("Children")</option>
+                                }
+                            </select>
+                            <button type="submit" class="bk-text-btn no-js">@hp.T("BkUpdate")</button>
+                        </form>
+                        @if (cart.Rooms.Count > 0)
+                        {
+                            <form asp-action="CancelPick" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="bk-text-btn">@hp.T("Cancel")</button>
+                            </form>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- right: add another room -->
+            <div class="bk-picks-side">
+                @if (!picking && !full)
+                {
+                    <form asp-action="AddRoom" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="bk-add-room"><i class="bx bx-plus"></i> @hp.T("BkAddRoom")</button>
+                    </form>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- one card per room type -->
+    <div class="bk-cards">
+        @foreach (var card in Model.Cards)
+        {
+            var type = card.Type;
+            var amenities = BookingRules.AmenityList(type.Amenities);
+
+            <article class="bk-card @(cart.HasDates && !card.Fits ? "dim" : "")" id="type-@type.Id">
+                <div class="bk-card-photo">
+                    @if (type.ImagePath != null)
+                    {
+                        <img src="@type.ImagePath" alt="@type.Name" loading="lazy" />
+                    }
+                    else
+                    {
+                        <div class="bk-photo-empty"><i class="bx bx-bed"></i></div>
+                    }
+                </div>
+
+                <div class="bk-card-body">
+                    <div class="bk-card-top">
+                        <div class="bk-card-info">
+                            <h2>@type.Name</h2>
+                            <p class="bk-desc">@type.Description</p>
+                            <p class="bk-guests"><i class="bx bx-user"></i> @string.Format(hp.T("BkUpTo"), type.Capacity)</p>
+                        </div>
+
+                        <div class="bk-card-price">
+                            <span class="bk-from">@hp.T("BkFrom")</span>
+                            <p class="bk-rate">@hp.Money(type.NightlyRate) <span>@hp.T("BkPerNight")</span></p>
+                            @if (cart.HasDates)
+                            {
+                                <span class="order-small">@string.Format(hp.T("BkStayPrice"), cart.Nights, hp.Money(type.NightlyRate * cart.Nights))</span>
+                            }
+
+                            @if (!cart.HasDates)
+                            {
+                                @* no dates yet: Reserve goes to the calendar, then back to this room *@
+                                <a href="/Booking/Index?typeId=@type.Id" class="bk-dark-btn">@hp.T("Reserve")</a>
+                            }
+                            else if (!card.Fits)
+                            {
+                                <span class="bk-tag">@hp.T("BkTooMany")</span>
+                            }
+                            else if (card.Left <= 0)
+                            {
+                                <span class="bk-tag">@hp.T("BkNoneLeft")</span>
+                            }
+                            else if (picking)
+                            {
+                                <form asp-action="Reserve" method="post" data-loading>
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="typeId" value="@type.Id" />
+                                    <button type="submit" class="bk-dark-btn">@(editing ? hp.T("BkChooseThis") : hp.T("Reserve"))</button>
+                                </form>
+                                if (card.Left <= 3)
+                                {
+                                    <span class="bk-left">@string.Format(hp.T("BkLeft"), card.Left)</span>
+                                }
+                            }
+                        </div>
+                    </div>
+
+                    @if (amenities.Count > 0)
+                    {
+                        <ul class="bk-amenities">
+                            @foreach (var a in amenities)
+                            {
+                                <li><i class="bx @BookingRules.AmenityIcon(a)"></i><span>@a</span></li>
+                            }
+                        </ul>
+                    }
+
+                    @if (type.Features.Count > 0)
+                    {
+                        <button type="button" class="bk-details-btn"
+                                data-show="@hp.T("BkViewDetails")" data-hide="@hp.T("BkHideDetails")">
+                            @hp.T("BkViewDetails") <i class="bx bx-down-arrow-alt"></i>
+                        </button>
+                    }
+                </div>
+
+                @if (type.Features.Count > 0)
+                {
+                    <div class="bk-features">
+                        @foreach (var f in type.Features.OrderBy(f => f.SortOrder))
+                        {
+                            <div class="bk-feature">
+                                @if (!string.IsNullOrEmpty(f.ImagePath))
+                                {
+                                    <img src="@f.ImagePath" alt="@f.Title" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <div class="bk-photo-empty small"><i class="bx bx-image"></i></div>
+                                }
+                                <h3>@f.Title</h3>
+                                <p>@f.Text</p>
+                            </div>
+                        }
+                    </div>
+                }
+            </article>
+        }
+    </div>
+</section>
+
+@* ===================== total + Continue, fixed to the bottom of the screen (like most hotel sites) ===================== *@
+@if (cart.HasDates && cart.Rooms.Count > 0)
+{
+    <div class="bk-total-bar">
+        <div class="bk-total-inner">
+            <div class="bk-total-stay">
+                <b>@string.Format(hp.T("BkRoomsCount"), cart.Rooms.Count)</b>
+                <span>@cart.CheckIn!.Value.ToString("d MMM") – @cart.CheckOut!.Value.ToString("d MMM yyyy") · @string.Format(hp.T("BkNights"), cart.Nights)</span>
+            </div>
+            <div class="bk-total-money">
+                <span>@hp.T("Total")</span>
+                <b>@hp.Money(roomCents / 100m)</b>
+                @if (hp.CurrentCurrency() != "MYR")
+                {
+                    <small>@hp.T("ChargedInMyr") @BookingRules.Money(roomCents)</small>
+                }
+            </div>
+            <a href="/Booking/Extras" class="home-btn solid" data-loading>@hp.T("Continue") <i class="bx bx-right-arrow-alt"></i></a>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="/js/booking.js" asp-append-version="true"></script>
+}

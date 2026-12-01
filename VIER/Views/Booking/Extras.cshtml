@@ -1,0 +1,189 @@
+@model BookingExtrasVM
+@inject Helper hp
+@{
+    ViewBag.Title = hp.T("BkEnhance");
+    Layout = "_Layout";
+
+    var cart = Model.Cart;
+    string minDate = cart.CheckIn!.Value.ToString("yyyy-MM-dd");
+    string maxDate = cart.CheckOut!.Value.ToString("yyyy-MM-dd");
+
+    // errors of the form that was just sent (shown inside that service's form)
+    var errors = ViewData.ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).ToList();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
+}
+
+<section class="order-page">
+    <partial name="_Steps" model="3" />
+    <a href="/Booking/Rooms" class="back-link"><i class="bx bx-arrow-back"></i> @hp.T("BkStepRooms")</a>
+
+    <div class="order-layout bk-layout">
+
+        <div class="bk-main">
+            <p class="label">@hp.T("BkStepExtras")</p>
+            <h1 class="big-title">@hp.T("BkEnhance")</h1>
+            <p class="order-intro">@hp.T("BkEnhanceIntro")</p>
+
+            <!-- extras already added -->
+            @if (cart.Extras.Count > 0)
+            {
+                <div class="bk-added">
+                    @for (int i = 0; i < cart.Extras.Count; i++)
+                    {
+                        var e = cart.Extras[i];
+                        if (!Model.ServiceById.TryGetValue(e.ServiceId, out var s))
+                        {
+                            continue;
+                        }
+
+                        <div class="bk-added-line">
+                            <i class="bx @ServiceRules.CategoryIcon(s.Category)"></i>
+                            <div>
+                                <b>@s.Name</b>
+                                <small>
+                                    @string.Format(hp.T("BkRoomFor"), e.RoomIndex + 1) · @e.Time.ToString("ddd d MMM, h:mm tt") ·
+                                    @hp.T(ServiceRules.QuantityWord(s.ChargeUnit)) @e.Quantity
+                                    @if (ServiceRules.UsesDays(s.ChargeUnit))
+                                    {
+                                        <text>· @hp.T(ServiceRules.DaysWord(s.ChargeUnit)) @e.Days</text>
+                                    }
+                                </small>
+                            </div>
+                            <b>@hp.Money(BookingRules.ExtraPrice(e, s))</b>
+                            <form asp-action="RemoveExtra" method="post" class="bk-remove" data-keep-scroll>
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="index" value="@i" />
+                                <button type="submit" title="@hp.T("Remove")"><i class="bx bx-x"></i></button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            }
+
+            <!-- category tabs (same as the Services page) -->
+            <div class="cat-tabs">
+                <button type="button" class="cat-tab active" data-cat="">@hp.T("All")</button>
+                @foreach (var c in ServiceRules.Categories)
+                {
+                    <button type="button" class="cat-tab" data-cat="@c">@hp.T(c)</button>
+                }
+            </div>
+
+            <div class="bk-extras">
+                @foreach (var s in Model.Services)
+                {
+                    bool open = Model.OpenServiceId == s.Id;
+                    var form = open ? Model.Form : new BookingExtraVM { ServiceDate = cart.CheckIn.Value.ToDateTime(TimeOnly.MinValue) };
+                    bool usesDays = ServiceRules.UsesDays(s.ChargeUnit);
+
+                    <article class="svc-card bk-extra @(open ? "open" : "")" data-cat="@s.Category">
+                        <div class="bk-extra-head">
+                            <div class="bk-extra-photo">
+                                @if (s.ImagePath != null)
+                                {
+                                    <img src="@s.ImagePath" alt="@s.Name" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <i class="bx @ServiceRules.CategoryIcon(s.Category)"></i>
+                                }
+                            </div>
+                            <div class="bk-extra-text">
+                                <h3>@s.Name</h3>
+                                @if (s.Description != null)
+                                {
+                                    <p>@s.Description</p>
+                                }
+                                <b>@hp.Money(s.Price) @hp.T(ServiceRules.UnitWords(s.ChargeUnit))</b>
+                            </div>
+                            <button type="button" class="home-btn line bk-extra-toggle">@hp.T("BkAdd")</button>
+                        </div>
+
+                        <form asp-action="AddExtra" method="post" class="bk-extra-form" data-loading data-keep-scroll>
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="Form.ServiceId" value="@s.Id" />
+
+                            @if (open && errors.Count > 0)
+                            {
+                                <div class="field-error bk-errors">
+                                    @foreach (var err in errors)
+                                    {
+                                        <p>@err</p>
+                                    }
+                                </div>
+                            }
+
+                            <div class="field-row">
+                                <div class="field">
+                                    <label>@hp.T("BkForRoom")</label>
+                                    <select name="Form.RoomIndex">
+                                        @for (int i = 0; i < cart.Rooms.Count; i++)
+                                        {
+                                            string typeName = Model.Types.TryGetValue(cart.Rooms[i].TypeId, out var t) ? t.Name : "";
+                                            <option value="@i" selected="@(i == form.RoomIndex)">@string.Format(hp.T("BkRoomFor"), i + 1) · @typeName</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label>@hp.T("Date")</label>
+                                    <input type="date" name="Form.ServiceDate" min="@minDate" max="@maxDate" required
+                                           value="@form.ServiceDate?.ToString("yyyy-MM-dd")" />
+                                </div>
+                                <div class="field">
+                                    <label>@hp.T("Time")</label>
+                                    <select name="Form.ServiceSlot" required>
+                                        @foreach (var slot in ServiceRules.TimeSlots(s))
+                                        {
+                                            <option value="@slot" selected="@(slot == form.ServiceSlot)">@DateTime.Today.Add(TimeSpan.Parse(slot)).ToString("h:mm tt")</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="field-row">
+                                <div class="field">
+                                    <label>@hp.T(ServiceRules.QuantityWord(s.ChargeUnit))</label>
+                                    <input type="number" name="Form.Quantity" min="1" max="@s.MaxPerOrder" value="@form.Quantity" required />
+                                </div>
+                                @if (usesDays)
+                                {
+                                    <div class="field">
+                                        <label>@hp.T(ServiceRules.DaysWord(s.ChargeUnit))</label>
+                                        <input type="number" name="Form.Days" min="1" max="@cart.Nights" value="@form.Days" required />
+                                    </div>
+                                }
+                                else
+                                {
+                                    <input type="hidden" name="Form.Days" value="1" />
+                                }
+                                <div class="field grow">
+                                    <label>@hp.T("NoteOptional")</label>
+                                    <input type="text" name="Form.Note" maxlength="200" value="@form.Note" />
+                                </div>
+                            </div>
+
+                            <button type="submit" class="home-btn solid">@hp.T("BkAdd")</button>
+                        </form>
+                    </article>
+                }
+            </div>
+        </div>
+
+        <div class="bk-side">
+            <partial name="_Summary" model="(cart, Model.Types, Model.ServiceById, false)" />
+            <a href="/Booking/Pay" class="home-btn solid wide" data-loading>
+                @(cart.Extras.Count > 0 ? hp.T("Continue") : hp.T("BkSkip"))
+            </a>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="/js/order.js" asp-append-version="true"></script>
+    <script src="/js/booking.js" asp-append-version="true"></script>
+}

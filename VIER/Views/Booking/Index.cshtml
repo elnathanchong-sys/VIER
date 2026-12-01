@@ -1,0 +1,93 @@
+@model BookingDatesVM
+@inject Helper hp
+@{
+    ViewBag.Title = hp.T("BkChooseDates");
+    Layout = "_Layout";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
+}
+
+<section class="order-page bk-dates-page">
+    <partial name="_Steps" model="1" />
+
+    <form asp-action="Index" method="post" class="bk-dates" id="datesForm" data-loading>
+        @Html.AntiForgeryToken()
+
+        @* came from a room's Reserve button: go back to that room after the dates *@
+        @if (ViewBag.TypeId != null)
+        {
+            <input type="hidden" name="typeId" value="@ViewBag.TypeId" />
+        }
+
+        @* filled by the calendar (booking.js) *@
+        <input type="hidden" asp-for="CheckIn" id="checkIn" value="@Model.CheckIn?.ToString("yyyy-MM-dd")" />
+        <input type="hidden" asp-for="CheckOut" id="checkOut" value="@Model.CheckOut?.ToString("yyyy-MM-dd")" />
+
+        <div class="bk-dates-head">
+            <div>
+                <p class="label">@hp.T("Reserve")</p>
+                <h1 class="big-title">@hp.T("BkChooseDates")</h1>
+                <p class="order-intro">@hp.T("BkDatesIntro")</p>
+            </div>
+        </div>
+
+        <div asp-validation-summary="All" class="field-error bk-errors"></div>
+
+        <!-- two-month calendar (drawn by booking.js) -->
+        <div class="bk-calendar" id="calendar"
+             data-today="@DateTime.Today.ToString("yyyy-MM-dd")"
+             data-last="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")"
+             data-same-day="@(DateTime.Now.Hour < BookingRules.CheckInHour ? "yes" : "no")"
+             data-max-nights="@BookingRules.MaxNights">
+            <button type="button" class="bk-cal-nav prev" id="calPrev" title="Previous month"><i class="bx bx-chevron-left"></i></button>
+            <div class="bk-cal-months" id="calMonths"></div>
+            <button type="button" class="bk-cal-nav next" id="calNext" title="Next month"><i class="bx bx-chevron-right"></i></button>
+        </div>
+        <p class="bk-cal-hint" id="calHint" data-in="@hp.T("BkPickArrival")" data-out="@hp.T("BkPickDeparture")">@hp.T("BkPickArrival")</p>
+
+        <!-- arrival / departure / guests bar -->
+        <div class="bk-bar">
+            <div class="bk-bar-item">
+                <span>@hp.T("Arrival")</span>
+                <b id="showIn">—</b>
+            </div>
+            <div class="bk-bar-item">
+                <span>@hp.T("Departure")</span>
+                <b id="showOut">—</b>
+            </div>
+            <div class="bk-bar-item">
+                <span>@hp.T("BkNights2")</span>
+                <b id="showNights">—</b>
+            </div>
+            <div class="bk-bar-item">
+                <label asp-for="Adults">@hp.T("Adults")</label>
+                <select asp-for="Adults">
+                    @for (int i = 1; i <= 6; i++)
+                    {
+                        <option value="@i">@i</option>
+                    }
+                </select>
+            </div>
+            <div class="bk-bar-item">
+                <label asp-for="Children">@hp.T("Children")</label>
+                <select asp-for="Children">
+                    @for (int i = 0; i <= 5; i++)
+                    {
+                        <option value="@i">@i</option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="home-btn solid" id="findRooms">@hp.T("BkFindRooms")</button>
+        </div>
+
+        <p class="order-small bk-times"><i class="bx bx-time-five"></i> @hp.T("BkCheckTimes")</p>
+    </form>
+</section>
+
+@section Scripts {
+    <script src="/js/booking.js" asp-append-version="true"></script>
+}

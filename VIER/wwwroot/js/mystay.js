@@ -25,6 +25,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             tracker.html(html);
+            pageAll();
         });
         // if the request fails (e.g. no connection), the old tracker just stays on the page
     }
@@ -63,6 +64,63 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
+
+    // ---------- pages of 5 (service orders, problems) ----------
+
+    // the tracker shows every card; this hides all but 5 and adds "Previous 1 2 3 Next"
+    // the page number is kept, so the 15-second refresh doesn't jump back to page 1
+    var perPage = 5;
+    var pages = {};          // "orders": 2
+
+    function pageSection(section) {
+        var id = section.attr("id");
+        var cards = section.find(".track-card");
+        var total = cards.length;
+        var count = Math.ceil(total / perPage);
+
+        section.find(".pager").remove();
+        if (count <= 1) {
+            cards.show();
+            return;
+        }
+
+        var page = Math.min(pages[id] || 1, count);
+        pages[id] = page;
+
+        cards.each(function (i) {
+            $(this).toggle(i >= (page - 1) * perPage && i < page * perPage);
+        });
+
+        // "Showing 6–10 of 12 · Previous 1 2 3 Next"
+        var from = (page - 1) * perPage + 1;
+        var to = Math.min(page * perPage, total);
+        var html = '<div class="pager"><span class="pager-info">' + from + "–" + to + " / " + total + "</span>";
+        html += '<button type="button" data-page="' + (page - 1) + '"' + (page === 1 ? " disabled" : "") + '><i class="bx bx-chevron-left"></i></button>';
+        for (var p = 1; p <= count; p++) {
+            html += '<button type="button" data-page="' + p + '" class="' + (p === page ? "active" : "") + '">' + p + "</button>";
+        }
+        html += '<button type="button" data-page="' + (page + 1) + '"' + (page === count ? " disabled" : "") + '><i class="bx bx-chevron-right"></i></button>';
+        html += "</div>";
+
+        section.append(html);
+    }
+
+    function pageAll() {
+        $(".track-section").each(function () {
+            pageSection($(this));
+        });
+    }
+
+    $(document).on("click", ".track-section .pager button", function () {
+        var section = $(this).closest(".track-section");
+        pages[section.attr("id")] = parseInt($(this).data("page"));
+        pageSection(section);
+
+        // back to the top of that list
+        section[0].scrollIntoView({ block: "start" });
+    });
+
+    pageAll();
 
     // ---------- pop-ups ----------
 

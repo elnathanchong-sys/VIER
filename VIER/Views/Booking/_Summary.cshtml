@@ -1,0 +1,98 @@
+@model (BookingCart Cart, Dictionary<int, RoomType> Types, Dictionary<int, Service> Services, bool CanRemove)
+@inject Helper hp
+@* booking summary on the right of steps 2-4 *@
+@{
+    var cart = Model.Cart;
+    long roomCents = BookingRules.RoomTotalCents(cart, Model.Types);
+    decimal extrasTotal = 0;
+    foreach (var e in cart.Extras)
+    {
+        if (Model.Services.TryGetValue(e.ServiceId, out var s))
+        {
+            extrasTotal += BookingRules.ExtraPrice(e, s);
+        }
+    }
+    decimal total = roomCents / 100m + extrasTotal;
+}
+<aside class="order-summary bk-summary">
+    <p class="label">@hp.T("BkYourStay")</p>
+
+    @if (cart.HasDates)
+    {
+        <div class="bk-sum-dates">
+            <div>
+                <span>@hp.T("Arrival")</span>
+                <b>@cart.CheckIn!.Value.ToString("ddd d MMM yyyy")</b>
+                <small>3:00 pm</small>
+            </div>
+            <div>
+                <span>@hp.T("Departure")</span>
+                <b>@cart.CheckOut!.Value.ToString("ddd d MMM yyyy")</b>
+                <small>11:00 am</small>
+            </div>
+        </div>
+        <p class="order-small">@string.Format(hp.T("BkNights"), cart.Nights) · <a href="/Booking/Index">@hp.T("BkChange")</a></p>
+    }
+
+    @if (cart.Rooms.Count == 0)
+    {
+        <p class="order-empty">@hp.T("BkNoRoomsYet")</p>
+    }
+
+    @for (int i = 0; i < cart.Rooms.Count; i++)
+    {
+        var line = cart.Rooms[i];
+        if (!Model.Types.TryGetValue(line.TypeId, out var type))
+        {
+            continue;
+        }
+
+        <div class="bk-sum-room">
+            <div class="bk-sum-photo">
+                @if (type.ImagePath != null)
+                {
+                    <img src="@type.ImagePath" alt="@type.Name" />
+                }
+                else
+                {
+                    <i class="bx bx-bed"></i>
+                }
+            </div>
+            <div class="bk-sum-text">
+                <b>@string.Format(hp.T("BkRoomFor"), i + 1): @type.Name</b>
+                <small>@string.Format(hp.T("BkGuestsText"), line.Adults, line.Children)</small>
+                <small>@hp.Money(type.NightlyRate * cart.Nights)</small>
+
+                @foreach (var e in cart.Extras.Where(x => x.RoomIndex == i))
+                {
+                    if (Model.Services.TryGetValue(e.ServiceId, out var s))
+                    {
+                        <small class="bk-sum-extra"><i class="bx bx-plus"></i> @s.Name · @e.Time.ToString("d MMM, h:mm tt")</small>
+                    }
+                }
+            </div>
+            @if (Model.CanRemove)
+            {
+                <form asp-action="RemoveRoom" method="post" class="bk-remove">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="index" value="@i" />
+                    <button type="submit" title="@hp.T("Remove")"><i class="bx bx-x"></i></button>
+                </form>
+            }
+        </div>
+    }
+
+    @if (cart.Rooms.Count > 0)
+    {
+        <div class="sum-line"><span>@hp.T("BkRoomsTotal")</span><b>@hp.Money(roomCents / 100m)</b></div>
+        if (cart.Extras.Count > 0)
+        {
+            <div class="sum-line"><span>@hp.T("BkExtrasTotal")</span><b>@hp.Money(extrasTotal)</b></div>
+        }
+        <div class="sum-line total"><span>@hp.T("Total")</span><b>@hp.Money(total)</b></div>
+        if (hp.CurrentCurrency() != "MYR")
+        {
+            <p class="order-small">@hp.T("ChargedInMyr") <b>@Helper.RM(total)</b></p>
+        }
+    }
+</aside>

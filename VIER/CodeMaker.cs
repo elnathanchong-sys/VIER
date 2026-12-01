@@ -37,6 +37,19 @@ public static class CodeMaker
         return start + number.ToString("D3");
     }
 
+    // the code n numbers after this one, e.g. Add("SO-251202-014", 2) -> "SO-251202-016"
+    // (used when several orders are saved together)
+    public static string Add(string code, int n)
+    {
+        int number = int.Parse(code.Substring(code.Length - 3)) + n;
+        if (number > MaxPerDay)
+        {
+            throw new InvalidOperationException("Too many for today, please try again tomorrow.");
+        }
+
+        return code.Substring(0, code.Length - 3) + number.ToString("D3");
+    }
+
     // runs "give a code + save" again (up to 3 times) when another save took the same code just now
     public static void TrySave(DB db, Action giveCode)
     {

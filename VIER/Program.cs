@@ -38,6 +38,16 @@ builder.Services.AddScoped<Helper>();
 
 // real bookings (Reservation table) for services, My Stay, Report a problem and the daily cleaning
 builder.Services.AddScoped<IBookingLookup, DbBookingLookup>();
+
+// session: keeps the guest's booking (dates, rooms, extras) between the booking steps
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(30);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+});
+
 var app = builder.Build();
 
 // show the detailed error page only on our own PCs, not to visitors of the live site
@@ -57,6 +67,7 @@ app.UseStaticFiles(new StaticFileOptions
     }
 });
 app.UseRouting();
+app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
 

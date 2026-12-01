@@ -31,7 +31,7 @@
     <div class="order-layout">
 
         <!-- the form -->
-        <form asp-action="Create" method="post" class="order-form" id="orderForm">
+        <form asp-action="Create" method="post" class="order-form" id="orderForm" data-loading>
             @Html.AntiForgeryToken()
             <input type="hidden" asp-for="ServiceId" />
 

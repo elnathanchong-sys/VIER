@@ -249,3 +249,25 @@
     font-size: 12px;
     text-align: center;
 }
+
+
+/* ===================== Booking & Reservation: Reserve button ===================== */
+/* outline in the text colour, so it also works on the home page photos */
+.header-reserve {
+    display: inline-block;
+    padding: 8px 22px;
+    border: 1px solid currentColor;
+    color: inherit;
+    font-family: var(--font-title);
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: background 0.2s, color 0.2s;
+}
+
+    .header-reserve:hover {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--inverse);
+    }

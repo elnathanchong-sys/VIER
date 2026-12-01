@@ -29,7 +29,7 @@
         }
         else
         {
-            <form asp-action="Report" method="post" class="order-form">
+            <form asp-action="Report" method="post" class="order-form" data-loading>
                 @Html.AntiForgeryToken()
 
                 <div asp-validation-summary="ModelOnly" class="field-error"></div>

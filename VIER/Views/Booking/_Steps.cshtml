@@ -1,0 +1,26 @@
+@model int
+@inject Helper hp
+@* step bar at the top of every booking page (Model = current step 1-5) *@
+@{
+    string[] names = ["BkStepDates", "BkStepRooms", "BkStepExtras", "BkStepPay", "BkStepDone"];
+}
+<ol class="bk-steps">
+    @for (int i = 0; i < names.Length; i++)
+    {
+        int step = i + 1;
+        string css = step < Model ? "done" : step == Model ? "current" : "";
+        <li class="@css">
+            <span class="bk-step-no">
+                @if (step < Model)
+                {
+                    <i class="bx bx-check"></i>
+                }
+                else
+                {
+                    @step
+                }
+            </span>
+            @hp.T(names[i])
+        </li>
+    }
+</ol>

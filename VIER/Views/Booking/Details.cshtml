@@ -1,0 +1,120 @@
+@model BookingDetailsVM
+@inject Helper hp
+@{
+    ViewBag.Title = hp.T("BkYourBooking") + " " + Model.BookingRef;
+    Layout = "_Layout";
+
+    var first = Model.First;
+    string status = Model.StatusKey;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
+}
+
+<section class="order-page bk-done">
+    <div class="receipt-bar">
+        <a href="/Order/MyStay" class="back-link"><i class="bx bx-arrow-back"></i> @hp.T("MyStay")</a>
+        <div class="receipt-actions">
+            <a href="/Order/Index" class="home-btn line"><i class="bx bx-plus"></i> @hp.T("BkAddMore")</a>
+            <a href="/Booking/Invoice/@Model.BookingRef" class="home-btn line"><i class="bx bx-printer"></i> @hp.T("BkInvoice")</a>
+        </div>
+    </div>
+
+    <div class="bk-details-head">
+        <div>
+            <p class="label">@hp.T("BkRef") <b>@Model.BookingRef</b></p>
+            <h1 class="big-title">@hp.T("BkYourBooking")</h1>
+        </div>
+        <span class="tag tag-@status.ToLower()">@hp.T(status)</span>
+    </div>
+
+    <div class="bk-bar bk-done-bar">
+        <div class="bk-bar-item"><span>@hp.T("Arrival")</span><b>@first.CheckIn.ToString("ddd d MMM yyyy")</b><small>@hp.T("BkFrom3pm")</small></div>
+        <div class="bk-bar-item"><span>@hp.T("Departure")</span><b>@first.CheckOut.ToString("ddd d MMM yyyy")</b><small>@hp.T("BkBy11am")</small></div>
+        <div class="bk-bar-item"><span>@hp.T("BkNights2")</span><b>@first.Nights</b></div>
+        <div class="bk-bar-item"><span>@hp.T("BkRoomsTotal")</span><b>@Model.Rooms.Count</b></div>
+    </div>
+
+    <!-- each room with its own extras -->
+    <div class="bk-done-rooms">
+        @foreach (var r in Model.Rooms)
+        {
+            var type = r.Room.RoomType;
+            var extras = Model.Extras.Where(x => x.ReservationId == r.Id).ToList();
+
+            <article class="bk-done-room">
+                <div class="bk-sum-photo">
+                    @if (type.ImagePath != null)
+                    {
+                        <img src="@type.ImagePath" alt="@type.Name" />
+                    }
+                    else
+                    {
+                        <i class="bx bx-bed"></i>
+                    }
+                </div>
+                <div class="bk-done-room-text">
+                    <div class="bk-done-room-top">
+                        <div>
+                            <h3>@type.Name · @string.Format(hp.T("BkRoomNo"), r.Room.Number)</h3>
+                            <p class="order-small">@string.Format(hp.T("BkGuestsText"), r.Adults, r.Children) · @Helper.RM(BookingDetailsVM.RoomCharge(r))</p>
+                        </div>
+                        <span class="tag tag-@r.Status.ToString().ToLower()">@hp.T("Res" + r.Status)</span>
+                    </div>
+
+                    @if (extras.Count > 0)
+                    {
+                        <ul class="bk-room-extras">
+                            @foreach (var o in extras)
+                            {
+                                <li class="@(o.Status == "Cancelled" ? "cancelled" : "")">
+                                    <i class="bx @ServiceRules.CategoryIcon(o.Service.Category)"></i>
+                                    <span>@o.Service.Name · @o.ServiceTime.ToString("ddd d MMM, h:mm tt")</span>
+                                    <span class="order-small">@o.OrderNo</span>
+                                    <span class="tag tag-@o.Status.Replace(" ", "-").ToLower()">@hp.T(o.Status)</span>
+                                    <a href="/Order/Receipt/@o.Id">@hp.T("Receipt")</a>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(first.Notes))
+    {
+        <div class="order-note bk-request">
+            <i class="bx bx-message-detail"></i>
+            <p><b>@hp.T("BkSpecialRequest"):</b> @first.Notes</p>
+        </div>
+    }
+
+    <div class="bk-done-total">
+        <div class="sum-line"><span>@hp.T("BkRoomsTotal")</span><b>@Helper.RM(Model.RoomsTotal)</b></div>
+        @if (Model.Extras.Count > 0)
+        {
+            <div class="sum-line"><span>@hp.T("BkExtrasTotal")</span><b>@Helper.RM(Model.ExtrasTotal)</b></div>
+        }
+        <div class="sum-line total"><span>@hp.T("Total")</span><b>@Helper.RM(Model.Total)</b></div>
+        @if (Model.Refunded > 0)
+        {
+            <div class="sum-line refund"><span>@hp.T("Refund")</span><b>@Helper.RM(Model.Refunded)</b></div>
+        }
+        @if (Model.Balance > 0)
+        {
+            <div class="sum-line"><span>@hp.T("BkBalance")</span><b>@Helper.RM(Model.Balance)</b></div>
+        }
+        @if (Model.CardText != "")
+        {
+            <p class="order-small">@hp.T("BkPaidWith") @Model.CardText</p>
+        }
+        @if (status == "Upcoming")
+        {
+            <p class="order-small"><i class="bx bx-calendar-check"></i> @string.Format(hp.T("BkFreeCancel"), Model.FreeCancelUntil.ToString("ddd d MMM yyyy, h:mm tt"))</p>
+        }
+    </div>
+</section>

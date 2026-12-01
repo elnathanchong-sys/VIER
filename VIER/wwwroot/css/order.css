@@ -644,18 +644,41 @@
 }
 
 /* ---------- my stay ---------- */
+/* booking cards: same width, 3 in a row */
 .stay-row {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
     gap: 16px;
     margin-bottom: 40px;
 }
 
 .stay-card {
-    min-width: 260px;
+    display: flex;
+    flex-direction: column;
     padding: 20px 24px;
     background: var(--surface);
     border: 1px solid var(--border);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.2s ease;
+}
+
+    .stay-card:hover {
+        border-color: var(--border-strong);
+    }
+
+.stay-card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 12px;
+    font-family: var(--font-title);
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.stay-card:hover .stay-card-link {
+    color: var(--text);
 }
 
     .stay-card.now {
@@ -1043,4 +1066,46 @@
 /* the jump links land a bit below the sticky header */
 .track-section {
     scroll-margin-top: 170px;
+}
+
+/* ---------- pages (My Stay lists, 5 per page) ---------- */
+.pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 18px;
+}
+
+    .pager button {
+        min-width: 36px;
+        height: 36px;
+        padding: 0 8px;
+        background: none;
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-family: var(--font-body);
+        font-size: 14px;
+        cursor: pointer;
+    }
+
+        .pager button.active {
+            background: var(--ink);
+            border-color: var(--ink);
+            color: var(--inverse);
+        }
+
+        .pager button:disabled {
+            opacity: 0.35;
+            cursor: default;
+        }
+
+.pager-info {
+    margin-right: 10px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.track-section {
+    scroll-margin-top: 130px;
 }

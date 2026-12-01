@@ -107,4 +107,14 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
+
+    // ---------- gallery strip: never-ending loop ----------
+
+    // copy the photos once (hidden from screen readers), then the CSS animation slides the track
+    var track = $(".gallery-track");
+    if (track.length) {
+        track.children().clone().attr("aria-hidden", "true").appendTo(track);
+        track.addClass("moving");
+    }
+
 });
