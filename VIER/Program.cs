@@ -36,8 +36,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<Helper>();
 
-// TEMPORARY: test bookings, swap this for the real class once the Booking & Reservation module is joined in
-builder.Services.AddScoped<IBookingLookup, TempBookingLookup>();
+// real bookings (Reservation table) for services, My Stay, Report a problem and the daily cleaning
+builder.Services.AddScoped<IBookingLookup, DbBookingLookup>();
 var app = builder.Build();
 
 // show the detailed error page only on our own PCs, not to visitors of the live site

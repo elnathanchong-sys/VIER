@@ -1,0 +1,78 @@
+@model RoomFormVM
+@{
+    bool isNew = Model.Id == 0;
+    ViewBag.Title = isNew ? "Add Room" : "Edit Room";
+    Layout = "_StaffLayout";
+
+    var types = ViewBag.Types as List<RoomType> ?? new List<RoomType>();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/service.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/room.css" asp-append-version="true" />
+}
+
+<div class="glass-card svc-form-card">
+    <div class="section-head">
+        <div>
+            <h2>@(isNew ? "Add a room" : "Edit room " + Model.Number)</h2>
+            <p class="section-sub">New rooms start as Ready. The status is changed by check-out, cleaning and repairs.</p>
+        </div>
+        <a href="/Room/Index" class="pill-btn"><i class="bx bx-arrow-back"></i> Back to list</a>
+    </div>
+
+    <form asp-action="@(isNew ? "Create" : "Edit")" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="Version" />
+
+        <div class="svc-grid">
+            <div class="field">
+                <label asp-for="Number">Room number</label>
+                @if (isNew)
+                {
+                    <input asp-for="Number" class="upper" maxlength="6" placeholder="e.g. 305" autocomplete="off" />
+                }
+                else
+                {
+                    <input asp-for="Number" readonly />
+                    <span class="field-hint">The number can't change (bookings and tasks use it).</span>
+                }
+                <span asp-validation-for="Number" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Floor">Floor</label>
+                <input asp-for="Floor" type="number" min="1" max="99" />
+                <span asp-validation-for="Floor" class="field-error"></span>
+            </div>
+
+            <div class="field span-2">
+                <label asp-for="RoomTypeId">Room type</label>
+                <select asp-for="RoomTypeId">
+                    <option value="">Choose...</option>
+                    @foreach (var t in types)
+                    {
+                        <option value="@t.Id">@t.Name · @Helper.RM(t.NightlyRate) · up to @t.Capacity guests @(t.IsActive ? "" : "(inactive)")</option>
+                    }
+                </select>
+                <span asp-validation-for="RoomTypeId" class="field-error"></span>
+            </div>
+
+            <div class="field span-2">
+                <label asp-for="Notes">Notes (optional)</label>
+                <input asp-for="Notes" maxlength="200" placeholder="e.g. Near the lift" />
+                <span asp-validation-for="Notes" class="field-error"></span>
+            </div>
+        </div>
+
+        <div class="modal-actions">
+            <a href="/Room/Index" class="pill-btn">Cancel</a>
+            <button type="submit" class="pill-btn dark"><i class="bx bx-check"></i> Save room</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="/js/room.js" asp-append-version="true"></script>
+}

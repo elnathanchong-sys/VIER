@@ -1,0 +1,141 @@
+@model RoomTypeFormVM
+@{
+    bool isNew = Model.Id == 0;
+    ViewBag.Title = isNew ? "Add Room Type" : "Edit Room Type";
+    Layout = "_StaffLayout";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/service.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/room.css" asp-append-version="true" />
+}
+
+<div class="glass-card svc-form-card">
+    <div class="section-head">
+        <div>
+            <h2>@(isNew ? "Add a room type" : "Edit " + Model.Name)</h2>
+            <p class="section-sub">
+                @if (isNew)
+                {
+                    <span>The new type is active straight away. Add rooms of this type on the Rooms page.</span>
+                }
+                else
+                {
+                    <span>Bookings that are already paid keep their old price.</span>
+                }
+            </p>
+        </div>
+        <a href="/RoomType/Index" class="pill-btn"><i class="bx bx-arrow-back"></i> Back to list</a>
+    </div>
+
+    <form asp-action="@(isNew ? "Create" : "Edit")" method="post" enctype="multipart/form-data">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="Version" />
+        <input type="hidden" asp-for="ImagePath" />
+
+        <div class="svc-grid">
+            <div class="field span-2">
+                <label asp-for="Name">Name</label>
+                <input asp-for="Name" maxlength="40" placeholder="e.g. Deluxe Sea View" />
+                <span asp-validation-for="Name" class="field-error"></span>
+            </div>
+
+            <!-- main photo (the big photo on the room card) -->
+            <div class="field span-2">
+                <label asp-for="Photo">Main photo @(isNew ? "(optional)" : "(choose one only to replace it)")</label>
+                <div class="photo-row">
+                    <div class="photo-preview wide" data-preview-for="mainPhoto">
+                        @if (Model.ImagePath != null)
+                        {
+                            <img src="@Model.ImagePath" alt="Current photo" />
+                        }
+                        else
+                        {
+                            <i class="bx bx-image"></i>
+                        }
+                    </div>
+                    <div>
+                        <input asp-for="Photo" type="file" accept=".jpg,.jpeg,.png,.webp" id="mainPhoto" class="photo-input" />
+                        <span class="field-hint">JPG, PNG or WEBP, up to 5 MB. A wide photo of the room looks best.</span>
+                        <span asp-validation-for="Photo" class="field-error"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="field span-2">
+                <label asp-for="Description">Description</label>
+                <textarea asp-for="Description" rows="3" maxlength="500" placeholder="Shown under the name on the room card"></textarea>
+                <span asp-validation-for="Description" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="NightlyRate">Price per night (RM)</label>
+                <input asp-for="NightlyRate" type="number" step="0.01" min="1" max="99999.99" />
+                <span asp-validation-for="NightlyRate" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Capacity">Most guests per room</label>
+                <input asp-for="Capacity" type="number" min="1" max="6" />
+                <span class="field-hint">Adults and children together.</span>
+                <span asp-validation-for="Capacity" class="field-error"></span>
+            </div>
+
+            <div class="field span-2">
+                <label asp-for="Amenities">Amenities (optional)</label>
+                <input asp-for="Amenities" maxlength="300" placeholder="e.g. King bed, Sea view, Balcony, Bathtub" />
+                <span class="field-hint">Separate with commas. Known words (bed, view, balcony, bathtub, Wi-Fi, TV...) get an icon on the room card.</span>
+                <span asp-validation-for="Amenities" class="field-error"></span>
+            </div>
+        </div>
+
+        <!-- the 3 blocks under "View room details" -->
+        <h3 class="feature-head">Room details (up to 3 features)</h3>
+        <p class="field-hint">Each feature has a photo, a short title and one or two sentences. Leave the title empty to remove a feature.</p>
+
+        <div class="feature-grid">
+            @for (int i = 0; i < 3; i++)
+            {
+                <div class="feature-box">
+                    <p class="feature-no">Feature @(i + 1)</p>
+                    <input type="hidden" asp-for="Features[i].ImagePath" />
+
+                    <div class="photo-preview wide" data-preview-for="featurePhoto@(i)">
+                        @if (Model.Features[i].ImagePath != null)
+                        {
+                            <img src="@Model.Features[i].ImagePath" alt="Feature photo" />
+                        }
+                        else
+                        {
+                            <i class="bx bx-image"></i>
+                        }
+                    </div>
+                    <input asp-for="Features[i].Photo" type="file" accept=".jpg,.jpeg,.png,.webp" id="featurePhoto@(i)" class="photo-input" />
+                    <span asp-validation-for="Features[i].Photo" class="field-error"></span>
+
+                    <div class="field">
+                        <label asp-for="Features[i].Title">Title</label>
+                        <input asp-for="Features[i].Title" maxlength="60" placeholder="e.g. Your Own Balcony" />
+                        <span asp-validation-for="Features[i].Title" class="field-error"></span>
+                    </div>
+
+                    <div class="field">
+                        <label asp-for="Features[i].Text">Text</label>
+                        <textarea asp-for="Features[i].Text" rows="3" maxlength="300"></textarea>
+                        <span asp-validation-for="Features[i].Text" class="field-error"></span>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="modal-actions">
+            <a href="/RoomType/Index" class="pill-btn">Cancel</a>
+            <button type="submit" class="pill-btn dark"><i class="bx bx-check"></i> Save room type</button>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="/js/room.js" asp-append-version="true"></script>
+}

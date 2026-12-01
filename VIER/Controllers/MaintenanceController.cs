@@ -42,6 +42,13 @@ public class MaintenanceController(DB db, IBookingLookup bookings) : Controller
             ModelState.AddModelError("NewRequest.Priority", "Please choose a valid priority.");
         }
 
+        // the room must exist in Room & Inventory
+        if (ModelState.GetValidationState("NewRequest.RoomNumber") == ModelValidationState.Valid &&
+            !TaskDispatcher.RoomExists(db, model.RoomNumber))
+        {
+            ModelState.AddModelError("NewRequest.RoomNumber", $"Room {model.RoomNumber.ToUpper()} does not exist.");
+        }
+
         // one open request per room + category
         if (ModelState.GetValidationState("NewRequest.RoomNumber") == ModelValidationState.Valid &&
             ModelState.GetValidationState("NewRequest.Category") == ModelValidationState.Valid &&
@@ -244,6 +251,7 @@ public class MaintenanceController(DB db, IBookingLookup bookings) : Controller
     {
         var vm = new MaintenanceBoardVM();
         vm.Search = search?.Trim();
+        vm.Rooms = TaskDispatcher.ActiveRooms(db);
         vm.Status = status;
 
         // technician cards
@@ -272,7 +280,9 @@ public class MaintenanceController(DB db, IBookingLookup bookings) : Controller
 
         if (!string.IsNullOrEmpty(vm.Search))
         {
-            query = query.Where(r => r.RoomNumber.Contains(vm.Search));
+            // room number or ticket number (MR-251202-003)
+            string text = vm.Search.ToUpper();
+            query = query.Where(r => r.RoomNumber.Contains(text) || r.TicketNo.Contains(text));
         }
 
         if (!string.IsNullOrEmpty(vm.Status))

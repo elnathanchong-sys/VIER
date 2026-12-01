@@ -281,8 +281,19 @@
             @Html.AntiForgeryToken()
 
             <div class="field">
-                <label asp-for="NewTask.RoomNumber">Room number</label>
-                <input asp-for="NewTask.RoomNumber" class="upper" placeholder="e.g. 305" maxlength="6" autocomplete="off" />
+                <label asp-for="NewTask.RoomNumber">Room</label>
+                <select asp-for="NewTask.RoomNumber">
+                    <option value="">Choose a room</option>
+                    @foreach (var floor in Model.Rooms.GroupBy(r => r.Floor))
+                    {
+                        <optgroup label="Floor @floor.Key">
+                            @foreach (var r in floor)
+                            {
+                                <option value="@r.Number">@r.Number · @r.RoomType.Name</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
                 <span asp-validation-for="NewTask.RoomNumber" class="field-error"></span>
             </div>
 

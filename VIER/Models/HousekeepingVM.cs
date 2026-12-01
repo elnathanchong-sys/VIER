@@ -35,6 +35,9 @@ namespace VIER.Models
     // everything the Cleaning Board page needs
     public class HousekeepingBoardVM
     {
+        // active rooms for the room dropdown in the "new" pop-up
+        public List<Room> Rooms { get; set; } = [];
+
         public List<StaffWorkload> Staff { get; set; } = [];
         public List<HousekeepingTask> Tasks { get; set; } = [];
         public Dictionary<string, int> Counts { get; set; } = new();

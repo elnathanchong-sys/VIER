@@ -164,6 +164,23 @@ public static class TaskDispatcher
         return CreateCleaningTask(db, roomNumber, "Checkout Clean", "High", "Guest checked out");
     }
 
+    // the room is a real, active room of the hotel (Room & Inventory)
+    public static bool RoomExists(DB db, string roomNumber)
+    {
+        string number = roomNumber.Trim().ToUpper();
+        return db.Rooms.Any(r => r.Number == number && r.IsActive);
+    }
+
+    // active rooms for the room dropdowns (floor by floor)
+    public static List<Room> ActiveRooms(DB db)
+    {
+        return db.Rooms
+            .Include(r => r.RoomType)
+            .Where(r => r.IsActive)
+            .OrderBy(r => r.Floor).ThenBy(r => r.Number)
+            .ToList();
+    }
+
     // daily cleaning for every room with a guest staying in it
     // called when a staff page opens (a website has no clock of its own, so this is the moment it "wakes up")
     // returns how many daily cleans were made
@@ -456,8 +473,9 @@ public static class TaskDispatcher
             BookingRef = bookingRef
         };
 
+        // save with the next ticket number (MR-YYMMDD-###)
         db.MaintenanceRequest.Add(request);
-        db.SaveChanges();
+        CodeMaker.TrySave(db, () => request.TicketNo = CodeMaker.Next(db, "MR"));
 
         AssignMaintenance(db);
         return request;

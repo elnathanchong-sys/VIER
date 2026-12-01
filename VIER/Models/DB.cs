@@ -26,6 +26,67 @@ public class DB(DbContextOptions options) : DbContext(options)
 
     // Website
     public DbSet<Banner> Banner { get; set; }
+
+    // =====================================================================
+    // ROOM & INVENTORY + BOOKING & RESERVATION (tables in BookingModels.cs)
+    // names follow the Booking & Reservation module's own project
+    // =====================================================================
+    public DbSet<RoomType> RoomTypes { get; set; }
+    public DbSet<RoomTypeFeature> RoomTypeFeatures { get; set; }
+    public DbSet<Room> Rooms { get; set; }
+    public DbSet<Reservation> Reservations { get; set; }
+    public DbSet<Invoice> Invoices { get; set; }
+    public DbSet<InvoiceAdjustment> Adjustments { get; set; }
+    public DbSet<PaymentEntry> Transactions { get; set; }
+    public DbSet<InvoiceEvent> InvoiceEvents { get; set; }
+    public DbSet<ActivityEntry> Activity { get; set; }
+
+    // the module's customers are the shared Guest accounts
+    public DbSet<Guest> Customers => Set<Guest>();
+
+    // one writer at a time while checking room availability or balances
+    // (SQL Server lock, released when the transaction ends; from the module's own project)
+    public Task LockHotelWrites() => Database.ExecuteSqlRawAsync("""
+        DECLARE @result int;
+        EXEC @result = sys.sp_getapplock @Resource = N'VierHotel.Writes',
+             @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 25000;
+        IF @result < 0 THROW 50001, 'Could not acquire the hotel write lock.', 1;
+        """);
+
+    // rules for the room and booking tables (links, unique numbers, concurrency checks)
+    protected override void OnModelCreating(ModelBuilder model)
+    {
+        base.OnModelCreating(model);
+
+        model.Entity<Room>().HasIndex(x => x.Number).IsUnique();
+        model.Entity<Room>().HasOne(x => x.RoomType).WithMany(x => x.Rooms).HasForeignKey(x => x.RoomTypeId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<RoomTypeFeature>().HasOne(x => x.RoomType).WithMany(x => x.Features).HasForeignKey(x => x.RoomTypeId).OnDelete(DeleteBehavior.Cascade);
+
+        model.Entity<Reservation>().HasIndex(x => new { x.RoomId, x.CheckIn, x.CheckOut });
+        model.Entity<Reservation>().HasIndex(x => x.BookingRef);
+        model.Entity<Reservation>().HasOne(x => x.Customer).WithMany(x => x.Reservations).HasForeignKey(x => x.CustomerEmail).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<Reservation>().HasOne(x => x.Room).WithMany(x => x.Reservations).HasForeignKey(x => x.RoomId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<Reservation>().HasOne(x => x.Invoice).WithOne(x => x.Reservation).HasForeignKey<Invoice>(x => x.ReservationId).OnDelete(DeleteBehavior.Restrict);
+
+        model.Entity<Invoice>().HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerEmail).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<InvoiceAdjustment>().HasOne(x => x.Invoice).WithMany(x => x.Adjustments).HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<PaymentEntry>().HasIndex(x => x.RequestId).IsUnique();
+        model.Entity<PaymentEntry>().HasOne(x => x.Invoice).WithMany(x => x.Transactions).HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<PaymentEntry>().HasOne(x => x.OriginalPayment).WithMany().HasForeignKey(x => x.OriginalPaymentId).OnDelete(DeleteBehavior.Restrict);
+        model.Entity<InvoiceEvent>().HasOne(x => x.Invoice).WithMany(x => x.History).HasForeignKey(x => x.InvoiceId).OnDelete(DeleteBehavior.Restrict);
+
+        // stops two people from changing the same record at the same time
+        model.Entity<Guest>().Property(x => x.Version).IsConcurrencyToken();
+        model.Entity<RoomType>().Property(x => x.Version).IsConcurrencyToken();
+        model.Entity<Room>().Property(x => x.Version).IsConcurrencyToken();
+        model.Entity<Reservation>().Property(x => x.Version).IsConcurrencyToken();
+        model.Entity<Invoice>().Property(x => x.Version).IsConcurrencyToken();
+
+        // checks inside the database
+        model.Entity<RoomType>().ToTable(t => t.HasCheckConstraint("CK_RoomType_Rate", "NightlyRateCents > 0 AND Capacity > 0"));
+        model.Entity<Reservation>().ToTable(t => t.HasCheckConstraint("CK_Reservation_Dates", "CheckOut > CheckIn AND Guests > 0 AND Children >= 0 AND Children < Guests"));
+        model.Entity<PaymentEntry>().ToTable(t => t.HasCheckConstraint("CK_Payment_Amount", "AmountCents > 0"));
+    }
 }
 
 // shared user table (TEMPORARY fields for testing until the User & Account module is joined in)
@@ -48,6 +109,18 @@ public class User
 // the Discriminator column tells which one it is
 public class Guest : User
 {
+    // Booking & Reservation: extra guest details used by the front desk
+    // (the module's Customer table is now these Guest accounts)
+    [MaxLength(60)]
+    public string? Country { get; set; }
+    [MaxLength(1000)]
+    public string? Notes { get; set; }
+    public bool IsVip { get; set; }
+    public bool IsActive { get; set; } = true;
+    public Guid Version { get; set; } = Guid.NewGuid();
+
+    // Navigation
+    public List<Reservation> Reservations { get; set; } = [];
 }
 
 public class Admin : User
@@ -120,13 +193,16 @@ public class HousekeepingTask
 }
 
 // one maintenance request (something broken in a room)
+[Index(nameof(TicketNo), IsUnique = true)]
 public class MaintenanceRequest
 {
     // Column
     [Key]
     public int Id { get; set; }
+    [MaxLength(13)]
+    public string TicketNo { get; set; }        // MR-YYMMDD-### (made by CodeMaker)
     [MaxLength(6)]
-    public string RoomNumber { get; set; }      // plain text for now (links to the Room table later)
+    public string RoomNumber { get; set; }      // checked against the Room table in the forms
     [MaxLength(20)]
     public string Category { get; set; }        // Plumbing, Electrical, Air-conditioning, Furniture, Appliance, Other
     [MaxLength(10)]
@@ -140,7 +216,7 @@ public class MaintenanceRequest
     [MaxLength(200)]
     public string? CancelReason { get; set; }
     [MaxLength(20)]
-    public string? BookingRef { get; set; }     // only when a guest reported it (links to the Booking table later)
+    public string? BookingRef { get; set; }     // only when a guest reported it (BK-... or VR-... of the stay)
 
     public DateTime ReadyBy { get; set; }       // should be fixed by this time
     public DateTime CreatedAt { get; set; }
@@ -166,9 +242,6 @@ public class MaintenanceRequest
     public Technician? AssignedTo { get; set; }
     [ForeignKey("ReportedByEmail")]
     public User? ReportedBy { get; set; }
-
-    // ticket number shown on screen, e.g. MR-0012
-    public string TicketNo => "MR-" + Id.ToString("D4");
 }
 
 // an extra a guest can pay for (breakfast, laundry, airport transfer...)
@@ -210,13 +283,16 @@ public class Service
 }
 
 // one paid order for one service
+[Index(nameof(OrderNo), IsUnique = true)]
 public class ServiceOrder
 {
     // Column
     [Key]
     public int Id { get; set; }
+    [MaxLength(13)]
+    public string OrderNo { get; set; }         // SO-YYMMDD-### (made by CodeMaker)
     [MaxLength(20)]
-    public string BookingRef { get; set; }      // test booking for now (links to the Booking table later)
+    public string BookingRef { get; set; }      // the stay's booking ref (BK-... or VR-...), shown to guests and staff
     [MaxLength(6)]
     public string RoomNumber { get; set; }
     public DateTime ServiceTime { get; set; }   // must be within the stay
@@ -257,17 +333,17 @@ public class ServiceOrder
     public int ServiceId { get; set; }
     [MaxLength(100)]
     public string? CancelledByEmail { get; set; }
+    public int? ReservationId { get; set; }     // the room (reservation) the order is for
 
     // Navigation
     [ForeignKey("GuestEmail")]
     public User Guest { get; set; }
+    [ForeignKey("ReservationId")]
+    public Reservation? Reservation { get; set; }
     [ForeignKey("ServiceId")]
     public Service Service { get; set; }
     [ForeignKey("CancelledByEmail")]
     public User? CancelledBy { get; set; }
-
-    // order number shown on screen, e.g. SO-0007
-    public string OrderNo => "SO-" + Id.ToString("D4");
 }
 
 // homepage carousel photo (the admin uploads these)

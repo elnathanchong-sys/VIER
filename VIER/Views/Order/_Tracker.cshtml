@@ -2,7 +2,7 @@
 @inject Helper hp
 @{
     // the stay of each order, for the date limits in the change-time pop-up
-    var stays = Model.Stays.ToDictionary(s => s.BookingRef, s => s);
+    var stays = Model.Stays.ToDictionary(s => s.ReservationId, s => s);
 }
 
 <!-- service orders -->
@@ -22,7 +22,7 @@
         {
             var stage = ServiceRules.OrderStage(o, o.Service, Model.Now);
             bool canChange = ServiceRules.GuestCanChange(o, o.Service, Model.Now);
-            var stay = stays.GetValueOrDefault(o.BookingRef);
+            var stay = o.ReservationId == null ? null : stays.GetValueOrDefault(o.ReservationId.Value);
 
             <div class="track-card @(stage.Closed ? "closed" : "")">
                 <div class="track-thumb">

@@ -76,7 +76,7 @@
         <form method="get" asp-action="Index" class="search-box">
             <input type="hidden" name="status" value="@Model.Status" />
             <i class="bx bx-search"></i>
-            <input type="text" name="search" value="@Model.Search" placeholder="Search room number" maxlength="6" />
+            <input type="text" name="search" value="@Model.Search" placeholder="Room or ticket no." maxlength="13" />
             @if (!string.IsNullOrEmpty(Model.Search))
             {
                 <a href="/Maintenance/Index?status=@Model.Status" class="search-clear" title="Clear search"><i class="bx bx-x"></i></a>
@@ -199,8 +199,19 @@
             @Html.AntiForgeryToken()
 
             <div class="field">
-                <label asp-for="NewRequest.RoomNumber">Room number</label>
-                <input asp-for="NewRequest.RoomNumber" class="upper" placeholder="e.g. 305" maxlength="6" autocomplete="off" />
+                <label asp-for="NewRequest.RoomNumber">Room</label>
+                <select asp-for="NewRequest.RoomNumber">
+                    <option value="">Choose a room</option>
+                    @foreach (var floor in Model.Rooms.GroupBy(r => r.Floor))
+                    {
+                        <optgroup label="Floor @floor.Key">
+                            @foreach (var r in floor)
+                            {
+                                <option value="@r.Number">@r.Number · @r.RoomType.Name</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
                 <span asp-validation-for="NewRequest.RoomNumber" class="field-error"></span>
             </div>
 

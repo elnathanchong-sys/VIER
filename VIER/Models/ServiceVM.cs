@@ -67,8 +67,9 @@ namespace VIER.Models
     {
         public int ServiceId { get; set; }
 
+        // which room of which booking (the reservation id)
         [Required(ErrorMessage = "Please choose your booking.")]
-        public string BookingRef { get; set; }
+        public int? StayId { get; set; }
 
         [Required(ErrorMessage = "Please choose a date.")]
         [DataType(DataType.Date)]
@@ -100,8 +101,9 @@ namespace VIER.Models
     // guest: report a problem during the stay
     public class ProblemVM
     {
+        // which room (the reservation id)
         [Required(ErrorMessage = "Please choose your booking.")]
-        public string BookingRef { get; set; }
+        public int? StayId { get; set; }
 
         [Required(ErrorMessage = "Please choose what kind of problem it is.")]
         public string Category { get; set; }

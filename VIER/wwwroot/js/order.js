@@ -56,11 +56,11 @@ document.addEventListener("DOMContentLoaded", function () {
     $(document).on("input change", "#quantity, #days", updateTotal);
     updateTotal();
 
-    // ---------- date limits from the chosen booking ----------
+    // ---------- date limits from the chosen booking (room) ----------
 
     // the date box only allows days inside the stay (the server checks again)
     function updateDates() {
-        var option = $("#bookingRef option:selected");
+        var option = $("#stayId option:selected");
         if (!option.length) {
             return;
         }
@@ -101,7 +101,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         $.get(select.data("url"), {
             serviceId: select.data("service"),
-            bookingRef: $("#bookingRef").val(),
+            stayId: $("#stayId").val(),
             date: $("#serviceDate").val(),
             quantity: $("#quantity").val(),
             days: $("#days").val()
@@ -116,14 +116,14 @@ document.addEventListener("DOMContentLoaded", function () {
         slotTimer = setTimeout(loadSlots, 350);
     }
 
-    $(document).on("change", "#bookingRef", function () {
+    $(document).on("change", "#stayId", function () {
         updateDates();
         loadSlots();
     });
     $(document).on("change", "#serviceDate", loadSlots);
     $(document).on("input", "#quantity, #days", loadSlotsSoon);
 
-    if ($("#bookingRef").length) {
+    if ($("#stayId").length) {
         updateDates();
         loadSlots();
     }
@@ -136,7 +136,7 @@ document.addEventListener("DOMContentLoaded", function () {
         // reload the free times for the new date, then pick the slot
         $.get($("#serviceSlot").data("url"), {
             serviceId: $("#serviceSlot").data("service"),
-            bookingRef: $("#bookingRef").val(),
+            stayId: $("#stayId").val(),
             date: $("#serviceDate").val(),
             quantity: $("#quantity").val(),
             days: $("#days").val()

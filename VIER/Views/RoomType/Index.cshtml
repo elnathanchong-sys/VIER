@@ -1,0 +1,103 @@
+@model List<RoomType>
+@{
+    ViewBag.Title = "Room Types";
+    Layout = "_StaffLayout";
+
+    var upcoming = ViewBag.Upcoming as Dictionary<int, int> ?? new Dictionary<int, int>();
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/service.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/room.css" asp-append-version="true" />
+}
+
+<div class="glass-card svc-section">
+    <div class="section-head">
+        <div>
+            <h2>Room types</h2>
+            <p class="section-sub">Guests book a room type; the price and capacity here are what they see. Deactivated types are hidden from guests, old bookings are kept.</p>
+        </div>
+        <a href="/RoomType/Create" class="pill-btn dark"><i class="bx bx-plus"></i> Add room type</a>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="empty">
+            <i class="bx bx-bed"></i>
+            <p>No room types yet.</p>
+        </div>
+    }
+    else
+    {
+        <table class="glass-table">
+            <thead>
+                <tr>
+                    <th>Room type</th>
+                    <th>Price / night</th>
+                    <th>Guests</th>
+                    <th>Rooms</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model)
+                {
+                    <tr class="@(t.IsActive ? "" : "row-inactive")">
+                        <td class="svc-name">
+                            <div class="svc-name-row">
+                                <div class="svc-thumb">
+                                    @if (t.ImagePath != null)
+                                    {
+                                        <img src="@t.ImagePath" alt="@t.Name" />
+                                    }
+                                    else
+                                    {
+                                        <i class="bx bx-bed"></i>
+                                    }
+                                </div>
+                                <div>
+                                    <b>@t.Name</b>
+                                    <span class="note">@t.Amenities</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="nowrap">@Helper.RM(t.NightlyRate)</td>
+                        <td>Up to @t.Capacity</td>
+                        <td>
+                            @t.Rooms.Count(r => r.IsActive) active
+                            <span class="note">@upcoming.GetValueOrDefault(t.Id) upcoming booking(s)</span>
+                        </td>
+                        <td>
+                            @if (t.IsActive)
+                            {
+                                <span class="badge status-completed">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge status-cancelled">Inactive</span>
+                            }
+                        </td>
+                        <td class="actions">
+                            <div class="svc-actions">
+                                <a href="/RoomType/Edit/@t.Id" class="pill-btn small"><i class="bx bx-edit"></i> Edit</a>
+                                <form asp-action="Toggle" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@t.Id" />
+                                    @if (t.IsActive)
+                                    {
+                                        <button type="submit" class="pill-btn small"><i class="bx bx-hide"></i> Deactivate</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="submit" class="pill-btn small"><i class="bx bx-show"></i> Activate</button>
+                                    }
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>

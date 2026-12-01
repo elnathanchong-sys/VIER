@@ -1,0 +1,89 @@
+/* admin: room types + rooms */
+
+/* status badges */
+.badge.room-ready {
+    background: var(--green-bg);
+    color: var(--green);
+}
+
+.badge.room-cleaning {
+    background: var(--amber-bg);
+    color: var(--amber);
+}
+
+.badge.room-maintenance {
+    background: var(--red-bg);
+    color: var(--red);
+}
+
+.badge.room-occupied {
+    background: var(--blue-bg);
+    color: var(--blue);
+}
+
+/* filters above the room list */
+.room-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+    .room-filters select {
+        padding: 9px 12px;
+        border: 1px solid var(--border-strong);
+        border-radius: 20px;
+        background: var(--field);
+        color: var(--text);
+        font-size: 14px;
+    }
+
+/* wider photo box for room photos */
+.photo-preview.wide {
+    width: 220px;
+    height: 130px;
+}
+
+/* feature blocks */
+.feature-head {
+    margin: 26px 0 4px;
+    font-family: var(--font-title);
+    font-size: 18px;
+    font-weight: 500;
+}
+
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 14px;
+}
+
+.feature-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+}
+
+    .feature-box .photo-preview.wide {
+        width: 100%;
+    }
+
+.feature-no {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+/* tablet and phone */
+@media (max-width: 900px) {
+    .feature-grid {
+        grid-template-columns: 1fr;
+    }
+}

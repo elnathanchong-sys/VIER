@@ -1,0 +1,275 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using VIER.Models;
+
+namespace VIER.Controllers;
+
+// admin: Room & Inventory - the real rooms (number, floor, type)
+// the status (Ready / Cleaning / Maintenance) is set by the system, not on this page
+[Authorize(Roles = "Admin")]
+public class RoomController(DB db) : Controller
+{
+    // GET: /Room/Index
+    public IActionResult Index(int? floor, int? typeId, string? status, string? active)
+    {
+        var vm = new RoomListVM
+        {
+            Floor = floor,
+            TypeId = typeId,
+            Status = status,
+            Active = active,
+            Types = db.RoomTypes.OrderBy(t => t.NightlyRateCents).ToList()
+        };
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        // rooms with a checked-in guest show as Occupied ("Occupied" is never saved)
+        vm.Occupied = db.Reservations
+            .Where(r => r.Status == ReservationStatus.CheckedIn)
+            .Select(r => r.RoomId)
+            .ToHashSet();
+
+        // bookings still coming or staying, per room
+        vm.Upcoming = db.Reservations
+            .Where(r => (r.Status == ReservationStatus.Confirmed || r.Status == ReservationStatus.CheckedIn) && r.CheckOut > today)
+            .GroupBy(r => r.RoomId)
+            .Select(g => new { g.Key, Total = g.Count() })
+            .ToDictionary(x => x.Key, x => x.Total);
+
+        var query = db.Rooms.Include(r => r.RoomType).AsQueryable();
+
+        if (floor != null)
+        {
+            query = query.Where(r => r.Floor == floor);
+        }
+
+        if (typeId != null)
+        {
+            query = query.Where(r => r.RoomTypeId == typeId);
+        }
+
+        if (active == "yes")
+        {
+            query = query.Where(r => r.IsActive);
+        }
+        else if (active == "no")
+        {
+            query = query.Where(r => !r.IsActive);
+        }
+
+        var rooms = query.OrderBy(r => r.Floor).ThenBy(r => r.Number).ToList();
+
+        // status filter (Occupied is worked out, so it is filtered after loading)
+        if (status == "Occupied")
+        {
+            rooms = rooms.Where(r => vm.Occupied.Contains(r.Id)).ToList();
+        }
+        else if (Enum.TryParse(status, out OperationalStatus s))
+        {
+            rooms = rooms.Where(r => r.OperationalStatus == s).ToList();
+        }
+
+        vm.Rooms = rooms;
+        return View(vm);
+    }
+
+    // GET: /Room/Create
+    public IActionResult Create()
+    {
+        FillTypes(null);
+        return View("Form", new RoomFormVM());
+    }
+
+    // POST: /Room/Create
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Create(RoomFormVM model)
+    {
+        string number = (model.Number ?? "").Trim().ToUpper();
+
+        if (ModelState.GetValidationState("Number") == Microsoft.AspNetCore.Mvc.ModelBinding.ModelValidationState.Valid &&
+            db.Rooms.Any(r => r.Number == number))
+        {
+            ModelState.AddModelError("Number", $"Room {number} already exists.");
+        }
+
+        CheckType(model, null);
+
+        if (!ModelState.IsValid)
+        {
+            FillTypes(null);
+            return View("Form", model);
+        }
+
+        var room = new Room
+        {
+            Number = number,
+            Floor = model.Floor!.Value,
+            RoomTypeId = model.RoomTypeId!.Value,
+            Notes = string.IsNullOrWhiteSpace(model.Notes) ? null : model.Notes.Trim(),
+            OperationalStatus = OperationalStatus.Ready,
+            IsActive = true
+        };
+
+        db.Rooms.Add(room);
+        db.SaveChanges();
+
+        TempData["Info"] = $"Room {room.Number} was added. Guests can book it now.";
+        return RedirectToAction("Index");
+    }
+
+    // GET: /Room/Edit/5
+    public IActionResult Edit(int id)
+    {
+        var r = db.Rooms.Find(id);
+        if (r == null)
+        {
+            TempData["Error"] = "Room not found.";
+            return RedirectToAction("Index");
+        }
+
+        FillTypes(r.RoomTypeId);
+        return View("Form", new RoomFormVM
+        {
+            Id = r.Id,
+            Version = r.Version,
+            Number = r.Number,
+            Floor = r.Floor,
+            RoomTypeId = r.RoomTypeId,
+            Notes = r.Notes
+        });
+    }
+
+    // POST: /Room/Edit
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Edit(RoomFormVM model)
+    {
+        var room = db.Rooms.Include(r => r.RoomType).FirstOrDefault(r => r.Id == model.Id);
+        if (room == null)
+        {
+            TempData["Error"] = "Room not found.";
+            return RedirectToAction("Index");
+        }
+
+        // the number can't change after the room is made (tasks and bookings use it)
+        model.Number = room.Number;
+        ModelState.Remove("Number");
+
+        CheckType(model, room.RoomTypeId);
+
+        // moving a room to another type would break its bookings (they were booked and priced for this type)
+        if (model.RoomTypeId != null && model.RoomTypeId != room.RoomTypeId)
+        {
+            string? reason = BlockReason(room);
+            if (reason != null)
+            {
+                ModelState.AddModelError("RoomTypeId", reason + " Its type can't be changed.");
+            }
+        }
+
+        if (!ModelState.IsValid)
+        {
+            FillTypes(room.RoomTypeId);
+            return View("Form", model);
+        }
+
+        db.Entry(room).Property(r => r.Version).OriginalValue = model.Version;
+        room.Floor = model.Floor!.Value;
+        room.RoomTypeId = model.RoomTypeId!.Value;
+        room.Notes = string.IsNullOrWhiteSpace(model.Notes) ? null : model.Notes.Trim();
+        room.Version = Guid.NewGuid();
+
+        try
+        {
+            db.SaveChanges();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            TempData["Error"] = "Someone else changed this just now. Please try again.";
+            return RedirectToAction("Edit", new { id = model.Id });
+        }
+
+        TempData["Info"] = $"Room {room.Number} was updated.";
+        return RedirectToAction("Index");
+    }
+
+    // POST: /Room/Toggle (deactivate or activate)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Toggle(int id)
+    {
+        var room = db.Rooms.Find(id);
+        if (room == null)
+        {
+            TempData["Error"] = "Room not found.";
+            return RedirectToAction("Index");
+        }
+
+        if (room.IsActive)
+        {
+            string? reason = BlockReason(room);
+            if (reason != null)
+            {
+                TempData["Error"] = reason + " It can't be deactivated.";
+                return RedirectToAction("Index");
+            }
+        }
+
+        // never deleted, so old bookings and tasks stay linked
+        room.IsActive = !room.IsActive;
+        room.Version = Guid.NewGuid();
+        db.SaveChanges();
+
+        TempData["Info"] = room.IsActive
+            ? $"Room {room.Number} is active again. Guests can book it."
+            : $"Room {room.Number} was deactivated. It won't be given to new bookings.";
+        return RedirectToAction("Index");
+    }
+
+    // ===================== helpers =====================
+
+    // why a room can't be deactivated or moved to another type (null = it can)
+    private string? BlockReason(Room room)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        var bookings = db.Reservations
+            .Where(r => r.RoomId == room.Id && r.CheckOut > today &&
+                        (r.Status == ReservationStatus.Confirmed || r.Status == ReservationStatus.CheckedIn))
+            .OrderBy(r => r.CheckIn)
+            .ToList();
+
+        if (bookings.Any(r => r.Status == ReservationStatus.CheckedIn))
+        {
+            return $"Room {room.Number} has a guest staying in it.";
+        }
+
+        if (bookings.Count > 0)
+        {
+            return $"Room {room.Number} has {bookings.Count} upcoming booking(s), the next on {bookings[0].CheckIn:d MMM yyyy}.";
+        }
+
+        return null;
+    }
+
+    // the chosen type must exist and be active (a room may keep its current type even if it was deactivated)
+    private void CheckType(RoomFormVM model, int? currentTypeId)
+    {
+        if (model.RoomTypeId != null && model.RoomTypeId != currentTypeId &&
+            !db.RoomTypes.Any(t => t.Id == model.RoomTypeId && t.IsActive))
+        {
+            ModelState.AddModelError("RoomTypeId", "Please choose a room type.");
+        }
+    }
+
+    // types for the dropdown: active ones + the room's current type
+    private void FillTypes(int? currentTypeId)
+    {
+        ViewBag.Types = db.RoomTypes
+            .Where(t => t.IsActive || t.Id == currentTypeId)
+            .OrderBy(t => t.NightlyRateCents)
+            .ToList();
+    }
+}

@@ -100,7 +100,7 @@
                     <p class="label">@(s.IsCurrent ? hp.T("StayingNow") : hp.T("Upcoming"))</p>
                     <h3>@hp.T("Room") @s.RoomNumber</h3>
                     <p>@s.CheckIn.ToString("ddd d MMM") – @s.CheckOut.ToString("ddd d MMM yyyy")</p>
-                    <p class="order-small">@s.BookingRef · @s.Guests @hp.T("GuestsWord")</p>
+                    <p class="order-small">@s.RoomType · @s.BookingRef · @s.Guests @hp.T("GuestsWord")</p>
                 </div>
             }
         </div>

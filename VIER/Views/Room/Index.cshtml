@@ -1,0 +1,120 @@
+@model RoomListVM
+@{
+    ViewBag.Title = "Rooms";
+    Layout = "_StaffLayout";
+
+    string[] statuses = ["Ready", "Cleaning", "Maintenance", "Occupied"];
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/service.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/room.css" asp-append-version="true" />
+}
+
+<div class="glass-card svc-section">
+    <div class="section-head">
+        <div>
+            <h2>Rooms</h2>
+            <p class="section-sub">The status is set by the system: check-out and cleaning, repairs, and guests staying (Occupied).</p>
+        </div>
+        <a href="/Room/Create" class="pill-btn dark"><i class="bx bx-plus"></i> Add room</a>
+    </div>
+
+    <!-- filters -->
+    <form method="get" asp-action="Index" class="room-filters">
+        <select name="floor" title="Floor">
+            <option value="">All floors</option>
+            @for (int f = 1; f <= Math.Max(6, Model.Rooms.Select(r => r.Floor).DefaultIfEmpty(0).Max()); f++)
+            {
+                <option value="@f" selected="@(Model.Floor == f)">Floor @f</option>
+            }
+        </select>
+        <select name="typeId" title="Room type">
+            <option value="">All types</option>
+            @foreach (var t in Model.Types)
+            {
+                <option value="@t.Id" selected="@(Model.TypeId == t.Id)">@t.Name</option>
+            }
+        </select>
+        <select name="status" title="Status">
+            <option value="">All statuses</option>
+            @foreach (var s in statuses)
+            {
+                <option value="@s" selected="@(Model.Status == s)">@s</option>
+            }
+        </select>
+        <select name="active" title="Active">
+            <option value="">Active and inactive</option>
+            <option value="yes" selected="@(Model.Active == "yes")">Active only</option>
+            <option value="no" selected="@(Model.Active == "no")">Inactive only</option>
+        </select>
+        <button type="submit" class="pill-btn dark"><i class="bx bx-filter-alt"></i> Filter</button>
+        <a href="/Room/Index" class="pill-btn">Clear</a>
+    </form>
+
+    @if (Model.Rooms.Count == 0)
+    {
+        <div class="empty">
+            <i class="bx bx-door-open"></i>
+            <p>No rooms for these filters.</p>
+        </div>
+    }
+    else
+    {
+        <table class="glass-table">
+            <thead>
+                <tr>
+                    <th>Room</th>
+                    <th>Floor</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Bookings</th>
+                    <th>Notes</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Rooms)
+                {
+                    bool occupied = Model.Occupied.Contains(r.Id);
+
+                    <tr class="@(r.IsActive ? "" : "row-inactive")">
+                        <td><span class="room-no">@r.Number</span></td>
+                        <td>@r.Floor</td>
+                        <td>@r.RoomType.Name</td>
+                        <td>
+                            <span class="badge room-@r.OperationalStatus.ToString().ToLower()">@r.OperationalStatus</span>
+                            @if (occupied)
+                            {
+                                <span class="badge room-occupied">Occupied</span>
+                            }
+                            @if (!r.IsActive)
+                            {
+                                <span class="badge status-cancelled">Inactive</span>
+                            }
+                        </td>
+                        <td>@Model.Upcoming.GetValueOrDefault(r.Id) upcoming</td>
+                        <td class="muted">@r.Notes</td>
+                        <td class="actions">
+                            <div class="svc-actions">
+                                <a href="/Room/Edit/@r.Id" class="pill-btn small"><i class="bx bx-edit"></i> Edit</a>
+                                <form asp-action="Toggle" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@r.Id" />
+                                    @if (r.IsActive)
+                                    {
+                                        <button type="submit" class="pill-btn small"><i class="bx bx-hide"></i> Deactivate</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="submit" class="pill-btn small"><i class="bx bx-show"></i> Activate</button>
+                                    }
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>

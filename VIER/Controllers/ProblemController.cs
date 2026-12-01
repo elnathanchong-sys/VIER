@@ -18,7 +18,7 @@ public class ProblemController(DB db, IBookingLookup bookings) : Controller
         var model = new ProblemVM();
         if (current.Count > 0)
         {
-            model.BookingRef = current[0].BookingRef;
+            model.StayId = current[0].ReservationId;
         }
 
         return View(model);
@@ -33,10 +33,10 @@ public class ProblemController(DB db, IBookingLookup bookings) : Controller
         var current = CurrentStays();
 
         // only during the stay, and only for this guest's own booking
-        StayInfo? stay = current.FirstOrDefault(s => s.BookingRef == model.BookingRef);
+        StayInfo? stay = current.FirstOrDefault(s => s.ReservationId == model.StayId);
         if (stay == null)
         {
-            ModelState.AddModelError("BookingRef", "You can only report a problem during your stay.");
+            ModelState.AddModelError("StayId", "You can only report a problem during your stay.");
         }
 
         if (model.Category != null && !TaskDispatcher.MaintenanceCategories.Contains(model.Category))

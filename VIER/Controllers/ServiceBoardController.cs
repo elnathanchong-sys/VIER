@@ -64,18 +64,11 @@ public class ServiceBoardController(DB db, IBookingLookup bookings) : Controller
             query = query.Where(o => o.ServiceId == vm.ServiceId);
         }
 
-        // search by order number (SO-0007), room or booking reference
+        // search by order number (SO-251202-007), room or booking reference
         if (!string.IsNullOrEmpty(vm.Search))
         {
             string text = vm.Search.ToUpper();
-            if (text.StartsWith("SO-") && int.TryParse(text.Substring(3), out int orderId))
-            {
-                query = query.Where(o => o.Id == orderId);
-            }
-            else
-            {
-                query = query.Where(o => o.RoomNumber.Contains(text) || o.BookingRef.Contains(text));
-            }
+            query = query.Where(o => o.OrderNo.Contains(text) || o.RoomNumber.Contains(text) || o.BookingRef.Contains(text));
         }
 
         vm.Orders = query.OrderBy(o => o.ServiceTime).ToList();

@@ -68,18 +68,18 @@
             <h2 class="form-step"><span>1</span> @hp.T("StepWhen")</h2>
 
             <div class="field">
-                <label asp-for="BookingRef">@hp.T("Booking")</label>
-                <select asp-for="BookingRef" id="bookingRef">
+                <label asp-for="StayId">@hp.T("Booking")</label>
+                <select asp-for="StayId" id="stayId">
                     @foreach (var s in stays)
                     {
-                        <option value="@s.BookingRef"
+                        <option value="@s.ReservationId"
                                 data-checkin="@s.CheckIn.ToString("yyyy-MM-dd")"
                                 data-checkout="@s.CheckOut.ToString("yyyy-MM-dd")">
                             @s.Label (@s.Guests @hp.T("GuestsWord"))
                         </option>
                     }
                 </select>
-                <span asp-validation-for="BookingRef" class="field-error"></span>
+                <span asp-validation-for="StayId" class="field-error"></span>
             </div>
 
             <div class="field-row">

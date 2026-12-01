@@ -62,7 +62,7 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
         var model = new OrderVM
         {
             ServiceId = service.Id,
-            BookingRef = stay.BookingRef,
+            StayId = stay.ReservationId,
             ServiceDate = earliest.Date,
             Quantity = 1,
             Days = 1
@@ -89,10 +89,10 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
         var stays = bookings.StaysFor(email);
 
         // the booking must be one of this guest's stays that has not ended
-        StayInfo? stay = stays.FirstOrDefault(s => s.BookingRef == model.BookingRef);
+        StayInfo? stay = stays.FirstOrDefault(s => s.ReservationId == model.StayId);
         if (stay == null)
         {
-            ModelState.AddModelError("BookingRef", "Please choose one of your bookings.");
+            ModelState.AddModelError("StayId", "Please choose one of your bookings.");
         }
 
         // only per night / per day services use Days
@@ -158,6 +158,7 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
         {
             GuestEmail = email,
             ServiceId = service.Id,
+            ReservationId = stay.ReservationId,
             BookingRef = stay.BookingRef,
             RoomNumber = stay.RoomNumber,
             ServiceTime = time,
@@ -172,8 +173,9 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
             PaidAt = DateTime.Now
         };
 
+        // save with the next order number (SO-YYMMDD-###)
         db.ServiceOrder.Add(order);
-        db.SaveChanges();
+        CodeMaker.TrySave(db, () => order.OrderNo = CodeMaker.Next(db, "SO"));
 
         // handled by a housekeeper -> create a Service Delivery task and auto-assign it
         if (service.HandledBy == "Housekeeper")
@@ -186,8 +188,8 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
     }
 
     // GET: /Order/Slots (the time dropdown asks which times are still free)
-    // new order: serviceId + bookingRef + quantity + days, change time: orderId
-    public IActionResult Slots(int? serviceId, string? bookingRef, DateTime? date, int quantity, int days, int? orderId)
+    // new order: serviceId + stayId + quantity + days, change time: orderId
+    public IActionResult Slots(int? serviceId, int? stayId, DateTime? date, int quantity, int days, int? orderId)
     {
         if (date == null)
         {
@@ -210,14 +212,14 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
             }
 
             service = order.Service;
-            stay = bookings.Find(order.BookingRef);
+            stay = order.ReservationId == null ? null : bookings.Find(order.ReservationId.Value);
             quantity = order.Quantity;
             days = order.Days;
         }
         else
         {
             service = db.Service.Find(serviceId);
-            stay = bookings.StaysFor(CurrentEmail()).FirstOrDefault(s => s.BookingRef == bookingRef);
+            stay = bookings.StaysFor(CurrentEmail()).FirstOrDefault(s => s.ReservationId == stayId);
         }
 
         if (service == null || stay == null)
@@ -329,7 +331,7 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
             return RedirectToAction("MyStay");
         }
 
-        var stay = bookings.Find(order.BookingRef);
+        var stay = order.ReservationId == null ? null : bookings.Find(order.ReservationId.Value);
         if (stay == null)
         {
             TempData["Error"] = "Your booking could not be found.";

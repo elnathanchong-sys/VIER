@@ -46,6 +46,13 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
             ModelState.AddModelError("NewTask.Priority", "Please choose a valid priority.");
         }
 
+        // the room must exist in Room & Inventory
+        if (ModelState.GetValidationState("NewTask.RoomNumber") == ModelValidationState.Valid &&
+            !TaskDispatcher.RoomExists(db, model.RoomNumber))
+        {
+            ModelState.AddModelError("NewTask.RoomNumber", $"Room {model.RoomNumber.ToUpper()} does not exist.");
+        }
+
         // one open cleaning task per room
         if (ModelState.GetValidationState("NewTask.RoomNumber") == ModelValidationState.Valid &&
             TaskDispatcher.RoomHasOpenTask(db, model.RoomNumber.Trim().ToUpper()))
@@ -334,6 +341,7 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
     {
         var vm = new HousekeepingBoardVM();
         vm.Search = search?.Trim();
+        vm.Rooms = TaskDispatcher.ActiveRooms(db);
         vm.Status = status;
         vm.View = view == "daily" ? "daily" : "tasks";
 

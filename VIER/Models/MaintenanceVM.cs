@@ -26,6 +26,9 @@ namespace VIER.Models
     // (StaffWorkload is in HousekeepingVM.cs and is used for both boards)
     public class MaintenanceBoardVM
     {
+        // active rooms for the room dropdown in the "new" pop-up
+        public List<Room> Rooms { get; set; } = [];
+
         public List<StaffWorkload> Staff { get; set; } = [];
         public List<MaintenanceRequest> Requests { get; set; } = [];
         public Dictionary<string, int> Counts { get; set; } = new();

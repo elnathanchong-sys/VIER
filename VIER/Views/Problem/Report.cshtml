@@ -35,14 +35,14 @@
                 <div asp-validation-summary="ModelOnly" class="field-error"></div>
 
                 <div class="field">
-                    <label asp-for="BookingRef">@hp.T("Room")</label>
-                    <select asp-for="BookingRef">
+                    <label asp-for="StayId">@hp.T("Room")</label>
+                    <select asp-for="StayId">
                         @foreach (var s in stays)
                         {
-                            <option value="@s.BookingRef">@hp.T("Room") @s.RoomNumber (@s.BookingRef)</option>
+                            <option value="@s.ReservationId">@hp.T("Room") @s.RoomNumber (@s.BookingRef)</option>
                         }
                     </select>
-                    <span asp-validation-for="BookingRef" class="field-error"></span>
+                    <span asp-validation-for="StayId" class="field-error"></span>
                 </div>
 
                 <div class="field">
