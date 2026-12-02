@@ -47,7 +47,7 @@
                 </div>
                 <div>
                     <h3>@type.Name</h3>
-                    <p class="order-small">@string.Format(hp.T("BkRoomNo"), r.Room.Number) · @string.Format(hp.T("BkGuestsText"), r.Adults, r.Children)</p>
+                    <p class="order-small">@string.Format(hp.T("BkGuestsText"), r.Adults, r.Children)</p>
                     <p class="order-small">@Helper.RM(BookingDetailsVM.RoomCharge(r))</p>
                     @foreach (var o in Model.Extras.Where(x => x.ReservationId == r.Id))
                     {

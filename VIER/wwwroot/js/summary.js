@@ -12,4 +12,9 @@ document.addEventListener("DOMContentLoaded", function () {
         $(this).css("height", $(this).data("height") + "%");
     });
 
+
+    // Sales Report: Print button (the page has its own print layout in summary.css)
+    $(document).on("click", "[data-print]", function () {
+        window.print();
+    });
 });

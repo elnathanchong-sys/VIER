@@ -85,6 +85,63 @@ namespace VIER.Models
         public decimal MonthSales { get; set; }
     }
 
+    // ===================== page 4: Sales Report (rooms + services) =====================
+    // money is counted on the day it was paid / refunded (like a cash book)
+    public class SalesReportVM
+    {
+        public DateTime From { get; set; }
+        public DateTime To { get; set; }                // last day included
+        public string Range { get; set; }               // today, week, month, lastmonth, custom (for the quick buttons)
+
+        // money totals
+        public decimal RoomSales { get; set; }
+        public decimal ServiceSales { get; set; }
+        public decimal RoomRefunds { get; set; }
+        public decimal ServiceRefunds { get; set; }
+        public decimal Gross => RoomSales + ServiceSales;
+        public decimal Refunds => RoomRefunds + ServiceRefunds;
+        public decimal Net => Gross - Refunds;
+        public int ServiceOrders { get; set; }
+        public int RoomPayments { get; set; }
+
+        // chart: one bar per day (or week / month for long periods)
+        public string BarUnit { get; set; }             // day, week, month
+        public List<SalesBar> Bars { get; set; } = [];
+
+        // breakdowns
+        public List<SalesLine> ByRoomType { get; set; } = [];
+        public List<SalesLine> ByCategory { get; set; } = [];
+        public List<SalesLine> TopServices { get; set; } = [];
+        public List<SalesLine> ByChannel { get; set; } = [];
+
+        // cancellations & no-shows (bookings arriving in the period)
+        public int CancelledRooms { get; set; }
+        public decimal CancelKept { get; set; }
+        public decimal CancelRefunded { get; set; }
+        public int NoShowRooms { get; set; }
+        public decimal NoShowKept { get; set; }
+        public int ArrivingRooms { get; set; }          // all rooms arriving in the period (for the %)
+    }
+
+    // one bar of the sales chart
+    public class SalesBar
+    {
+        public DateTime Start { get; set; }
+        public string Label { get; set; }
+        public decimal Rooms { get; set; }
+        public decimal Services { get; set; }
+        public decimal Refunds { get; set; }
+        public decimal Total => Rooms + Services;
+    }
+
+    // one line of a breakdown
+    public class SalesLine
+    {
+        public string Name { get; set; }
+        public int Count { get; set; }
+        public decimal Amount { get; set; }
+    }
+
     // one bar of the 7-day chart
     public class DayTotal
     {

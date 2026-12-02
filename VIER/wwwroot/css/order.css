@@ -1109,3 +1109,43 @@
 .track-section {
     scroll-margin-top: 130px;
 }
+
+/* ---------- Booking & Reservation: "Your room is ready" ---------- */
+.ready-box {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 24px;
+    padding: 18px 24px;
+    background: var(--green-bg);
+    border-left: 4px solid var(--green);
+    color: var(--green);
+}
+
+    .ready-box > i {
+        font-size: 30px;
+    }
+
+    .ready-box div {
+        flex: 1;
+    }
+
+    .ready-box h3 {
+        margin: 0 0 2px;
+        font-size: 18px;
+    }
+
+    .ready-box p {
+        margin: 0;
+        color: var(--text);
+    }
+
+    .ready-box .home-btn {
+        margin: 0;
+    }
+
+/* dark mode: --red is a light red there, so the text on red buttons turns dark */
+html[data-theme="dark"] .home-btn.danger,
+html[data-theme="dark"] .home-btn.danger:hover {
+    color: var(--inverse);
+}

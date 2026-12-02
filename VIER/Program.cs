@@ -48,6 +48,9 @@ builder.Services.AddSession(options =>
     options.Cookie.IsEssential = true;
 });
 
+// Booking & Reservation: 11:00 am check-out, no-shows and moving guests off rooms under repair (every 5 minutes)
+builder.Services.AddHostedService<AutoJobs>();
+
 var app = builder.Build();
 
 // show the detailed error page only on our own PCs, not to visitors of the live site

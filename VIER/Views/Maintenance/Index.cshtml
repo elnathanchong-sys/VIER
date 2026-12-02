@@ -119,7 +119,7 @@
                     <th></th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody data-pager="10">
                 @foreach (var r in Model.Requests)
                 {
                     <tr class="@(r.Status == "Queued" ? "row-queued" : "")">

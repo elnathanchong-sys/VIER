@@ -98,6 +98,8 @@
                     <div class="dropdown-menu">
                         @if (User.IsInRole("Guest"))
                         {
+                            @* ===================== Booking & Reservation: the guest's bookings ===================== *@
+                            <a href="/Booking/Mine">@hp.T("MyBookings")</a>
                             <a href="/Order/Index">@hp.T("OrderService")</a>
                             <a href="/Order/MyStay">
                                 @hp.T("MyStay")

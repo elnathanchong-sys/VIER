@@ -3,6 +3,12 @@
 @{
     ViewBag.Title = hp.T("BkChooseDates");
     Layout = "_Layout";
+
+    // month and weekday names for the calendar in the chosen language
+    var culture = new System.Globalization.CultureInfo(hp.CurrentLanguage() == "ms" ? "ms-MY" : hp.CurrentLanguage() == "zh" ? "zh-CN" : "en-GB");
+    string months = string.Join(",", culture.DateTimeFormat.MonthNames.Take(12));
+    var shortDays = culture.DateTimeFormat.ShortestDayNames;   // Sunday first
+    string weekdays = string.Join(",", shortDays.Skip(1).Concat(shortDays.Take(1)));   // Monday first
 }
 
 @section Styles {
@@ -42,7 +48,9 @@
              data-today="@DateTime.Today.ToString("yyyy-MM-dd")"
              data-last="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")"
              data-same-day="@(DateTime.Now.Hour < BookingRules.CheckInHour ? "yes" : "no")"
-             data-max-nights="@BookingRules.MaxNights">
+             data-max-nights="@BookingRules.MaxNights"
+             data-months="@months"
+             data-weekdays="@weekdays">
             <button type="button" class="bk-cal-nav prev" id="calPrev" title="Previous month"><i class="bx bx-chevron-left"></i></button>
             <div class="bk-cal-months" id="calMonths"></div>
             <button type="button" class="bk-cal-nav next" id="calNext" title="Next month"><i class="bx bx-chevron-right"></i></button>

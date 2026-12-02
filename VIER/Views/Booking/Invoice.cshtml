@@ -66,7 +66,7 @@
 
                     <tr class="@(cancelled ? "cancelled" : "")">
                         <td>
-                            @r.Room.RoomType.Name · @string.Format(hp.T("BkRoomNo"), r.Room.Number)
+                            @(r.Room.RoomType.Name)@(BookingRules.ShowNumber(r) ? " · " + string.Format(hp.T("BkRoomNo"), r.Room.Number) : "")
                             <span class="order-small">
                                 @(inv != null ? inv.Code + " · " : "")@string.Format(hp.T("BkGuestsText"), r.Adults, r.Children)
                                 @if (cancelled)
@@ -99,12 +99,14 @@
                 {
                     bool cancelled = o.Status == "Cancelled";
                     string qty = o.Quantity + (o.Days > 1 ? " × " + o.Days : "");
+                    var forRoom = Model.Rooms.FirstOrDefault(x => x.Id == o.ReservationId);
+                    string roomText = forRoom != null && !BookingRules.ShowNumber(forRoom) ? forRoom.Room.RoomType.Name : hp.T("Room") + " " + o.RoomNumber;
 
                     <tr class="@(cancelled ? "cancelled" : "")">
                         <td>
                             @o.Service.Name
                             <span class="order-small">
-                                @o.OrderNo · @hp.T("Room") @o.RoomNumber · @o.ServiceTime.ToString("d MMM, h:mm tt")
+                                @o.OrderNo · @roomText · @o.ServiceTime.ToString("d MMM, h:mm tt")
                                 @if (cancelled)
                                 {
                                     <text>· @hp.T("Cancelled")</text>

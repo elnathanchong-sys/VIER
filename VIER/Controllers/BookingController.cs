@@ -465,10 +465,290 @@ public class BookingController(DB db) : Controller
         if (vm == null)
         {
             TempData["Error"] = "Booking not found.";
-            return RedirectToAction("MyStay", "Order");
+            return RedirectToAction("Mine");
         }
 
+        // check-in / cancel buttons and messages
+        DateTime now = DateTime.Now;
+        foreach (var r in vm.Rooms)
+        {
+            // arriving today in a room under repair: move to another free room first (the guest never sees the number)
+            BookingLinks.FixRoomForArrival(db, r, now);
+
+            string? block = BookingLinks.CheckInBlock(db, r, now);
+            if (block != null)
+            {
+                vm.CheckInBlocks[r.Id] = block;
+            }
+        }
+
+        vm.CancelBlock = BookingLinks.CancelBlock(vm.Rooms, now);
+        vm.CancelRefund = BookingLinks.CancelRefund(vm.Rooms, vm.Extras, now);
+        vm.FreeCancel = now <= vm.FreeCancelUntil;
+
         return View(vm);
+    }
+
+    // GET: /Booking/Mine?tab=upcoming&page=1 (My bookings)
+    [Authorize(Roles = "Guest")]
+    public IActionResult Mine(string? tab, int? page)
+    {
+        const int perPage = 10;
+        tab = tab == "past" || tab == "cancelled" ? tab : "upcoming";
+        string email = CurrentEmail();
+
+        var rooms = db.Reservations
+            .Include(r => r.Room).ThenInclude(m => m.RoomType)
+            .Include(r => r.Invoice).ThenInclude(i => i.Transactions)
+            .Include(r => r.Invoice).ThenInclude(i => i.Adjustments)
+            .Where(r => r.CustomerEmail == email)
+            .ToList();
+
+        var ids = rooms.Select(r => r.Id).ToList();
+        var extras = db.ServiceOrder
+            .Where(o => o.ReservationId != null && ids.Contains(o.ReservationId.Value))
+            .ToList();
+
+        // one card per booking (online: BK code, front desk: VR code)
+        var all = rooms
+            .GroupBy(r => r.BookingRef ?? r.Code)
+            .Select(g => new BookingDetailsVM
+            {
+                BookingRef = g.Key,
+                Rooms = g.OrderBy(r => r.Id).ToList(),
+                Extras = extras.Where(o => g.Any(r => r.Id == o.ReservationId)).ToList(),
+                FreeCancelUntil = BookingRules.FreeCancelUntil(g.First().CheckIn)
+            })
+            .ToList();
+
+        // which tab each booking belongs to
+        string TabOf(BookingDetailsVM b) => b.StatusKey == "Cancelled" ? "cancelled"
+                                          : b.StatusKey == "Upcoming" || b.StatusKey == "StayingNow" ? "upcoming"
+                                          : "past";
+
+        var list = all.Where(b => TabOf(b) == tab).ToList();
+        list = tab == "upcoming"
+            ? list.OrderBy(b => b.First.CheckIn).ToList()
+            : list.OrderByDescending(b => b.First.CheckIn).ToList();
+
+        int pageNo = PagerVM.Fix(page, list.Count, perPage);
+
+        return View(new MyBookingsVM
+        {
+            Tab = tab,
+            Bookings = list.Skip((pageNo - 1) * perPage).Take(perPage).ToList(),
+            Counts = new Dictionary<string, int>
+            {
+                ["upcoming"] = all.Count(b => TabOf(b) == "upcoming"),
+                ["past"] = all.Count(b => TabOf(b) == "past"),
+                ["cancelled"] = all.Count(b => TabOf(b) == "cancelled")
+            },
+            Pager = new PagerVM { Page = pageNo, PerPage = perPage, Total = list.Count, Link = "/Booking/Mine?tab=" + tab + "&page={0}" }
+        });
+    }
+
+    // POST: /Booking/CheckIn (online check-in of one room, from 3:00 pm when the room is Ready)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Guest")]
+    public IActionResult CheckIn(int id)
+    {
+        var r = FindRoom(id);
+        var guest = db.Guest.Find(CurrentEmail());
+        if (r == null || guest == null)
+        {
+            TempData["Error"] = "Booking not found.";
+            return RedirectToAction("Mine");
+        }
+
+        string code = r.BookingRef ?? r.Code;
+
+        // the room is being repaired: try to give the guest another free room first
+        BookingLinks.FixRoomForArrival(db, r, DateTime.Now);
+
+        string? block = BookingLinks.CheckInBlock(db, r, DateTime.Now);
+        if (block != null)
+        {
+            TempData["Warning"] = block == "" ? "This room can't be checked in online." : block;
+            return RedirectToAction("Details", new { id = code });
+        }
+
+        try
+        {
+            BookingLinks.CheckIn(db, r, guest, DateTime.Now);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            TempData["Error"] = "Someone else changed this just now. Please try again.";
+            return RedirectToAction("Details", new { id = code });
+        }
+
+        TempData["Info"] = $"Welcome to VIER! You are checked in to room {r.Room.Number}. Your key card is ready at the front desk.";
+        return RedirectToAction("Details", new { id = code });
+    }
+
+    // POST: /Booking/CheckOut (the guest leaves, early is fine)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Guest")]
+    public IActionResult CheckOut(int id)
+    {
+        var r = FindRoom(id);
+        var guest = db.Guest.Find(CurrentEmail());
+        if (r == null || guest == null)
+        {
+            TempData["Error"] = "Booking not found.";
+            return RedirectToAction("Mine");
+        }
+
+        string code = r.BookingRef ?? r.Code;
+        if (r.Status != ReservationStatus.CheckedIn)
+        {
+            TempData["Error"] = $"Room {r.Room.Number} is not checked in.";
+            return RedirectToAction("Details", new { id = code });
+        }
+
+        try
+        {
+            BookingLinks.CheckOut(db, r, guest.Email, guest.Name, DateTime.Now);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            TempData["Error"] = "Someone else changed this just now. Please try again.";
+            return RedirectToAction("Details", new { id = code });
+        }
+
+        TempData["Info"] = $"You have checked out of room {r.Room.Number}. Thank you for staying with us!";
+        return RedirectToAction("Details", new { id = code });
+    }
+
+    // POST: /Booking/CheckInAll (the big button: every room of the booking that is ready)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Guest")]
+    public IActionResult CheckInAll(string id)
+    {
+        var vm = LoadDetails(id);
+        var guest = db.Guest.Find(CurrentEmail());
+        if (vm == null || guest == null)
+        {
+            TempData["Error"] = "Booking not found.";
+            return RedirectToAction("Mine");
+        }
+
+        DateTime now = DateTime.Now;
+        List<string> numbers = [];
+
+        try
+        {
+            foreach (var r in vm.Rooms)
+            {
+                BookingLinks.FixRoomForArrival(db, r, now);
+                if (BookingLinks.CheckInBlock(db, r, now) == null)
+                {
+                    BookingLinks.CheckIn(db, r, guest, now);
+                    numbers.Add(r.Room.Number);
+                }
+            }
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            TempData["Error"] = "Someone else changed this just now. Please try again.";
+            return RedirectToAction("Details", new { id });
+        }
+
+        if (numbers.Count == 0)
+        {
+            TempData["Warning"] = "None of the rooms can be checked in right now.";
+        }
+        else
+        {
+            TempData["Info"] = $"Welcome to VIER! You are checked in to room {string.Join(", ", numbers)}. Your key cards are ready at the front desk.";
+        }
+        return RedirectToAction("Details", new { id });
+    }
+
+    // POST: /Booking/CheckOutAll (the big button: every room still checked in)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Guest")]
+    public IActionResult CheckOutAll(string id)
+    {
+        var vm = LoadDetails(id);
+        var guest = db.Guest.Find(CurrentEmail());
+        if (vm == null || guest == null)
+        {
+            TempData["Error"] = "Booking not found.";
+            return RedirectToAction("Mine");
+        }
+
+        var staying = vm.Rooms.Where(r => r.Status == ReservationStatus.CheckedIn).ToList();
+        if (staying.Count == 0)
+        {
+            TempData["Error"] = "No room of this booking is checked in.";
+            return RedirectToAction("Details", new { id });
+        }
+
+        try
+        {
+            foreach (var r in staying)
+            {
+                BookingLinks.CheckOut(db, r, guest.Email, guest.Name, DateTime.Now);
+            }
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            TempData["Error"] = "Someone else changed this just now. Please try again.";
+            return RedirectToAction("Details", new { id });
+        }
+
+        TempData["Info"] = "You have checked out. Thank you for staying with us!";
+        return RedirectToAction("Details", new { id });
+    }
+
+    // POST: /Booking/Cancel (the whole booking, every room)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Guest")]
+    public IActionResult Cancel(string id)
+    {
+        var vm = LoadDetails(id);
+        var guest = db.Guest.Find(CurrentEmail());
+        if (vm == null || guest == null)
+        {
+            TempData["Error"] = "Booking not found.";
+            return RedirectToAction("Mine");
+        }
+
+        DateTime now = DateTime.Now;
+        string? block = BookingLinks.CancelBlock(vm.Rooms, now);
+        if (block != null)
+        {
+            TempData["Error"] = block;
+            return RedirectToAction("Details", new { id });
+        }
+
+        decimal back = BookingLinks.CancelRefund(vm.Rooms, vm.Extras, now);
+
+        try
+        {
+            BookingLinks.Cancel(db, vm.Rooms, guest, now);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            TempData["Error"] = "Someone else changed this just now. Please try again.";
+            return RedirectToAction("Details", new { id });
+        }
+
+        if (back > 0)
+        {
+            TempData["Info"] = $"{id} is cancelled. {Helper.RM(back)} will be refunded to your card.";
+        }
+        else
+        {
+            TempData["Warning"] = $"{id} is cancelled. It was after the free cancellation time, so there is no refund.";
+        }
+        return RedirectToAction("Details", new { id });
     }
 
     // GET: /Booking/Invoice/BK-251202-001 (one printable invoice for the whole booking)
@@ -486,6 +766,17 @@ public class BookingController(DB db) : Controller
     }
 
     // ===================== helpers =====================
+
+    // one room (reservation) of the signed-in guest, with its room and invoice
+    private Reservation? FindRoom(int id)
+    {
+        string email = CurrentEmail();
+        return db.Reservations
+            .Include(r => r.Room)
+            .Include(r => r.Invoice).ThenInclude(i => i.Transactions)
+            .Include(r => r.Invoice).ThenInclude(i => i.Adjustments)
+            .FirstOrDefault(r => r.Id == id && r.CustomerEmail == email);
+    }
 
     // every room of one booking of the signed-in guest, with invoices and extras (null = not theirs / not found)
     private BookingDetailsVM? LoadDetails(string? id)

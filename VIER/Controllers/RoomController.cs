@@ -71,6 +71,9 @@ public class RoomController(DB db) : Controller
         }
 
         vm.Rooms = rooms;
+        // Booking & Reservation: bookings stuck in a room under repair (no free room to move them to)
+        ViewBag.NeedsRoom = BookingLinks.NeedsRoom(db, DateTime.Now);
+
         return View(vm);
     }
 

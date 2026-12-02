@@ -135,7 +135,12 @@ html[data-theme="dark"] .staff-body {
     flex: 1;
     overflow-y: auto;
     padding-top: 6px;
+    scrollbar-width: none;      /* still scrolls on small screens, but no scroll bar is drawn */
 }
+
+    .sidebar-nav::-webkit-scrollbar {
+        display: none;
+    }
 
 .side-label {
     margin: 16px 10px 6px;

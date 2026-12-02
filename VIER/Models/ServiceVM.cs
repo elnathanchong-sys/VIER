@@ -124,6 +124,9 @@ namespace VIER.Models
         // things the hotel cancelled that the guest hasn't seen yet (banner at the top)
         public List<ServiceOrder> CancelledOrders { get; set; } = [];
         public List<MaintenanceRequest> CancelledProblems { get; set; } = [];
+
+        // Booking & Reservation: rooms ready for online check-in ("Your room is ready")
+        public List<Reservation> ReadyRooms { get; set; } = [];
     }
 
     // supervisor: Service Board

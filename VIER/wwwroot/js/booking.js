@@ -20,8 +20,9 @@ document.addEventListener("DOMContentLoaded", function () {
         var view = toDate(checkIn || today);
         view.setDate(1);
 
-        var monthNames = ["January", "February", "March", "April", "May", "June",
-            "July", "August", "September", "October", "November", "December"];
+        // month / weekday names come from the page, in the chosen language (English if missing)
+        var monthNames = (calendar.data("months") || "January,February,March,April,May,June,July,August,September,October,November,December").split(",");
+        var weekNames = (calendar.data("weekdays") || "Mo,Tu,We,Th,Fr,Sa,Su").split(",");
 
         // "2026-12-02" <-> Date (noon, so time zones never move the day)
         function toDate(text) {
@@ -46,8 +47,8 @@ document.addEventListener("DOMContentLoaded", function () {
         // "Wed 2 Dec 2026"
         function nice(text) {
             var d = toDate(text);
-            var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-            return days[d.getDay()] + " " + d.getDate() + " " + monthNames[d.getMonth()].substring(0, 3) + " " + d.getFullYear();
+            // weekNames start on Monday, getDay() starts on Sunday
+            return weekNames[(d.getDay() + 6) % 7] + " " + d.getDate() + " " + monthNames[d.getMonth()].substring(0, 3) + " " + d.getFullYear();
         }
 
         // can the guest arrive on this day?
@@ -96,7 +97,7 @@ document.addEventListener("DOMContentLoaded", function () {
             var html = '<div class="bk-cal-month"><h3>' + monthNames[first.getMonth()] + " " + first.getFullYear() + "</h3>";
             html += '<div class="bk-cal-grid">';
 
-            ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].forEach(function (w) {
+            weekNames.forEach(function (w) {
                 html += '<span class="bk-cal-week">' + w + "</span>";
             });
 
@@ -223,4 +224,28 @@ document.addEventListener("DOMContentLoaded", function () {
     if (openExtra.length) {
         openExtra[0].scrollIntoView({ block: "center" });
     }
+
+    // ===================== booking page: pop-ups (cancel, check out) =====================
+
+    // a button with data-open="#id" opens that pop-up
+    $(document).on("click", "[data-open]", function () {
+        $($(this).data("open")).addClass("show");
+    });
+
+    // X button, the dark area around the box, or Esc closes it
+    $(document).on("click", ".guest-modal-close", function () {
+        $(this).closest(".guest-modal").removeClass("show");
+    });
+
+    $(document).on("click", ".guest-modal", function (e) {
+        if (e.target === this) {
+            $(this).removeClass("show");
+        }
+    });
+
+    $(document).on("keydown", function (e) {
+        if (e.key === "Escape") {
+            $(".guest-modal.show").removeClass("show");
+        }
+    });
 });

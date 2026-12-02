@@ -128,6 +128,9 @@ public class MaintenanceController(DB db, IBookingLookup bookings) : Controller
         // a technician slot may be free now
         TaskDispatcher.AssignMaintenance(db);
 
+        // Room & Inventory: no repair any more, the room can be used again
+        TaskDispatcher.RefreshRoomStatus(db, request.RoomNumber);
+
         TempData["Info"] = $"{request.TicketNo} for room {request.RoomNumber} was cancelled.";
         return RedirectToAction("Index");
     }
@@ -233,6 +236,9 @@ public class MaintenanceController(DB db, IBookingLookup bookings) : Controller
 
         // you are free again, so the queue may give you the next job
         TaskDispatcher.AssignMaintenance(db);
+
+        // Room & Inventory: repair done, the room is Ready again (unless another repair or a clean is still open)
+        TaskDispatcher.RefreshRoomStatus(db, request.RoomNumber);
 
         TempData["Info"] = $"{request.TicketNo} in room {request.RoomNumber} is fixed. Well done!";
         return RedirectToAction("MyJobs");

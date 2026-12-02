@@ -23,7 +23,12 @@ public class StayInfo
     public bool HasEnded => Status == ReservationStatus.CheckedOut || Status == ReservationStatus.NoShow ||
                             Status == ReservationStatus.Cancelled || DateTime.Now >= CheckOut;
 
-    public string Label => $"{BookingRef} · Room {RoomNumber} · {CheckIn:d MMM} – {CheckOut:d MMM yyyy}";
+    // Booking & Reservation: like real hotels, the room number is only told at check-in
+    // (before that the guest sees the room type, so the hotel can still move the booking to another room)
+    public bool ShowNumber => Status == ReservationStatus.CheckedIn || Status == ReservationStatus.CheckedOut;
+    public string RoomText => ShowNumber ? $"Room {RoomNumber}" : RoomType;
+
+    public string Label => $"{BookingRef} · {RoomText} · {CheckIn:d MMM} – {CheckOut:d MMM yyyy}";
 }
 
 // what the service and housekeeping parts need from the Booking & Reservation module

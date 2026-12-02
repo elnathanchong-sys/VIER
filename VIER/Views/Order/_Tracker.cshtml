@@ -40,7 +40,8 @@
                     <div class="track-top">
                         <div>
                             <h3>@o.Service.Name <span class="order-small">x@(o.Quantity)@(o.Days > 1 ? " · " + o.Days + " " + hp.T(ServiceRules.DaysWord(o.Service.ChargeUnit)).ToLower() : "")</span></h3>
-                            <p class="order-small">@o.OrderNo · @hp.T("Room") @o.RoomNumber · @Helper.RM(o.TotalPaid)</p>
+                            @* room number only after check-in (before that the room type) *@
+                            <p class="order-small">@o.OrderNo · @(stay != null && !stay.ShowNumber ? stay.RoomType : hp.T("Room") + " " + o.RoomNumber) · @Helper.RM(o.TotalPaid)</p>
                         </div>
                         <span class="tag tag-@stage.Label.Replace(" ", "-").ToLower()">@hp.T(stage.Label)</span>
                     </div>

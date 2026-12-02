@@ -319,7 +319,9 @@ public static class ServiceRules
             return 0;
         }
 
-        return UnseenOrders(db, email).Count() + UnseenProblems(db, email).Count();
+        // + Booking & Reservation: "your room is ready" (check in online)
+        return UnseenOrders(db, email).Count() + UnseenProblems(db, email).Count() +
+               BookingLinks.ReadyNotices(db, email, DateTime.Now).Count();
     }
 
     // other orders of this service that still use up the limit

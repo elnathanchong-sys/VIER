@@ -1,0 +1,83 @@
+@model MyBookingsVM
+@inject Helper hp
+@{
+    ViewBag.Title = hp.T("MyBookings");
+    Layout = "_Layout";
+
+    string[] tabs = ["upcoming", "past", "cancelled"];
+    var tabNames = new Dictionary<string, string>
+    {
+        ["upcoming"] = hp.T("BkTabUpcoming"),
+        ["past"] = hp.T("BkTabPast"),
+        ["cancelled"] = hp.T("BkTabCancelled")
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
+}
+
+<section class="order-page">
+    <div class="order-head">
+        <div>
+            <p class="label">@hp.T("MyBookings")</p>
+            <h1 class="big-title">@hp.T("BkMineTitle")</h1>
+        </div>
+        <div class="order-head-links">
+            <a href="/Booking/Index" class="home-btn solid">@hp.T("Reserve")</a>
+        </div>
+    </div>
+
+    <div class="bk-tabs">
+        @foreach (var t in tabs)
+        {
+            <a href="/Booking/Mine?tab=@t" class="@(Model.Tab == t ? "active" : "")">@tabNames[t] (@Model.Counts[t])</a>
+        }
+    </div>
+
+    @if (Model.Bookings.Count == 0)
+    {
+        <p class="order-empty">@hp.T("BkMineEmpty") <a href="/Booking/Index">@hp.T("Reserve")</a></p>
+    }
+
+    <div class="bk-mine">
+        @foreach (var b in Model.Bookings)
+        {
+            var first = b.First;
+            var type = first.Room.RoomType;
+            string types = string.Join(", ", b.Rooms.Select(r => r.Room.RoomType.Name).Distinct());
+
+            // room numbers only for rooms already checked in (before that only the room type is shown)
+            string numbers = string.Join(", ", b.Rooms.Where(BookingRules.ShowNumber).Select(r => hp.T("Room") + " " + r.Room.Number));
+            string status = b.StatusKey;
+
+            <a href="/Booking/Details/@b.BookingRef" class="bk-mine-card">
+                <div class="bk-sum-photo">
+                    @if (type.ImagePath != null)
+                    {
+                        <img src="@type.ImagePath" alt="@type.Name" />
+                    }
+                    else
+                    {
+                        <i class="bx bx-bed"></i>
+                    }
+                </div>
+                <div class="bk-mine-text">
+                    <p class="label">@b.BookingRef</p>
+                    <h3>@first.CheckIn.ToString("ddd d MMM") – @first.CheckOut.ToString("ddd d MMM yyyy")</h3>
+                    <p class="order-small">
+                        @string.Format(hp.T("BkRoomsCount"), b.Rooms.Count) · @(types)@(numbers != "" ? " · " + numbers : "")
+                    </p>
+                </div>
+                <div class="bk-mine-side">
+                    <span class="tag tag-@status.ToLower()">@hp.T(status)</span>
+                    <b>@Helper.RM(b.Total)</b>
+                </div>
+            </a>
+        }
+    </div>
+
+    <partial name="_Pager" model="Model.Pager" />
+</section>

@@ -112,60 +112,261 @@ public class DashboardController(DB db) : Controller
         return View(BuildStaff(TodayTasks(), TodayRequests()));
     }
 
-    // GET: /Dashboard/Sales (Service sales)
-    public IActionResult Sales()
+    // ===================== Sales Report: rooms (Booking & Reservation) + Additional Services =====================
+
+    // GET: /Dashboard/Sales?range=month  or  ?from=2026-12-01&to=2026-12-31
+    public IActionResult Sales(DateTime? from, DateTime? to, string? range)
+    {
+        string? error = PickPeriod(ref from, ref to, ref range);
+        if (error != null)
+        {
+            TempData["Warning"] = error;
+        }
+
+        return View(BuildReport(from!.Value, to!.Value, range!));
+    }
+
+    // GET: /Dashboard/SalesCsv?from=...&to=... (the same report as a CSV file for Excel)
+    public IActionResult SalesCsv(DateTime? from, DateTime? to, string? range)
+    {
+        PickPeriod(ref from, ref to, ref range);
+        var vm = BuildReport(from!.Value, to!.Value, range!);
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+
+        // quotes around text, so a comma in a name doesn't break the columns
+        string Q(string text) => "\"" + text.Replace("\"", "\"\"") + "\"";
+        string M(decimal amount) => amount.ToString("0.00", inv);
+
+        var csv = new System.Text.StringBuilder();
+        csv.AppendLine($"VIER Hotel Kota Kinabalu - Sales Report,{vm.From:yyyy-MM-dd} to {vm.To:yyyy-MM-dd}");
+        csv.AppendLine("All amounts in MYR. Money is counted on the day it was paid or refunded.");
+        csv.AppendLine();
+
+        // one row per day (always days in the file, even when the chart groups by week / month)
+        csv.AppendLine("Date,Room sales,Service sales,Refunds,Net");
+        foreach (var day in DailyBars(vm.From, vm.To))
+        {
+            csv.AppendLine($"{day.Start:yyyy-MM-dd},{M(day.Rooms)},{M(day.Services)},{M(day.Refunds)},{M(day.Total - day.Refunds)}");
+        }
+        csv.AppendLine($"Total,{M(vm.RoomSales)},{M(vm.ServiceSales)},{M(vm.Refunds)},{M(vm.Net)}");
+        csv.AppendLine();
+
+        void Section(string title, string countName, List<SalesLine> lines)
+        {
+            csv.AppendLine($"{title},{countName},Amount");
+            foreach (var l in lines)
+            {
+                csv.AppendLine($"{Q(l.Name)},{l.Count},{M(l.Amount)}");
+            }
+            csv.AppendLine();
+        }
+
+        Section("Room type", "Payments", vm.ByRoomType);
+        Section("Booked through", "Rooms", vm.ByChannel);
+        Section("Service category", "Orders", vm.ByCategory);
+        Section("Top service", "Orders", vm.TopServices);
+
+        csv.AppendLine("Cancellations and no-shows (rooms arriving in the period),Rooms,Kept,Refunded");
+        csv.AppendLine($"Cancelled,{vm.CancelledRooms},{M(vm.CancelKept)},{M(vm.CancelRefunded)}");
+        csv.AppendLine($"No-show,{vm.NoShowRooms},{M(vm.NoShowKept)},0.00");
+
+        // UTF-8 with the "BOM" mark so Excel shows the dash and dots correctly
+        byte[] bytes = System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(csv.ToString())).ToArray();
+        return File(bytes, "text/csv", $"vier-sales-{vm.From:yyyyMMdd}-{vm.To:yyyyMMdd}.csv");
+    }
+
+    // the period from the quick buttons or the two date boxes (default: this month so far)
+    // returns a message when the dates had to be fixed
+    private static string? PickPeriod(ref DateTime? from, ref DateTime? to, ref string? range)
     {
         DateTime today = DateTime.Today;
-        DateTime tomorrow = today.AddDays(1);
         DateTime monthStart = new DateTime(today.Year, today.Month, 1);
-        DateTime weekStart = today.AddDays(-6);
+        string? error = null;
 
-        var vm = new SalesVM();
-
-        // today
-        var paidToday = PaidToday();
-        vm.OrdersToday = paidToday.Count;
-        vm.SalesToday = paidToday.Sum(o => o.TotalPaid);
-        vm.RefundsToday = db.ServiceOrder
-            .Where(o => o.RefundedAt >= today && o.RefundedAt < tomorrow)
-            .ToList()
-            .Sum(o => o.RefundAmount ?? 0);
-        vm.ServicesDueToday = DueToday();
-
-        // last 7 days (by the day it was paid, cancelled ones not counted)
-        var week = db.ServiceOrder
-            .Where(o => o.PaidAt >= weekStart && o.PaidAt < tomorrow && o.Status != "Cancelled")
-            .ToList();
-
-        for (int i = 0; i < 7; i++)
+        switch (range)
         {
-            DateTime day = weekStart.AddDays(i);
-            var orders = week.Where(o => o.PaidAt.Date == day).ToList();
-            vm.LastSevenDays.Add(new DayTotal { Day = day, Sales = orders.Sum(o => o.TotalPaid), Orders = orders.Count });
+            case "today":
+                from = today; to = today;
+                break;
+            case "week":
+                from = today.AddDays(-6); to = today;
+                break;
+            case "lastmonth":
+                from = monthStart.AddMonths(-1); to = monthStart.AddDays(-1);
+                break;
+            case "custom":
+                if (from == null || to == null)
+                {
+                    error = "Please choose both dates.";
+                    from = monthStart; to = today; range = "month";
+                }
+                else if (from > to)
+                {
+                    error = "The From date must be before the To date.";
+                    from = monthStart; to = today; range = "month";
+                }
+                else if ((to.Value - from.Value).TotalDays > 366)
+                {
+                    error = "A report can cover up to 1 year.";
+                    from = monthStart; to = today; range = "month";
+                }
+                break;
+            default:
+                range = "month";
+                from = monthStart; to = today;
+                break;
         }
 
-        // this month
-        var month = db.ServiceOrder
-            .Include(o => o.Service)
-            .Where(o => o.PaidAt >= monthStart && o.Status != "Cancelled")
+        from = from!.Value.Date;
+        to = to!.Value.Date;
+        return error;
+    }
+
+    // everything on the report for one period
+    private SalesReportVM BuildReport(DateTime from, DateTime to, string range)
+    {
+        var vm = new SalesReportVM { From = from, To = to, Range = range };
+        var fromD = DateOnly.FromDateTime(from);
+        var toD = DateOnly.FromDateTime(to);
+        DateTime end = to.AddDays(1);
+
+        // room money: card / desk payments and refunds on the invoices
+        var entries = db.Transactions
+            .Include(t => t.Invoice).ThenInclude(i => i.Reservation).ThenInclude(r => r.Room).ThenInclude(m => m.RoomType)
+            .Where(t => t.RecordedOn != null && t.RecordedOn >= fromD && t.RecordedOn <= toD)
+            .ToList();
+        var roomPays = entries.Where(t => t.Kind == TransactionKind.Payment).ToList();
+        var roomRefunds = entries.Where(t => t.Kind == TransactionKind.Refund).ToList();
+
+        // service money: orders paid and refunds made in the period
+        var orders = db.ServiceOrder.Include(o => o.Service)
+            .Where(o => o.PaidAt >= from && o.PaidAt < end)
+            .ToList();
+        var serviceRefunds = db.ServiceOrder
+            .Where(o => o.RefundedAt >= from && o.RefundedAt < end && o.RefundAmount > 0)
             .ToList();
 
-        vm.MonthSales = month.Sum(o => o.TotalPaid);
+        vm.RoomSales = roomPays.Sum(t => t.AmountCents) / 100m;
+        vm.RoomRefunds = roomRefunds.Sum(t => t.AmountCents) / 100m;
+        vm.RoomPayments = roomPays.Count;
+        vm.ServiceSales = orders.Sum(o => o.TotalPaid);
+        vm.ServiceRefunds = serviceRefunds.Sum(o => o.RefundAmount ?? 0);
+        vm.ServiceOrders = orders.Count;
 
-        vm.TopServices = month
+        // ---------- chart ----------
+        int days = (int)(to - from).TotalDays + 1;
+        vm.BarUnit = days <= 31 ? "day" : days <= 120 ? "week" : "month";
+
+        DateTime BarStart(DateTime d) => vm.BarUnit == "day" ? d.Date
+                                       : vm.BarUnit == "week" ? d.Date.AddDays(-(((int)d.DayOfWeek + 6) % 7))   // Monday
+                                       : new DateTime(d.Year, d.Month, 1);
+
+        for (DateTime d = BarStart(from); d <= to; d = vm.BarUnit == "day" ? d.AddDays(1) : vm.BarUnit == "week" ? d.AddDays(7) : d.AddMonths(1))
+        {
+            vm.Bars.Add(new SalesBar
+            {
+                Start = d,
+                Label = vm.BarUnit == "day" ? d.ToString("d MMM") : vm.BarUnit == "week" ? "Week of " + d.ToString("d MMM") : d.ToString("MMM yyyy")
+            });
+        }
+
+        SalesBar BarOf(DateTime d) => vm.Bars.Last(b => b.Start <= BarStart(d));
+
+        foreach (var t in roomPays) BarOf(t.RecordedOn!.Value.ToDateTime(TimeOnly.MinValue)).Rooms += t.AmountCents / 100m;
+        foreach (var t in roomRefunds) BarOf(t.RecordedOn!.Value.ToDateTime(TimeOnly.MinValue)).Refunds += t.AmountCents / 100m;
+        foreach (var o in orders) BarOf(o.PaidAt).Services += o.TotalPaid;
+        foreach (var o in serviceRefunds) BarOf(o.RefundedAt!.Value).Refunds += o.RefundAmount ?? 0;
+
+        // ---------- breakdowns ----------
+        var types = db.RoomTypes.OrderBy(t => t.NightlyRateCents).Select(t => t.Name).ToList();
+        vm.ByRoomType = types
+            .Select(name => new SalesLine
+            {
+                Name = name,
+                Count = roomPays.Count(t => t.Invoice.Reservation.Room.RoomType.Name == name),
+                Amount = roomPays.Where(t => t.Invoice.Reservation.Room.RoomType.Name == name).Sum(t => t.AmountCents) / 100m
+            })
+            .ToList();
+
+        vm.ByChannel =
+        [
+            new SalesLine
+            {
+                Name = "Online (website)",
+                Count = roomPays.Where(t => t.Invoice.Reservation.Channel == "Online").Select(t => t.Invoice.ReservationId).Distinct().Count(),
+                Amount = roomPays.Where(t => t.Invoice.Reservation.Channel == "Online").Sum(t => t.AmountCents) / 100m
+            },
+            new SalesLine
+            {
+                Name = "Front desk (walk-in, phone)",
+                Count = roomPays.Where(t => t.Invoice.Reservation.Channel != "Online").Select(t => t.Invoice.ReservationId).Distinct().Count(),
+                Amount = roomPays.Where(t => t.Invoice.Reservation.Channel != "Online").Sum(t => t.AmountCents) / 100m
+            }
+        ];
+
+        vm.ByCategory = ServiceRules.Categories
+            .Select(c => new SalesLine
+            {
+                Name = c,
+                Count = orders.Count(o => o.Service.Category == c),
+                Amount = orders.Where(o => o.Service.Category == c).Sum(o => o.TotalPaid)
+            })
+            .ToList();
+
+        vm.TopServices = orders
             .GroupBy(o => o.Service.Name)
-            .Select(g => new TopService { Name = g.Key, Orders = g.Count(), Revenue = g.Sum(o => o.TotalPaid) })
-            .OrderByDescending(x => x.Orders)
-            .ThenByDescending(x => x.Revenue)
-            .Take(3)
+            .Select(g => new SalesLine { Name = g.Key, Count = g.Count(), Amount = g.Sum(o => o.TotalPaid) })
+            .OrderByDescending(x => x.Amount)
+            .Take(5)
             .ToList();
 
-        foreach (string c in ServiceRules.Categories)
+        // ---------- cancellations & no-shows: rooms that were due to arrive in the period ----------
+        var arriving = db.Reservations
+            .Include(r => r.Invoice).ThenInclude(i => i.Transactions)
+            .Where(r => r.CheckIn >= fromD && r.CheckIn <= toD)
+            .ToList();
+
+        decimal Kept(Reservation r) => r.Invoice == null ? 0 : (BookingDetailsVM.PaidCents(r.Invoice) - BookingDetailsVM.RefundedCents(r.Invoice)) / 100m;
+
+        var cancelled = arriving.Where(r => r.Status == ReservationStatus.Cancelled).ToList();
+        var noShows = arriving.Where(r => r.Status == ReservationStatus.NoShow).ToList();
+
+        vm.ArrivingRooms = arriving.Count;
+        vm.CancelledRooms = cancelled.Count;
+        vm.CancelKept = cancelled.Sum(Kept);
+        vm.CancelRefunded = cancelled.Where(r => r.Invoice != null).Sum(r => BookingDetailsVM.RefundedCents(r.Invoice) / 100m);
+        vm.NoShowRooms = noShows.Count;
+        vm.NoShowKept = noShows.Sum(Kept);
+
+        return vm;
+    }
+
+    // the CSV always lists single days
+    private List<SalesBar> DailyBars(DateTime from, DateTime to)
+    {
+        List<SalesBar> bars = [];
+        var fromD = DateOnly.FromDateTime(from);
+        var toD = DateOnly.FromDateTime(to);
+        DateTime end = to.AddDays(1);
+
+        var entries = db.Transactions.Where(t => t.RecordedOn != null && t.RecordedOn >= fromD && t.RecordedOn <= toD).ToList();
+        var orders = db.ServiceOrder.Where(o => o.PaidAt >= from && o.PaidAt < end).ToList();
+        var refunds = db.ServiceOrder.Where(o => o.RefundedAt >= from && o.RefundedAt < end && o.RefundAmount > 0).ToList();
+
+        for (DateTime d = from; d <= to; d = d.AddDays(1))
         {
-            vm.ByCategory[c] = month.Where(o => o.Service.Category == c).Sum(o => o.TotalPaid);
+            var dd = DateOnly.FromDateTime(d);
+            bars.Add(new SalesBar
+            {
+                Start = d,
+                Rooms = entries.Where(t => t.Kind == TransactionKind.Payment && t.RecordedOn == dd).Sum(t => t.AmountCents) / 100m,
+                Services = orders.Where(o => o.PaidAt.Date == d).Sum(o => o.TotalPaid),
+                Refunds = entries.Where(t => t.Kind == TransactionKind.Refund && t.RecordedOn == dd).Sum(t => t.AmountCents) / 100m
+                          + refunds.Where(o => o.RefundedAt!.Value.Date == d).Sum(o => o.RefundAmount ?? 0)
+            });
         }
 
-        return View(vm);
+        return bars;
     }
 
     // GET: /Dashboard/History (Cleaning History)

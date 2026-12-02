@@ -69,6 +69,19 @@
         </div>
     }
 
+    @* ===================== Booking & Reservation: "Your room is ready" ===================== *@
+    @foreach (var r in Model.ReadyRooms)
+    {
+        <div class="ready-box">
+            <i class="bx bx-key"></i>
+            <div>
+                <h3>@hp.T("BkRoomReady")</h3>
+                <p>@hp.T("BkRoomReadyText")</p>
+            </div>
+            <a href="/Booking/Details/@(r.BookingRef ?? r.Code)" class="home-btn solid">@hp.T("BkCheckInNow")</a>
+        </div>
+    }
+
     <!-- jump straight to the orders or the problems -->
     <div class="jump-links">
         <a href="#orders" class="jump-link">
@@ -99,9 +112,9 @@
                 @* ===================== Booking & Reservation: each card opens the booking's details ===================== *@
                 <a href="/Booking/Details/@s.BookingRef" class="stay-card @(s.IsCurrent ? "now" : "")">
                     <p class="label">@(s.IsCurrent ? hp.T("StayingNow") : hp.T("Upcoming"))</p>
-                    <h3>@hp.T("Room") @s.RoomNumber</h3>
+                    <h3>@(s.ShowNumber ? hp.T("Room") + " " + s.RoomNumber : s.RoomType)</h3>
                     <p>@s.CheckIn.ToString("ddd d MMM") – @s.CheckOut.ToString("ddd d MMM yyyy")</p>
-                    <p class="order-small">@s.RoomType · @s.BookingRef · @s.Guests @hp.T("GuestsWord")</p>
+                    <p class="order-small">@(s.ShowNumber ? s.RoomType + " · " : "")@s.BookingRef · @s.Guests @hp.T("GuestsWord")</p>
                     <span class="stay-card-link">@hp.T("BkViewBooking") <i class="bx bx-right-arrow-alt"></i></span>
                 </a>
             }

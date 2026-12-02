@@ -1,11 +1,25 @@
-@model SalesVM
+@model SalesReportVM
 @{
-    ViewBag.Title = "Service Sales";
+    ViewBag.Title = "Sales Report";
     Layout = "_StaffLayout";
 
-    decimal maxDay = Model.LastSevenDays.Select(d => d.Sales).DefaultIfEmpty(0).Max();
-    decimal maxCategory = Model.ByCategory.Values.DefaultIfEmpty(0).Max();
-    decimal weekTotal = Model.LastSevenDays.Sum(d => d.Sales);
+    decimal maxBar = Model.Bars.Select(b => b.Total).DefaultIfEmpty(0).Max();
+    decimal maxType = Model.ByRoomType.Select(x => x.Amount).DefaultIfEmpty(0).Max();
+    decimal maxCategory = Model.ByCategory.Select(x => x.Amount).DefaultIfEmpty(0).Max();
+    decimal maxChannel = Model.ByChannel.Select(x => x.Amount).DefaultIfEmpty(0).Max();
+
+    // address of the same report (for the CSV link)
+    string query = $"from={Model.From:yyyy-MM-dd}&to={Model.To:yyyy-MM-dd}&range={Model.Range}";
+
+    var quick = new Dictionary<string, string>
+    {
+        ["today"] = "Today",
+        ["week"] = "Last 7 days",
+        ["month"] = "This month",
+        ["lastmonth"] = "Last month"
+    };
+
+    int Width(decimal value, decimal max) => max == 0 ? 0 : (int)(value * 100 / max);
 }
 
 @section Styles {
@@ -13,73 +27,154 @@
     <link rel="stylesheet" href="/css/summary.css" asp-append-version="true" />
 }
 
-<p class="sum-intro"><i class="bx bx-show"></i> Additional service sales. All amounts are in MYR.</p>
+<!-- period -->
+<div class="glass-card sum-card sales-head">
+    <div class="sum-card-head">
+        <div>
+            <h2>Sales Report</h2>
+            <span class="muted">Rooms and additional services · @Model.From.ToString("d MMM yyyy") – @Model.To.ToString("d MMM yyyy") · all amounts in MYR</span>
+        </div>
+        <div class="sales-actions">
+            <button type="button" class="pill-btn" data-print><i class="bx bx-printer"></i> Print</button>
+            <a href="/Dashboard/SalesCsv?@query" class="pill-btn"><i class="bx bx-download"></i> CSV</a>
+        </div>
+    </div>
 
-<!-- today -->
+    <div class="sales-period">
+        <div class="sales-quick">
+            @foreach (var q in quick)
+            {
+                <a href="/Dashboard/Sales?range=@q.Key" class="tab @(Model.Range == q.Key ? "active" : "")">@q.Value</a>
+            }
+        </div>
+
+        <form method="get" action="/Dashboard/Sales" class="sales-dates">
+            <input type="hidden" name="range" value="custom" />
+            <label>From <input type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd")" required /></label>
+            <label>To <input type="date" name="to" value="@Model.To.ToString("yyyy-MM-dd")" required /></label>
+            <button type="submit" class="pill-btn dark">Show</button>
+        </form>
+    </div>
+</div>
+
+<!-- money totals -->
 <div class="sum-tiles">
     <div class="glass-card summary">
-        <i class="bx bx-receipt"></i>
+        <i class="bx bx-bed"></i>
         <div>
-            <p class="summary-num">@Model.OrdersToday</p>
-            <p class="summary-label">Orders placed today</p>
+            <p class="summary-num">@Helper.RM(Model.RoomSales)</p>
+            <p class="summary-label">Room sales · @Model.RoomPayments payment(s)</p>
         </div>
     </div>
     <div class="glass-card summary">
-        <i class="bx bx-wallet"></i>
+        <i class="bx bx-receipt"></i>
         <div>
-            <p class="summary-num">@Helper.RM(Model.SalesToday)</p>
-            <p class="summary-label">Sales today</p>
+            <p class="summary-num">@Helper.RM(Model.ServiceSales)</p>
+            <p class="summary-label">Service sales · @Model.ServiceOrders order(s)</p>
         </div>
     </div>
     <div class="glass-card summary">
         <i class="bx bx-undo"></i>
         <div>
-            <p class="summary-num">@Helper.RM(Model.RefundsToday)</p>
-            <p class="summary-label">Refunds today</p>
+            <p class="summary-num">@Helper.RM(Model.Refunds)</p>
+            <p class="summary-label">Refunds (rooms @Helper.RM(Model.RoomRefunds) · services @Helper.RM(Model.ServiceRefunds))</p>
         </div>
     </div>
     <div class="glass-card summary">
-        <i class="bx bx-calendar-check"></i>
+        <i class="bx bx-wallet"></i>
         <div>
-            <p class="summary-num">@Model.ServicesDueToday</p>
-            <p class="summary-label">Services happening today</p>
+            <p class="summary-num">@Helper.RM(Model.Net)</p>
+            <p class="summary-label">Net total (sales − refunds)</p>
         </div>
     </div>
 </div>
 
-<!-- last 7 days -->
+<!-- chart -->
 <div class="glass-card sum-card">
     <div class="sum-card-head">
-        <h2>Last 7 days</h2>
-        <span class="muted">@Helper.RM(weekTotal) in total</span>
+        <h2>Sales per @Model.BarUnit</h2>
+        <span class="muted">
+            <span class="legend rooms"></span> Rooms
+            <span class="legend services"></span> Services
+        </span>
     </div>
 
-    <div class="week-chart">
-        @foreach (var d in Model.LastSevenDays)
+    @if (maxBar == 0)
+    {
+        <p class="muted">No sales in this period.</p>
+    }
+    else
+    {
+        <div class="sales-chart">
+            @foreach (var b in Model.Bars)
+            {
+                <div class="sales-col" title="@b.Label: rooms @Helper.RM(b.Rooms), services @Helper.RM(b.Services), refunds @Helper.RM(b.Refunds)">
+                    <span class="week-value">@(b.Total == 0 ? "–" : Helper.RM(b.Total))</span>
+                    <div class="sales-track">
+                        <div class="week-bar sales-services" data-height="@Width(b.Services, maxBar)"></div>
+                        <div class="week-bar sales-rooms" data-height="@Width(b.Rooms, maxBar)"></div>
+                    </div>
+                    <span class="week-orders">@b.Label</span>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<!-- breakdowns -->
+<div class="sum-grid">
+    <div class="glass-card sum-card">
+        <div class="sum-card-head">
+            <h2>Rooms by type</h2>
+            <span class="muted">@Helper.RM(Model.RoomSales)</span>
+        </div>
+        @foreach (var x in Model.ByRoomType)
         {
-            int height = maxDay == 0 ? 0 : (int)(d.Sales * 100 / maxDay);
-            <div class="week-col @(d.Day == DateTime.Today ? "today" : "")">
-                <span class="week-value">@(d.Sales == 0 ? "–" : Helper.RM(d.Sales))</span>
-                <div class="week-track"><div class="week-bar" data-height="@height"></div></div>
-                <span class="week-day">@(d.Day == DateTime.Today ? "Today" : d.Day.ToString("ddd d"))</span>
-                <span class="week-orders">@d.Orders order(s)</span>
+            <div class="bar-row">
+                <span class="bar-name">@x.Name</span>
+                <div class="bar-track"><div class="bar-fill" data-width="@Width(x.Amount, maxType)"></div></div>
+                <b class="nowrap">@Helper.RM(x.Amount)</b>
             </div>
         }
     </div>
-</div>
 
-<div class="sum-grid">
-
-    <!-- top 3 -->
     <div class="glass-card sum-card">
         <div class="sum-card-head">
-            <h2>Top services this month</h2>
-            <span class="muted">@DateTime.Today.ToString("MMMM")</span>
+            <h2>Booked through</h2>
+            <span class="muted">rooms paid in this period</span>
         </div>
+        @foreach (var x in Model.ByChannel)
+        {
+            <div class="bar-row wide-name">
+                <span class="bar-name">@x.Name <span class="muted">(@x.Count)</span></span>
+                <div class="bar-track"><div class="bar-fill" data-width="@Width(x.Amount, maxChannel)"></div></div>
+                <b class="nowrap">@Helper.RM(x.Amount)</b>
+            </div>
+        }
+    </div>
 
+    <div class="glass-card sum-card">
+        <div class="sum-card-head">
+            <h2>Services by category</h2>
+            <span class="muted">@Helper.RM(Model.ServiceSales)</span>
+        </div>
+        @foreach (var x in Model.ByCategory)
+        {
+            <div class="bar-row">
+                <span class="bar-name">@x.Name <span class="muted">(@x.Count)</span></span>
+                <div class="bar-track"><div class="bar-fill" data-width="@Width(x.Amount, maxCategory)"></div></div>
+                <b class="nowrap">@Helper.RM(x.Amount)</b>
+            </div>
+        }
+    </div>
+
+    <div class="glass-card sum-card">
+        <div class="sum-card-head">
+            <h2>Top 5 services</h2>
+        </div>
         @if (Model.TopServices.Count == 0)
         {
-            <p class="muted">No orders this month yet.</p>
+            <p class="muted">No orders in this period.</p>
         }
         else
         {
@@ -88,30 +183,49 @@
                 {
                     <li>
                         <b>@t.Name</b>
-                        <span class="muted">@t.Orders order(s) · @Helper.RM(t.Revenue)</span>
+                        <span class="muted">@t.Count order(s) · @Helper.RM(t.Amount)</span>
                     </li>
                 }
             </ol>
         }
     </div>
+</div>
 
-    <!-- by category -->
-    <div class="glass-card sum-card">
-        <div class="sum-card-head">
-            <h2>Sales by category</h2>
-            <span class="muted">@Helper.RM(Model.MonthSales) this month</span>
-        </div>
-
-        @foreach (var c in Model.ByCategory)
-        {
-            <div class="bar-row">
-                <span class="bar-name">@c.Key</span>
-                <div class="bar-track"><div class="bar-fill" data-width="@(maxCategory == 0 ? 0 : (int)(c.Value * 100 / maxCategory))"></div></div>
-                <b class="nowrap">@Helper.RM(c.Value)</b>
-            </div>
-        }
+<!-- cancellations & no-shows -->
+<div class="glass-card sum-card">
+    <div class="sum-card-head">
+        <h2>Cancellations & no-shows</h2>
+        <span class="muted">rooms that were due to arrive in this period · @Model.ArrivingRooms in total</span>
     </div>
 
+    <table class="glass-table sales-table">
+        <thead>
+            <tr>
+                <th></th>
+                <th>Rooms</th>
+                <th>Share</th>
+                <th>Money kept</th>
+                <th>Refunded</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><b>Cancelled</b></td>
+                <td>@Model.CancelledRooms</td>
+                <td>@(Model.ArrivingRooms == 0 ? "–" : (Model.CancelledRooms * 100 / Model.ArrivingRooms) + "%")</td>
+                <td>@Helper.RM(Model.CancelKept)</td>
+                <td>@Helper.RM(Model.CancelRefunded)</td>
+            </tr>
+            <tr>
+                <td><b>No-show</b></td>
+                <td>@Model.NoShowRooms</td>
+                <td>@(Model.ArrivingRooms == 0 ? "–" : (Model.NoShowRooms * 100 / Model.ArrivingRooms) + "%")</td>
+                <td>@Helper.RM(Model.NoShowKept)</td>
+                <td>@Helper.RM(0)</td>
+            </tr>
+        </tbody>
+    </table>
+    <p class="muted sales-note">Free cancellations are refunded in full; late cancellations and no-shows keep the room money.</p>
 </div>
 
 @section Scripts {

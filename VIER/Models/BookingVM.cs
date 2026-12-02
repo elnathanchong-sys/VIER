@@ -147,6 +147,36 @@ namespace VIER.Models
         public User Guest { get; set; }
     }
 
+    // guest: My bookings (one card per booking, 10 per page)
+    public class MyBookingsVM
+    {
+        public List<BookingDetailsVM> Bookings { get; set; } = [];
+        public string Tab { get; set; }                 // upcoming, past, cancelled
+        public Dictionary<string, int> Counts { get; set; } = [];
+        public PagerVM Pager { get; set; }
+    }
+
+    // "Showing 1–10 of 54 · Previous 1 2 3 Next" (guest and staff lists)
+    public class PagerVM
+    {
+        public int Page { get; set; }
+        public int PerPage { get; set; } = 10;
+        public int Total { get; set; }
+        public string Link { get; set; }                // address with {0} where the page number goes
+
+        public int Pages => Math.Max(1, (int)Math.Ceiling(Total / (double)PerPage));
+        public int From => Total == 0 ? 0 : (Page - 1) * PerPage + 1;
+        public int To => Math.Min(Page * PerPage, Total);
+        public string Url(int page) => string.Format(Link, page);
+
+        // page number from the address, kept between 1 and the last page
+        public static int Fix(int? page, int total, int perPage)
+        {
+            int pages = Math.Max(1, (int)Math.Ceiling(total / (double)perPage));
+            return Math.Clamp(page ?? 1, 1, pages);
+        }
+    }
+
     // one whole booking (all its rooms): confirmation, booking details and the printed invoice
     public class BookingDetailsVM
     {
@@ -158,6 +188,12 @@ namespace VIER.Models
         public DateTime FreeCancelUntil { get; set; }
 
         public Reservation First => Rooms[0];
+
+        // ---------- what the guest can do now (filled on the booking page) ----------
+        public Dictionary<int, string> CheckInBlocks { get; set; } = [];   // reservation id -> why not ("" = nothing to show), missing = can check in
+        public string CancelBlock { get; set; }                             // null = can cancel
+        public decimal CancelRefund { get; set; }
+        public bool FreeCancel { get; set; }
 
         // ---------- money (RM) ----------
 
@@ -207,6 +243,7 @@ namespace VIER.Models
             {
                 if (Rooms.All(r => r.Status == ReservationStatus.Cancelled)) return "Cancelled";
                 if (Rooms.Any(r => r.Status == ReservationStatus.CheckedIn)) return "StayingNow";
+                if (Rooms.All(r => r.Status == ReservationStatus.NoShow || r.Status == ReservationStatus.Cancelled)) return "NoShow";
                 if (Rooms.All(r => r.Status != ReservationStatus.Confirmed)) return "Completed";
                 return "Upcoming";
             }

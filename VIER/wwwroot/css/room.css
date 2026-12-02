@@ -87,3 +87,30 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* bookings stuck in a room under repair */
+.room-alert {
+    display: flex;
+    gap: 14px;
+    margin: 0 0 20px;
+    padding: 14px 18px;
+    background: var(--red-bg);
+    border-left: 4px solid var(--red);
+    color: var(--text);
+}
+
+    .room-alert > i {
+        color: var(--red);
+        font-size: 24px;
+    }
+
+    .room-alert p {
+        margin: 4px 0;
+        font-size: 14px;
+    }
+
+    .room-alert ul {
+        margin: 6px 0 0;
+        padding-left: 18px;
+        font-size: 14px;
+    }

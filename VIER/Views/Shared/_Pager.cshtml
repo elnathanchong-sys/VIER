@@ -1,0 +1,39 @@
+@model PagerVM
+@inject Helper hp
+@* "Showing 1–10 of 54 · Previous 1 2 3 Next" (only when there is more than one page) *@
+@if (Model.Pages > 1)
+{
+    <nav class="list-pager">
+        <span class="list-pager-info">@string.Format(hp.T("PgShowing"), Model.From, Model.To, Model.Total)</span>
+
+        @if (Model.Page > 1)
+        {
+            <a href="@Model.Url(Model.Page - 1)">@hp.T("PgPrevious")</a>
+        }
+        else
+        {
+            <span class="off">@hp.T("PgPrevious")</span>
+        }
+
+        @for (int p = 1; p <= Model.Pages; p++)
+        {
+            if (p == Model.Page)
+            {
+                <span class="now">@p</span>
+            }
+            else
+            {
+                <a href="@Model.Url(p)">@p</a>
+            }
+        }
+
+        @if (Model.Page < Model.Pages)
+        {
+            <a href="@Model.Url(Model.Page + 1)">@hp.T("PgNext")</a>
+        }
+        else
+        {
+            <span class="off">@hp.T("PgNext")</span>
+        }
+    </nav>
+}

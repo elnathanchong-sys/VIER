@@ -75,8 +75,8 @@
                 <a href="/Dashboard/Staff" title="Staff Workload" class="side-link @(controller == "Dashboard" && action == "Staff" ? "active" : "")">
                     <i class="bx bx-group"></i><span>Staff Workload</span>
                 </a>
-                <a href="/Dashboard/Sales" title="Service Sales" class="side-link @(controller == "Dashboard" && action == "Sales" ? "active" : "")">
-                    <i class="bx bx-line-chart"></i><span>Service Sales</span>
+                <a href="/Dashboard/Sales" title="Sales Report" class="side-link @(controller == "Dashboard" && action == "Sales" ? "active" : "")">
+                    <i class="bx bx-line-chart"></i><span>Sales Report</span>
                 </a>
                 <a href="/Dashboard/History" title="Cleaning History" class="side-link @(controller == "Dashboard" && action == "History" ? "active" : "")">
                     <i class="bx bx-history"></i><span>Cleaning History</span>
@@ -188,6 +188,7 @@
     <script src="/js/jquery.min.js"></script>
     <script src="/js/app.js" asp-append-version="true"></script>
     <script src="/js/flash.js" asp-append-version="true"></script>
+    <script src="/js/pager.js" asp-append-version="true"></script>
     @RenderSection("Scripts", required: false)
 </body>
 </html>

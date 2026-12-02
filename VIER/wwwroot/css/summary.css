@@ -390,3 +390,153 @@
         flex: 1;
         min-width: 180px;
     }
+
+/* ===================== Sales Report (rooms + services) ===================== */
+.sales-head .sum-card-head {
+    align-items: flex-start;
+}
+
+.sales-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.sales-period {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.sales-quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.sales-dates {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+}
+
+    .sales-dates input {
+        margin-left: 6px;
+        padding: 7px 10px;
+        background: var(--field);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        color: var(--text);
+        font-family: var(--font-body);
+    }
+
+/* stacked bars: rooms (gold) at the bottom, services on top */
+.sales-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.sales-col {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 34px;
+    text-align: center;
+}
+
+    .sales-col .week-value {
+        font-size: 11px;
+    }
+
+.sales-track {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    width: 100%;
+    max-width: 46px;
+    height: 180px;
+    border-radius: 8px;
+    background: var(--card);
+    overflow: hidden;
+}
+
+    .sales-track .week-bar {
+        border-radius: 0;
+    }
+
+.week-bar.sales-rooms {
+    background: var(--gold);
+}
+
+.week-bar.sales-services {
+    background: var(--accent-hover);
+}
+
+.legend {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin: 0 4px 0 12px;
+    border-radius: 2px;
+    vertical-align: middle;
+}
+
+    .legend.rooms {
+        background: var(--gold);
+    }
+
+    .legend.services {
+        background: var(--accent-hover);
+    }
+
+.bar-row.wide-name {
+    grid-template-columns: 210px 1fr 90px;
+}
+
+.sales-table {
+    width: 100%;
+}
+
+.sales-note {
+    margin: 12px 0 0;
+    font-size: 13px;
+}
+
+/* print / save as PDF: only the report, no menu or buttons */
+@media print {
+    .sidebar,
+    .staff-topbar,
+    .sales-actions,
+    .sales-period,
+    .toast-area {
+        display: none !important;
+    }
+
+    .staff-main {
+        margin: 0;
+        padding: 0;
+    }
+
+    .glass-card {
+        box-shadow: none;
+        break-inside: avoid;
+    }
+
+    .sales-chart {
+        overflow: visible;
+    }
+}
+
+/* dark mode: gold and accent are almost the same there, so services get grey */
+html[data-theme="dark"] .week-bar.sales-services,
+html[data-theme="dark"] .legend.services {
+    background: #6e6e6e;
+}

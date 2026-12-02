@@ -19,6 +19,18 @@ public static class BookingRules
     public const int MaxRoomsPerBooking = 5;
     public const int FreeCancelHours = 48;
 
+    // the room number is only shown to the guest once they checked in (before that: the room type)
+    public static bool ShowNumber(Reservation r)
+    {
+        return r.Status == ReservationStatus.CheckedIn || r.Status == ReservationStatus.CheckedOut;
+    }
+
+    // "Room 305" after check-in, "Deluxe Sea View" before
+    public static string RoomText(Reservation r)
+    {
+        return ShowNumber(r) ? $"Room {r.Room.Number}" : r.Room.RoomType.Name;
+    }
+
     // a reservation that still holds its room (not cancelled, not finished)
     public static bool HoldsRoom(ReservationStatus status)
     {
@@ -239,7 +251,7 @@ public static class BookingRules
                 Notes = specialRequest?.Trim() ?? "",
                 CreatedOn = today,
                 BookingRef = bookingRef,
-                ReadySeen = true,
+                ReadySeen = false,      // the guest gets "Your room is ready" on the arrival day
                 Invoice = new Invoice
                 {
                     CustomerEmail = guest.Email,

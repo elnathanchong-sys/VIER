@@ -138,6 +138,9 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
         // a staff slot may be free now
         TaskDispatcher.AssignHousekeeping(db);
 
+        // Room & Inventory: a cancelled checkout / deep clean no longer holds the room
+        TaskDispatcher.RefreshRoomStatus(db, task.RoomNumber);
+
         TempData["Info"] = $"Task for room {task.RoomNumber} was cancelled.";
         return RedirectToAction("Index", new { view });
     }
@@ -280,6 +283,9 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
 
         // you are free again, so the queue may give you the next room
         TaskDispatcher.AssignHousekeeping(db);
+
+        // Room & Inventory: a finished checkout / deep clean makes the room Ready again
+        TaskDispatcher.RefreshRoomStatus(db, task.RoomNumber);
 
         if (task.TaskType == TaskDispatcher.ServiceDelivery)
         {

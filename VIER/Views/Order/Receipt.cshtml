@@ -42,7 +42,8 @@
             </div>
             <div>
                 <p class="label">@hp.T("Stay")</p>
-                <p>@Model.BookingRef · @hp.T("Room") @Model.RoomNumber</p>
+                @* room number only after check-in (before that the room type) *@
+                <p>@Model.BookingRef · @(Model.Reservation != null && !BookingRules.ShowNumber(Model.Reservation) ? Model.Reservation.Room.RoomType.Name : hp.T("Room") + " " + Model.RoomNumber)</p>
             </div>
             <div>
                 <p class="label">@hp.T("ServiceTime")</p>

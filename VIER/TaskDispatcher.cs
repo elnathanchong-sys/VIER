@@ -152,8 +152,49 @@ public static class TaskDispatcher
         db.HousekeepingTask.Add(task);
         db.SaveChanges();
 
+        // a checkout / deep clean makes the room "Cleaning" until it is done
+        RefreshRoomStatus(db, roomNumber);
+
         AssignHousekeeping(db);
         return task;
+    }
+
+    // ===================== Room & Inventory: room status follows the work on the room =====================
+    // open repair -> Maintenance, open checkout / deep clean -> Cleaning, nothing open -> Ready
+    // call it after a cleaning task or a maintenance request is created, cancelled or completed
+    // (daily cleans and deliveries don't count, the guest is still in the room)
+    public static void RefreshRoomStatus(DB db, string roomNumber)
+    {
+        var room = db.Rooms.FirstOrDefault(r => r.Number == roomNumber);
+        if (room == null)
+        {
+            return;
+        }
+
+        bool repair = db.MaintenanceRequest.Any(r => r.RoomNumber == roomNumber &&
+                                                     (r.Status == "Queued" || r.Status == "Assigned" || r.Status == "In Progress"));
+        bool cleaning = db.HousekeepingTask.Any(t => t.RoomNumber == roomNumber &&
+                                                     (t.TaskType == "Checkout Clean" || t.TaskType == "Deep Clean") &&
+                                                     (t.Status == "Queued" || t.Status == "Assigned" || t.Status == "In Progress"));
+
+        var status = repair ? OperationalStatus.Maintenance : cleaning ? OperationalStatus.Cleaning : OperationalStatus.Ready;
+        if (room.OperationalStatus != status)
+        {
+            room.OperationalStatus = status;
+            room.Version = Guid.NewGuid();
+            db.SaveChanges();
+        }
+    }
+
+    // the open checkout / deep clean of a room (for "ready at about 3:45 pm"), null = none
+    public static HousekeepingTask? OpenRoomClean(DB db, string roomNumber)
+    {
+        return db.HousekeepingTask
+            .Where(t => t.RoomNumber == roomNumber &&
+                        (t.TaskType == "Checkout Clean" || t.TaskType == "Deep Clean") &&
+                        (t.Status == "Queued" || t.Status == "Assigned" || t.Status == "In Progress"))
+            .OrderByDescending(t => t.ReadyBy)
+            .FirstOrDefault();
     }
 
     // for the Check-in & Check-out module: call this in the check-out action after the guest has left
@@ -476,6 +517,12 @@ public static class TaskDispatcher
         // save with the next ticket number (MR-YYMMDD-###)
         db.MaintenanceRequest.Add(request);
         CodeMaker.TrySave(db, () => request.TicketNo = CodeMaker.Next(db, "MR"));
+
+        // the room can't be given to a guest while it is being repaired
+        RefreshRoomStatus(db, roomNumber);
+
+        // Booking & Reservation: guests arriving before it is fixed get another room
+        BookingLinks.MoveOffRoom(db, roomNumber, request.ReadyBy, now);
 
         AssignMaintenance(db);
         return request;

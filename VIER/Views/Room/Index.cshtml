@@ -4,6 +4,7 @@
     Layout = "_StaffLayout";
 
     string[] statuses = ["Ready", "Cleaning", "Maintenance", "Occupied"];
+    var needsRoom = ViewBag.NeedsRoom as List<Reservation> ?? new List<Reservation>();
 }
 
 @section Styles {
@@ -19,6 +20,24 @@
         </div>
         <a href="/Room/Create" class="pill-btn dark"><i class="bx bx-plus"></i> Add room</a>
     </div>
+
+    @* ===================== Booking & Reservation: guests who still need a room ===================== *@
+    @if (needsRoom.Count > 0)
+    {
+        <div class="room-alert">
+            <i class="bx bx-error"></i>
+            <div>
+                <b>@needsRoom.Count booking(s) need another room</b>
+                <p>These rooms are being repaired and no free room (same type or higher) was left to move the guests to. Please arrange a room at the front desk.</p>
+                <ul>
+                    @foreach (var r in needsRoom)
+                    {
+                        <li>@(r.BookingRef ?? r.Code) · @r.CustomerEmail · room @r.Room.Number (@r.Room.RoomType.Name) · arriving @r.CheckIn.ToString("ddd d MMM")</li>
+                    }
+                </ul>
+            </div>
+        </div>
+    }
 
     <!-- filters -->
     <form method="get" asp-action="Index" class="room-filters">
@@ -73,7 +92,7 @@
                     <th></th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody data-pager="10">
                 @foreach (var r in Model.Rooms)
                 {
                     bool occupied = Model.Occupied.Contains(r.Id);

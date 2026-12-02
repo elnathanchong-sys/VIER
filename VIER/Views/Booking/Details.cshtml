@@ -6,6 +6,10 @@
 
     var first = Model.First;
     string status = Model.StatusKey;
+
+    // rooms ready to check in right now (no reason against it)
+    var readyRooms = Model.Rooms.Where(r => r.Status == ReservationStatus.Confirmed && !Model.CheckInBlocks.ContainsKey(r.Id)).ToList();
+    var stayingRooms = Model.Rooms.Where(r => r.Status == ReservationStatus.CheckedIn).ToList();
 }
 
 @section Styles {
@@ -30,6 +34,18 @@
         </div>
         <span class="tag tag-@status.ToLower()">@hp.T(status)</span>
     </div>
+
+    @* "Your room is ready" *@
+    @foreach (var r in readyRooms)
+    {
+        <div class="ready-box">
+            <i class="bx bx-key"></i>
+            <div>
+                <h3>@hp.T("BkRoomReady")</h3>
+                <p>@hp.T("BkRoomReadyText")</p>
+            </div>
+        </div>
+    }
 
     <div class="bk-bar bk-done-bar">
         <div class="bk-bar-item"><span>@hp.T("Arrival")</span><b>@first.CheckIn.ToString("ddd d MMM yyyy")</b><small>@hp.T("BkFrom3pm")</small></div>
@@ -59,10 +75,50 @@
                 <div class="bk-done-room-text">
                     <div class="bk-done-room-top">
                         <div>
-                            <h3>@type.Name · @string.Format(hp.T("BkRoomNo"), r.Room.Number)</h3>
+                            <h3>@(type.Name)@(BookingRules.ShowNumber(r) ? " · " + string.Format(hp.T("BkRoomNo"), r.Room.Number) : "")</h3>
                             <p class="order-small">@string.Format(hp.T("BkGuestsText"), r.Adults, r.Children) · @Helper.RM(BookingDetailsVM.RoomCharge(r))</p>
                         </div>
                         <span class="tag tag-@r.Status.ToString().ToLower()">@hp.T("Res" + r.Status)</span>
+                    </div>
+
+                    <!-- check in / check out this room -->
+                    <div class="bk-room-action">
+                        @if (r.Status == ReservationStatus.Confirmed)
+                        {
+                            string? block = Model.CheckInBlocks.GetValueOrDefault(r.Id);
+                            if (block == null)
+                            {
+                                <button type="button" class="bk-dark-btn" data-open="#checkinModal-@r.Id"><i class="bx bx-key"></i> @hp.T("BkCheckIn")</button>
+                            }
+                            else if (block != "")
+                            {
+                                <p class="bk-room-msg"><i class="bx bx-time-five"></i> @block</p>
+                            }
+                        }
+                        else if (r.Status == ReservationStatus.CheckedIn)
+                        {
+                            decimal owed = BookingLinks.Balance(r);
+                            <p class="bk-room-msg">
+                                <i class="bx bx-check-circle"></i>
+                                @string.Format(hp.T("BkCheckedInAt"), r.CheckedInAt?.ToString("d MMM, h:mm tt") ?? "")
+                                · @string.Format(hp.T("BkCheckOutBy"), r.CheckOut.ToString("ddd d MMM"))
+                            </p>
+                            <button type="button" class="bk-dark-btn" data-open="#checkoutModal-@r.Id"><i class="bx bx-door-open"></i> @hp.T("BkCheckOut")</button>
+                            if (owed > 0)
+                            {
+                                @* charges the front desk added (they collect it, not the website) *@
+                                <p class="bk-room-msg warn"><i class="bx bx-wallet"></i> @string.Format(hp.T("BkBalanceNote"), Helper.RM(owed))</p>
+                            }
+                        }
+                        else if (r.Status == ReservationStatus.CheckedOut)
+                        {
+                            <p class="bk-room-msg"><i class="bx bx-door-open"></i> @string.Format(hp.T("BkCheckedOutOn"), r.ActualCheckOut?.ToString("d MMM yyyy") ?? r.CheckOut.ToString("d MMM yyyy"))</p>
+                            decimal later = BookingLinks.Balance(r);
+                            if (later > 0)
+                            {
+                                <p class="bk-room-msg warn"><i class="bx bx-wallet"></i> @string.Format(hp.T("BkBalanceNote"), Helper.RM(later))</p>
+                            }
+                        }
                     </div>
 
                     @if (extras.Count > 0)
@@ -107,6 +163,7 @@
         @if (Model.Balance > 0)
         {
             <div class="sum-line"><span>@hp.T("BkBalance")</span><b>@Helper.RM(Model.Balance)</b></div>
+            <p class="order-small"><i class="bx bx-wallet"></i> @hp.T("BkBalanceContact")</p>
         }
         @if (Model.CardText != "")
         {
@@ -116,5 +173,156 @@
         {
             <p class="order-small"><i class="bx bx-calendar-check"></i> @string.Format(hp.T("BkFreeCancel"), Model.FreeCancelUntil.ToString("ddd d MMM yyyy, h:mm tt"))</p>
         }
+
+        <!-- big buttons under the total: check in / check out every room that can be -->
+        @if (readyRooms.Count > 0)
+        {
+            <button type="button" class="home-btn solid wide" data-open="#checkinAllModal">
+                <i class="bx bx-key"></i> @(readyRooms.Count == 1 ? hp.T("BkCheckIn") : string.Format(hp.T("BkCheckInAll"), readyRooms.Count))
+            </button>
+        }
+        @if (stayingRooms.Count > 0)
+        {
+            <button type="button" class="home-btn solid wide" data-open="#checkoutAllModal">
+                <i class="bx bx-door-open"></i> @(stayingRooms.Count == 1 ? hp.T("BkCheckOut") : string.Format(hp.T("BkCheckOutAll"), stayingRooms.Count))
+            </button>
+        }
     </div>
+
+    <!-- cancel the whole booking -->
+    @if (Model.CancelBlock == null)
+    {
+        <div class="bk-cancel">
+            <div>
+                <h3>@hp.T("BkCancelTitle")</h3>
+                <p class="order-small">@(Model.FreeCancel ? hp.T("BkCancelFree") : hp.T("BkCancelLate"))</p>
+            </div>
+            <button type="button" class="home-btn line" data-open="#cancelModal">@hp.T("BkCancelBooking")</button>
+        </div>
+    }
 </section>
+
+@* ---------- pop-ups ---------- *@
+@if (Model.CancelBlock == null)
+{
+    <div class="guest-modal" id="cancelModal">
+        <div class="guest-modal-box">
+            <div class="guest-modal-head">
+                <h2>@hp.T("BkCancelBooking")</h2>
+                <button type="button" class="guest-modal-close"><i class="bx bx-x"></i></button>
+            </div>
+            <p>@string.Format(hp.T("BkCancelAsk"), Model.BookingRef, Model.Rooms.Count)</p>
+            <div class="sum-line total"><span>@hp.T("BkYouGetBack")</span><b>@Helper.RM(Model.CancelRefund)</b></div>
+            @if (!Model.FreeCancel)
+            {
+                <p class="order-small">@hp.T("BkCancelLate")</p>
+            }
+            <form asp-action="Cancel" method="post" data-loading>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.BookingRef" />
+                <button type="submit" class="home-btn solid wide danger">@hp.T("BkCancelConfirm")</button>
+            </form>
+        </div>
+    </div>
+}
+
+@* check in one room: are you sure? *@
+@foreach (var r in readyRooms)
+{
+    <div class="guest-modal" id="checkinModal-@r.Id">
+        <div class="guest-modal-box">
+            <div class="guest-modal-head">
+                <h2>@hp.T("BkCheckIn")</h2>
+                <button type="button" class="guest-modal-close"><i class="bx bx-x"></i></button>
+            </div>
+            <p>@string.Format(hp.T("BkCheckInAsk"), r.Room.RoomType.Name)</p>
+            <p class="order-small">@string.Format(hp.T("BkCheckInNote"), r.CheckOut.ToString("ddd d MMM"))</p>
+            <form asp-action="CheckIn" method="post" data-loading>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@r.Id" />
+                <button type="submit" class="home-btn solid wide">@hp.T("BkCheckInConfirm")</button>
+            </form>
+        </div>
+    </div>
+}
+
+@* the big buttons: every ready room / every room still checked in *@
+@if (readyRooms.Count > 0)
+{
+    <div class="guest-modal" id="checkinAllModal">
+        <div class="guest-modal-box">
+            <div class="guest-modal-head">
+                <h2>@hp.T("BkCheckIn")</h2>
+                <button type="button" class="guest-modal-close"><i class="bx bx-x"></i></button>
+            </div>
+            <p>@string.Format(hp.T("BkCheckInAllAsk"), readyRooms.Count)</p>
+            <ul class="bk-modal-list">
+                @foreach (var r in readyRooms)
+                {
+                    <li>@r.Room.RoomType.Name · @string.Format(hp.T("BkGuestsText"), r.Adults, r.Children)</li>
+                }
+            </ul>
+            <p class="order-small">@string.Format(hp.T("BkCheckInNote"), first.CheckOut.ToString("ddd d MMM"))</p>
+            <form asp-action="CheckInAll" method="post" data-loading>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.BookingRef" />
+                <button type="submit" class="home-btn solid wide">@hp.T("BkCheckInConfirm")</button>
+            </form>
+        </div>
+    </div>
+}
+
+@if (stayingRooms.Count > 0)
+{
+    <div class="guest-modal" id="checkoutAllModal">
+        <div class="guest-modal-box">
+            <div class="guest-modal-head">
+                <h2>@hp.T("BkCheckOut")</h2>
+                <button type="button" class="guest-modal-close"><i class="bx bx-x"></i></button>
+            </div>
+            <p>@string.Format(hp.T("BkCheckOutAllAsk"), stayingRooms.Count)</p>
+            <ul class="bk-modal-list">
+                @foreach (var r in stayingRooms)
+                {
+                    <li>@hp.T("Room") @r.Room.Number · @r.Room.RoomType.Name</li>
+                }
+            </ul>
+            @if (DateOnly.FromDateTime(DateTime.Today) < first.CheckOut)
+            {
+                <p class="order-small">@hp.T("BkEarlyNote")</p>
+            }
+            <form asp-action="CheckOutAll" method="post" data-loading>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.BookingRef" />
+                <button type="submit" class="home-btn solid wide danger">@hp.T("BkCheckOutConfirm")</button>
+            </form>
+        </div>
+    </div>
+}
+
+@* check out one room: are you sure? *@
+@foreach (var r in stayingRooms)
+{
+    <div class="guest-modal" id="checkoutModal-@r.Id">
+        <div class="guest-modal-box">
+            <div class="guest-modal-head">
+                <h2>@hp.T("BkCheckOut")</h2>
+                <button type="button" class="guest-modal-close"><i class="bx bx-x"></i></button>
+            </div>
+            <p>@string.Format(hp.T("BkCheckOutAsk"), r.Room.Number)</p>
+            @if (DateOnly.FromDateTime(DateTime.Today) < r.CheckOut)
+            {
+                <p class="order-small">@hp.T("BkEarlyNote")</p>
+            }
+            <form asp-action="CheckOut" method="post" data-loading>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@r.Id" />
+                <button type="submit" class="home-btn solid wide danger">@hp.T("BkCheckOutConfirm")</button>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="/js/booking.js" asp-append-version="true"></script>
+}

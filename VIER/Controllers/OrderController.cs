@@ -241,6 +241,7 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
         var order = db.ServiceOrder
             .Include(o => o.Service)
             .Include(o => o.Guest)
+            .Include(o => o.Reservation).ThenInclude(r => r!.Room).ThenInclude(m => m.RoomType)
             .FirstOrDefault(o => o.Id == id && o.GuestEmail == CurrentEmail());
 
         if (order == null)
@@ -264,6 +265,7 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
         string email = CurrentEmail();
         vm.CancelledOrders = ServiceRules.UnseenOrders(db, email).Include(o => o.Service).ToList();
         vm.CancelledProblems = ServiceRules.UnseenProblems(db, email).ToList();
+        vm.ReadyRooms = BookingLinks.ReadyNotices(db, email, DateTime.Now).ToList();
         return View(vm);
     }
 

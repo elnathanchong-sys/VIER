@@ -100,7 +100,7 @@
                     <th></th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody data-pager="10">
                 @foreach (var o in Model.Orders)
                 {
                     var task = Model.Tasks.GetValueOrDefault(o.Id);

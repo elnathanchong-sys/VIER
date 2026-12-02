@@ -40,7 +40,7 @@
                     <th></th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody data-pager="10">
                 @foreach (var s in Model)
                 {
                     <tr class="@(s.IsActive ? "" : "row-inactive")">

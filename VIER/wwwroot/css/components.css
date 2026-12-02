@@ -160,3 +160,44 @@ hr {
         scroll-behavior: auto !important;
     }
 }
+
+/* ---------- list pages: "Showing 1–10 of 54 · Previous 1 2 3 Next" ---------- */
+.list-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 26px 0 0;
+    font-size: 14px;
+}
+
+    .list-pager a,
+    .list-pager span {
+        min-width: 36px;
+        padding: 7px 10px;
+        border: 1px solid var(--border);
+        color: var(--text);
+        text-align: center;
+        text-decoration: none;
+    }
+
+        .list-pager a:hover {
+            border-color: var(--border-strong);
+        }
+
+    .list-pager .now {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--inverse);
+    }
+
+    .list-pager .off {
+        opacity: 0.4;
+    }
+
+    .list-pager .list-pager-info {
+        margin-right: 10px;
+        border: none;
+        color: var(--muted);
+    }
