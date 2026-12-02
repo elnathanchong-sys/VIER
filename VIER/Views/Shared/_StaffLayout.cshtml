@@ -172,7 +172,7 @@
         <div class="staff-topbar">
             <div>
                 <h1 class="staff-title">@ViewBag.Title</h1>
-                <p class="staff-date">@DateTime.Today.ToString("dddd, d MMMM yyyy")</p>
+                <p class="staff-date">@Clock.Today.ToString("dddd, d MMMM yyyy")</p>
             </div>
         </div>
 
@@ -189,6 +189,9 @@
     <script src="/js/app.js" asp-append-version="true"></script>
     <script src="/js/flash.js" asp-append-version="true"></script>
     <script src="/js/pager.js" asp-append-version="true"></script>
+
+    @* TEMPORARY: Demo clock (Demo folder); shows nothing once that folder is deleted *@
+    <partial name="~/Demo/_DemoClock.cshtml" optional="true" />
     @RenderSection("Scripts", required: false)
 </body>
 </html>

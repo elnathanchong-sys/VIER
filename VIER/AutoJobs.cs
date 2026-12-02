@@ -21,7 +21,7 @@ public class AutoJobs(IServiceScopeFactory scopes, ILogger<AutoJobs> log) : Back
                 // a new DB for every run (the DB is "scoped", it can't live as long as this job)
                 using var scope = scopes.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<DB>();
-                BookingLinks.RunAuto(db, DateTime.Now);
+                BookingLinks.RunAuto(db, Clock.Now);
             }
             catch (DbUpdateConcurrencyException)
             {

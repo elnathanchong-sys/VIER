@@ -44,7 +44,7 @@ public class RoomTypeController(DB db, IWebHostEnvironment en) : Controller
             return View("Form", model);
         }
 
-        var type = new RoomType { IsActive = true, CreatedAt = DateTime.Now };
+        var type = new RoomType { IsActive = true, CreatedAt = Clock.Now };
         CopyForm(model, type);
         db.RoomTypes.Add(type);
         db.SaveChanges();
@@ -165,7 +165,7 @@ public class RoomTypeController(DB db, IWebHostEnvironment en) : Controller
     // upcoming bookings (not finished, check-out after today) per room type
     private Dictionary<int, int> UpcomingByType()
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = DateOnly.FromDateTime(Clock.Today);
 
         return db.Reservations
             .Where(r => (r.Status == ReservationStatus.Confirmed || r.Status == ReservationStatus.CheckedIn) && r.CheckOut > today)
@@ -190,7 +190,7 @@ public class RoomTypeController(DB db, IWebHostEnvironment en) : Controller
         // a type can't hold fewer guests than a booking that is still coming
         if (model.Id != 0 && model.Capacity != null)
         {
-            var today = DateOnly.FromDateTime(DateTime.Today);
+            var today = DateOnly.FromDateTime(Clock.Today);
             int biggest = db.Reservations
                 .Where(r => r.Room.RoomTypeId == model.Id && r.CheckOut > today &&
                             (r.Status == ReservationStatus.Confirmed || r.Status == ReservationStatus.CheckedIn))

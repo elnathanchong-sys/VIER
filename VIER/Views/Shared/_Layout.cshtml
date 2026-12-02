@@ -52,6 +52,8 @@
     <script src="/js/header.js" asp-append-version="true"></script>
     <script src="/js/flash.js" asp-append-version="true"></script>
     <script src="/js/loader.js" asp-append-version="true"></script>
+    @* TEMPORARY: Demo clock (Demo folder); shows nothing once that folder is deleted *@
+    <partial name="~/Demo/_DemoClock.cshtml" optional="true" />
     @RenderSection("Scripts", required: false)
 </body>
 </html>

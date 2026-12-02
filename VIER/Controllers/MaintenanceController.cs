@@ -117,7 +117,7 @@ public class MaintenanceController(DB db, IBookingLookup bookings) : Controller
         // the record is kept, only the status changes
         request.Status = "Cancelled";
         request.CancelReason = reason;
-        request.CancelledAt = DateTime.Now;
+        request.CancelledAt = Clock.Now;
 
         if (!SaveWithCheck(request, rowVersion))
         {
@@ -156,7 +156,7 @@ public class MaintenanceController(DB db, IBookingLookup bookings) : Controller
             .ToList();
 
         // jobs fixed today
-        var today = DateTime.Today;
+        var today = Clock.Today;
         ViewBag.Done = db.MaintenanceRequest
             .Where(r => r.AssignedToEmail == email && r.Status == "Completed" && r.CompletedAt >= today)
             .OrderByDescending(r => r.CompletedAt)
@@ -189,7 +189,7 @@ public class MaintenanceController(DB db, IBookingLookup bookings) : Controller
         }
 
         request.Status = "In Progress";
-        request.StartedAt = DateTime.Now;
+        request.StartedAt = Clock.Now;
 
         if (!SaveWithCheck(request, rowVersion))
         {
@@ -226,7 +226,7 @@ public class MaintenanceController(DB db, IBookingLookup bookings) : Controller
 
         request.Status = "Completed";
         request.FixNote = fixNote;
-        request.CompletedAt = DateTime.Now;
+        request.CompletedAt = Clock.Now;
 
         if (!SaveWithCheck(request, rowVersion))
         {

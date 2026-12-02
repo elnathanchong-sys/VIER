@@ -35,7 +35,7 @@ public class ServiceBoardController(DB db, IBookingLookup bookings) : Controller
             .ToDictionary(x => x.Key, x => x.Total);
 
         // numbers at the top
-        DateTime today = DateTime.Today;
+        DateTime today = Clock.Today;
         DateTime tomorrow = today.AddDays(1);
         vm.TodayOrders = db.ServiceOrder.Count(o => o.ServiceTime >= today && o.ServiceTime < tomorrow && o.Status != "Cancelled");
         vm.WaitingToStart = db.ServiceOrder.Count(o => o.Status == "Confirmed" && o.ServiceTime < tomorrow);
@@ -107,7 +107,7 @@ public class ServiceBoardController(DB db, IBookingLookup bookings) : Controller
         }
 
         order.Status = "In Progress";
-        order.StartedAt = DateTime.Now;
+        order.StartedAt = Clock.Now;
 
         if (!SaveWithCheck(order, rowVersion))
         {
@@ -140,7 +140,7 @@ public class ServiceBoardController(DB db, IBookingLookup bookings) : Controller
         }
 
         order.Status = "Completed";
-        order.CompletedAt = DateTime.Now;
+        order.CompletedAt = Clock.Now;
 
         if (!SaveWithCheck(order, rowVersion))
         {
@@ -190,7 +190,7 @@ public class ServiceBoardController(DB db, IBookingLookup bookings) : Controller
         }
 
         // the hotel cancels -> always a full refund
-        DateTime now = DateTime.Now;
+        DateTime now = Clock.Now;
         order.Status = "Cancelled";
         order.CancelledAt = now;
         order.CancelReason = reason;

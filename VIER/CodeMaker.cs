@@ -17,7 +17,7 @@ public static class CodeMaker
     //  so callers save inside TrySave below)
     public static string Next(DB db, string prefix)
     {
-        string start = $"{prefix}-{DateTime.Now:yyMMdd}-";
+        string start = $"{prefix}-{Clock.Now:yyMMdd}-";
 
         // highest code made today (the ### part is always 3 digits, so text order = number order)
         string? last = prefix switch

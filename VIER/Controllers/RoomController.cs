@@ -22,7 +22,7 @@ public class RoomController(DB db) : Controller
             Types = db.RoomTypes.OrderBy(t => t.NightlyRateCents).ToList()
         };
 
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = DateOnly.FromDateTime(Clock.Today);
 
         // rooms with a checked-in guest show as Occupied ("Occupied" is never saved)
         vm.Occupied = db.Reservations
@@ -72,7 +72,7 @@ public class RoomController(DB db) : Controller
 
         vm.Rooms = rooms;
         // Booking & Reservation: bookings stuck in a room under repair (no free room to move them to)
-        ViewBag.NeedsRoom = BookingLinks.NeedsRoom(db, DateTime.Now);
+        ViewBag.NeedsRoom = BookingLinks.NeedsRoom(db, Clock.Now);
 
         return View(vm);
     }
@@ -236,7 +236,7 @@ public class RoomController(DB db) : Controller
     // why a room can't be deactivated or moved to another type (null = it can)
     private string? BlockReason(Room room)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = DateOnly.FromDateTime(Clock.Today);
 
         var bookings = db.Reservations
             .Where(r => r.RoomId == room.Id && r.CheckOut > today &&

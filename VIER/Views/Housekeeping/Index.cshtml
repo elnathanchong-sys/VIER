@@ -16,7 +16,7 @@
     // how many daily cleans the system made / cancelled just now
     int dailyMade = ViewBag.DailyMade is int madeCount ? madeCount : 0;
     int dailyCancelled = ViewBag.DailyCancelled is int cancelledCount ? cancelledCount : 0;
-    DateTime now = DateTime.Now;
+    DateTime now = Clock.Now;
 }
 
 @section Styles {

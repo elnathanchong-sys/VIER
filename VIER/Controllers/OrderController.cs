@@ -53,7 +53,7 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
 
         // start with the current stay (or the next one) and the first possible day
         var stay = stays.FirstOrDefault(s => s.IsCurrent) ?? stays[0];
-        DateTime earliest = DateTime.Now.AddHours(service.CutOffHours);
+        DateTime earliest = Clock.Now.AddHours(service.CutOffHours);
         if (earliest < stay.CheckIn)
         {
             earliest = stay.CheckIn;
@@ -141,13 +141,13 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
         // availability check: cut-off, inside the stay, limit
         DateTime time = model.ServiceDate!.Value.Date.Add(TimeSpan.Parse(model.ServiceSlot!));
         var others = ServiceRules.OtherOrders(db, service.Id, null);
-        string? reason = ServiceRules.CheckAvailability(service, stay, time, model.Quantity, model.Days, others, DateTime.Now);
+        string? reason = ServiceRules.CheckAvailability(service, stay, time, model.Quantity, model.Days, others, Clock.Now);
 
         if (reason != null)
         {
             // "All checks pass?" -> No: show the next available time
             ViewBag.Unavailable = reason;
-            ViewBag.NextTime = ServiceRules.NextAvailable(service, stay, model.Quantity, model.Days, others, DateTime.Now);
+            ViewBag.NextTime = ServiceRules.NextAvailable(service, stay, model.Quantity, model.Days, others, Clock.Now);
             ClearCard(model);
             FillCreateView(service, stays);
             return View(model);
@@ -170,7 +170,7 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
             CardLast4 = last4,
             Note = string.IsNullOrWhiteSpace(model.Note) ? null : model.Note.Trim(),
             Status = "Confirmed",
-            PaidAt = DateTime.Now
+            PaidAt = Clock.Now
         };
 
         // save with the next order number (SO-YYMMDD-###)
@@ -232,7 +232,7 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
         if (days < 1 || !ServiceRules.UsesDays(service.ChargeUnit)) days = 1;
 
         var others = ServiceRules.OtherOrders(db, service.Id, orderId);
-        return Json(ServiceRules.DaySlots(service, stay, date.Value, quantity, days, others, DateTime.Now));
+        return Json(ServiceRules.DaySlots(service, stay, date.Value, quantity, days, others, Clock.Now));
     }
 
     // GET: /Order/Receipt/5
@@ -265,7 +265,7 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
         string email = CurrentEmail();
         vm.CancelledOrders = ServiceRules.UnseenOrders(db, email).Include(o => o.Service).ToList();
         vm.CancelledProblems = ServiceRules.UnseenProblems(db, email).ToList();
-        vm.ReadyRooms = BookingLinks.ReadyNotices(db, email, DateTime.Now).ToList();
+        vm.ReadyRooms = BookingLinks.ReadyNotices(db, email, Clock.Now).ToList();
         return View(vm);
     }
 
@@ -321,7 +321,7 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
         }
 
         // "Before the cut-off?"
-        if (!ServiceRules.GuestCanChange(order, order.Service, DateTime.Now))
+        if (!ServiceRules.GuestCanChange(order, order.Service, Clock.Now))
         {
             TempData["Error"] = $"Too late to change {order.OrderNo}. Changes must be made {order.Service.CutOffHours} hour(s) before.";
             return RedirectToAction("MyStay");
@@ -343,11 +343,11 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
         // run the availability check again (not counting this order itself)
         DateTime newTime = newDate.Value.Date.Add(TimeSpan.Parse(newSlot));
         var others = ServiceRules.OtherOrders(db, order.ServiceId, order.Id);
-        string? reason = ServiceRules.CheckAvailability(order.Service, stay, newTime, order.Quantity, order.Days, others, DateTime.Now);
+        string? reason = ServiceRules.CheckAvailability(order.Service, stay, newTime, order.Quantity, order.Days, others, Clock.Now);
 
         if (reason != null)
         {
-            var next = ServiceRules.NextAvailable(order.Service, stay, order.Quantity, order.Days, others, DateTime.Now);
+            var next = ServiceRules.NextAvailable(order.Service, stay, order.Quantity, order.Days, others, Clock.Now);
             TempData["Error"] = next == null
                 ? $"{reason} There is no other free time during your stay."
                 : $"{reason} Next available: {next:ddd d MMM, h:mm tt}.";
@@ -395,14 +395,14 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
         }
 
         // only a Confirmed order, before the cut-off
-        if (!ServiceRules.GuestCanChange(order, order.Service, DateTime.Now))
+        if (!ServiceRules.GuestCanChange(order, order.Service, Clock.Now))
         {
             TempData["Error"] = $"{order.OrderNo} cannot be cancelled now. Please contact the front desk.";
             return RedirectToAction("MyStay");
         }
 
         // full refund only if the service is refundable
-        DateTime now = DateTime.Now;
+        DateTime now = Clock.Now;
         order.Status = "Cancelled";
         order.CancelledAt = now;
         order.CancelledByEmail = email;
@@ -456,7 +456,7 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
 
         var vm = new MyStayVM
         {
-            Now = DateTime.Now,
+            Now = Clock.Now,
             Stays = bookings.StaysFor(email)
         };
 
@@ -504,7 +504,7 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
         {
             task.Status = "Cancelled";
             task.CancelReason = reason;
-            task.CancelledAt = DateTime.Now;
+            task.CancelledAt = Clock.Now;
         }
     }
 

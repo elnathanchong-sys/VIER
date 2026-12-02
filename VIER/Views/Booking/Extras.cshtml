@@ -139,7 +139,7 @@
                                     <select name="Form.ServiceSlot" required>
                                         @foreach (var slot in ServiceRules.TimeSlots(s))
                                         {
-                                            <option value="@slot" selected="@(slot == form.ServiceSlot)">@DateTime.Today.Add(TimeSpan.Parse(slot)).ToString("h:mm tt")</option>
+                                            <option value="@slot" selected="@(slot == form.ServiceSlot)">@Clock.Today.Add(TimeSpan.Parse(slot)).ToString("h:mm tt")</option>
                                         }
                                     </select>
                                 </div>

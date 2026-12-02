@@ -50,7 +50,7 @@ public class ServiceController(DB db, IWebHostEnvironment en) : Controller
         var service = new Service
         {
             IsActive = true,
-            CreatedAt = DateTime.Now
+            CreatedAt = Clock.Now
         };
         CopyForm(model, service);
 

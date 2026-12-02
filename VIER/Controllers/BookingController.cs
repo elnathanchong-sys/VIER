@@ -40,7 +40,7 @@ public class BookingController(DB db) : Controller
 
         if (model.CheckIn != null && model.CheckOut != null)
         {
-            string? error = BookingRules.CheckDates(DateOnly.FromDateTime(model.CheckIn.Value), DateOnly.FromDateTime(model.CheckOut.Value), DateTime.Now);
+            string? error = BookingRules.CheckDates(DateOnly.FromDateTime(model.CheckIn.Value), DateOnly.FromDateTime(model.CheckOut.Value), Clock.Now);
             if (error != null)
             {
                 ModelState.AddModelError("CheckOut", error);
@@ -74,7 +74,7 @@ public class BookingController(DB db) : Controller
     // GET: /Booking/SoldOut?from=2026-12-01 (JSON for the calendar: days with no free room)
     public IActionResult SoldOut(DateTime? from)
     {
-        var start = DateOnly.FromDateTime(from ?? DateTime.Today);
+        var start = DateOnly.FromDateTime(from ?? Clock.Today);
         var days = BookingRules.SoldOutDays(db, start, start.AddDays(62));
         return Json(days.Select(d => d.ToString("yyyy-MM-dd")));
     }
@@ -323,7 +323,7 @@ public class BookingController(DB db) : Controller
             var type = db.RoomTypes.Find(cart.Rooms[model.RoomIndex].TypeId)!;
             var sameService = cart.Extras.Where(e => e.ServiceId == service.Id).ToList();
 
-            string? reason = BookingRules.CheckExtra(db, cart, extra, service, type, sameService, DateTime.Now);
+            string? reason = BookingRules.CheckExtra(db, cart, extra, service, type, sameService, Clock.Now);
             if (reason != null)
             {
                 ModelState.AddModelError("Form.ServiceSlot", reason);
@@ -417,7 +417,7 @@ public class BookingController(DB db) : Controller
 
         try
         {
-            string bookingRef = BookingRules.Create(db, guest, cart, cardType, last4, model.SpecialRequest, DateTime.Now);
+            string bookingRef = BookingRules.Create(db, guest, cart, cardType, last4, model.SpecialRequest, Clock.Now);
 
             // the booking is saved, so the cart is finished
             HttpContext.Session.Remove(CartKey);
@@ -469,7 +469,7 @@ public class BookingController(DB db) : Controller
         }
 
         // check-in / cancel buttons and messages
-        DateTime now = DateTime.Now;
+        DateTime now = Clock.Now;
         foreach (var r in vm.Rooms)
         {
             // arriving today in a room under repair: move to another free room first (the guest never sees the number)
@@ -564,9 +564,9 @@ public class BookingController(DB db) : Controller
         string code = r.BookingRef ?? r.Code;
 
         // the room is being repaired: try to give the guest another free room first
-        BookingLinks.FixRoomForArrival(db, r, DateTime.Now);
+        BookingLinks.FixRoomForArrival(db, r, Clock.Now);
 
-        string? block = BookingLinks.CheckInBlock(db, r, DateTime.Now);
+        string? block = BookingLinks.CheckInBlock(db, r, Clock.Now);
         if (block != null)
         {
             TempData["Warning"] = block == "" ? "This room can't be checked in online." : block;
@@ -575,7 +575,7 @@ public class BookingController(DB db) : Controller
 
         try
         {
-            BookingLinks.CheckIn(db, r, guest, DateTime.Now);
+            BookingLinks.CheckIn(db, r, guest, Clock.Now);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -610,7 +610,7 @@ public class BookingController(DB db) : Controller
 
         try
         {
-            BookingLinks.CheckOut(db, r, guest.Email, guest.Name, DateTime.Now);
+            BookingLinks.CheckOut(db, r, guest.Email, guest.Name, Clock.Now);
         }
         catch (DbUpdateConcurrencyException)
         {
@@ -636,7 +636,7 @@ public class BookingController(DB db) : Controller
             return RedirectToAction("Mine");
         }
 
-        DateTime now = DateTime.Now;
+        DateTime now = Clock.Now;
         List<string> numbers = [];
 
         try
@@ -693,7 +693,7 @@ public class BookingController(DB db) : Controller
         {
             foreach (var r in staying)
             {
-                BookingLinks.CheckOut(db, r, guest.Email, guest.Name, DateTime.Now);
+                BookingLinks.CheckOut(db, r, guest.Email, guest.Name, Clock.Now);
             }
         }
         catch (DbUpdateConcurrencyException)
@@ -720,7 +720,7 @@ public class BookingController(DB db) : Controller
             return RedirectToAction("Mine");
         }
 
-        DateTime now = DateTime.Now;
+        DateTime now = Clock.Now;
         string? block = BookingLinks.CancelBlock(vm.Rooms, now);
         if (block != null)
         {

@@ -21,7 +21,7 @@ public class StayInfo
 
     // the stay is over (left, never came, cancelled, or past check-out time)
     public bool HasEnded => Status == ReservationStatus.CheckedOut || Status == ReservationStatus.NoShow ||
-                            Status == ReservationStatus.Cancelled || DateTime.Now >= CheckOut;
+                            Status == ReservationStatus.Cancelled || Clock.Now >= CheckOut;
 
     // Booking & Reservation: like real hotels, the room number is only told at check-in
     // (before that the guest sees the room type, so the hotel can still move the booking to another room)

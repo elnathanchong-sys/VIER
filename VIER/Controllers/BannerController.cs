@@ -69,7 +69,7 @@ public class BannerController(DB db, IWebHostEnvironment en) : Controller
             Subtitle = string.IsNullOrWhiteSpace(subtitle) ? null : subtitle.Trim(),
             IsShown = hasRoom,
             SortOrder = lastOrder + 1,
-            UploadedAt = DateTime.Now
+            UploadedAt = Clock.Now
         });
         db.SaveChanges();
 

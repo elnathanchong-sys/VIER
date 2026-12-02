@@ -287,7 +287,7 @@
                     <li>@hp.T("Room") @r.Room.Number · @r.Room.RoomType.Name</li>
                 }
             </ul>
-            @if (DateOnly.FromDateTime(DateTime.Today) < first.CheckOut)
+            @if (DateOnly.FromDateTime(Clock.Today) < first.CheckOut)
             {
                 <p class="order-small">@hp.T("BkEarlyNote")</p>
             }
@@ -310,7 +310,7 @@
                 <button type="button" class="guest-modal-close"><i class="bx bx-x"></i></button>
             </div>
             <p>@string.Format(hp.T("BkCheckOutAsk"), r.Room.Number)</p>
-            @if (DateOnly.FromDateTime(DateTime.Today) < r.CheckOut)
+            @if (DateOnly.FromDateTime(Clock.Today) < r.CheckOut)
             {
                 <p class="order-small">@hp.T("BkEarlyNote")</p>
             }

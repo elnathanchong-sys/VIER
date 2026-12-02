@@ -99,7 +99,7 @@
                         <option value="">@hp.T("Choose")</option>
                         @foreach (var slot in slots)
                         {
-                            <option value="@slot">@DateTime.Today.Add(TimeSpan.Parse(slot)).ToString("h:mm tt")</option>
+                            <option value="@slot">@Clock.Today.Add(TimeSpan.Parse(slot)).ToString("h:mm tt")</option>
                         }
                     </select>
                     <div class="day-full" id="slotHint"><i class="bx bx-calendar-x"></i><span></span></div>

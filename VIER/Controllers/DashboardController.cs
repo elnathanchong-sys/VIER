@@ -13,7 +13,7 @@ public class DashboardController(DB db) : Controller
     // GET: /Dashboard/Index (Overview)
     public IActionResult Index()
     {
-        DateTime now = DateTime.Now;
+        DateTime now = Clock.Now;
         var tasks = TodayTasks();
         var requests = TodayRequests();
 
@@ -55,7 +55,7 @@ public class DashboardController(DB db) : Controller
     // GET: /Dashboard/Operations (Cleaning & Maintenance)
     public IActionResult Operations()
     {
-        DateTime now = DateTime.Now;
+        DateTime now = Clock.Now;
         var tasks = TodayTasks();
         var requests = TodayRequests();
 
@@ -179,7 +179,7 @@ public class DashboardController(DB db) : Controller
     // returns a message when the dates had to be fixed
     private static string? PickPeriod(ref DateTime? from, ref DateTime? to, ref string? range)
     {
-        DateTime today = DateTime.Today;
+        DateTime today = Clock.Today;
         DateTime monthStart = new DateTime(today.Year, today.Month, 1);
         string? error = null;
 
@@ -373,7 +373,7 @@ public class DashboardController(DB db) : Controller
     // every room cleaned or skipped (Do Not Disturb) on one day, with filters
     public IActionResult History(DateTime? date, string? room, string? staff)
     {
-        DateTime day = (date ?? DateTime.Today).Date;
+        DateTime day = (date ?? Clock.Today).Date;
         DateTime nextDay = day.AddDays(1);
 
         var vm = new HistoryVM
@@ -467,7 +467,7 @@ public class DashboardController(DB db) : Controller
     // open tasks + tasks finished or cancelled today (the lists are small, the rest is done in memory)
     private List<HousekeepingTask> TodayTasks()
     {
-        DateTime today = DateTime.Today;
+        DateTime today = Clock.Today;
         DateTime tomorrow = today.AddDays(1);
 
         return db.HousekeepingTask
@@ -483,7 +483,7 @@ public class DashboardController(DB db) : Controller
     // same for maintenance requests
     private List<MaintenanceRequest> TodayRequests()
     {
-        DateTime today = DateTime.Today;
+        DateTime today = Clock.Today;
         DateTime tomorrow = today.AddDays(1);
 
         return db.MaintenanceRequest
@@ -497,7 +497,7 @@ public class DashboardController(DB db) : Controller
     // orders paid today
     private List<ServiceOrder> PaidToday()
     {
-        DateTime today = DateTime.Today;
+        DateTime today = Clock.Today;
         DateTime tomorrow = today.AddDays(1);
         return db.ServiceOrder.Where(o => o.PaidAt >= today && o.PaidAt < tomorrow).ToList();
     }
@@ -505,7 +505,7 @@ public class DashboardController(DB db) : Controller
     // services that happen today (not cancelled)
     private int DueToday()
     {
-        DateTime today = DateTime.Today;
+        DateTime today = Clock.Today;
         DateTime tomorrow = today.AddDays(1);
         return db.ServiceOrder.Count(o => o.ServiceTime >= today && o.ServiceTime < tomorrow && o.Status != "Cancelled");
     }

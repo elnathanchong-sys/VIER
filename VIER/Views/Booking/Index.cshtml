@@ -45,9 +45,9 @@
 
         <!-- two-month calendar (drawn by booking.js) -->
         <div class="bk-calendar" id="calendar"
-             data-today="@DateTime.Today.ToString("yyyy-MM-dd")"
-             data-last="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")"
-             data-same-day="@(DateTime.Now.Hour < BookingRules.CheckInHour ? "yes" : "no")"
+             data-today="@Clock.Today.ToString("yyyy-MM-dd")"
+             data-last="@Clock.Today.AddYears(1).ToString("yyyy-MM-dd")"
+             data-same-day="@(Clock.Now.Hour < BookingRules.CheckInHour ? "yes" : "no")"
              data-max-nights="@BookingRules.MaxNights"
              data-months="@months"
              data-weekdays="@weekdays">

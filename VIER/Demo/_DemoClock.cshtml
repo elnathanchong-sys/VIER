@@ -1,0 +1,105 @@
+@* ===================== TEMPORARY: Demo clock (presentation only, not for the real system) ===================== *@
+@* a "skip time" panel: drag the ring, pick a day or type the time; it moves the hotel time for everyone *@
+@if (DemoClock.Enabled)
+{
+    <link rel="stylesheet" href="/DemoClock/Asset/democlock.css" />
+    var now = Clock.Now;
+    string returnUrl = Context.Request.Path + Context.Request.QueryString;
+
+    <button type="button" class="dc-pill @(DemoClock.Moved ? "moved" : "")" id="dcOpen" title="Demo clock">
+        <i class="bx bx-time-five"></i>
+        <span>@now.ToString("ddd d MMM, h:mm tt")</span>
+        @if (DemoClock.Moved)
+        {
+            <b>DEMO</b>
+        }
+    </button>
+
+    <div class="dc-modal" id="dcModal" data-now="@now.ToString("yyyy-MM-ddTHH:mm:ss")" data-real="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss")">
+        <div class="dc-box">
+            <div class="dc-head">
+                <div>
+                    <h2>Skip time</h2>
+                    <p>Demo clock · moves the hotel time for everyone (forward, or back to any time after the real time)</p>
+                </div>
+                <button type="button" class="dc-close" title="Close"><i class="bx bx-x"></i></button>
+            </div>
+
+            <div class="dc-body">
+                <!-- left: the ring (drag the handle) + typed date and time -->
+                <div class="dc-left">
+                    <div class="dc-dial">
+                        <svg viewBox="0 0 260 260" id="dcSvg">
+                            <circle class="dc-track" cx="130" cy="130" r="100" />
+                            <circle class="dc-ticks" cx="130" cy="130" r="116" />
+                            <circle class="dc-arc" id="dcArc" cx="130" cy="130" r="100" transform="rotate(-90 130 130)" />
+                            <circle class="dc-start" cx="130" cy="30" r="6" />
+                            <circle class="dc-handle" id="dcHandle" cx="130" cy="30" r="12" />
+                        </svg>
+                        <span class="dc-mark top"><i class="bx bx-time"></i> now</span>
+                        <span class="dc-mark right">+6 h</span>
+                        <span class="dc-mark bottom">+12 h</span>
+                        <span class="dc-mark left">+18 h</span>
+
+                        <div class="dc-center">
+                            <i class="bx bx-sun" id="dcIcon"></i>
+                            <b id="dcWait">Wait 0 h</b>
+                            <span id="dcFrom"></span>
+                            <span class="dc-arrow"><i class="bx bx-right-arrow-alt"></i></span>
+                            <span id="dcTo"></span>
+                        </div>
+                    </div>
+
+                    <div class="dc-type">
+                        <label>Date <input type="date" id="dcDate" /></label>
+                        <label>Time <input type="time" id="dcTime" step="300" /></label>
+                    </div>
+
+                    <div class="dc-quick">
+                        <button type="button" data-quick="minushour">−1 hour</button>
+                        <button type="button" data-quick="hour">+1 hour</button>
+                        <button type="button" data-quick="checkin">Next 3:05 PM</button>
+                        <button type="button" data-quick="checkout">Next 11:05 AM</button>
+                        <button type="button" data-quick="day">+1 day</button>
+                        <button type="button" data-quick="minusday">−1 day</button>
+                    </div>
+                </div>
+
+                <!-- right: calendar + what happens on the chosen day -->
+                <div class="dc-right">
+                    <div class="dc-cal-head">
+                        <button type="button" id="dcPrev" title="Previous month"><i class="bx bx-chevron-left"></i></button>
+                        <b id="dcMonth"></b>
+                        <button type="button" id="dcNext" title="Next month"><i class="bx bx-chevron-right"></i></button>
+                    </div>
+                    <div class="dc-cal" id="dcCal"></div>
+                    <p class="dc-legend"><span class="in"></span> arrivals <span class="out"></span> check-outs</p>
+
+                    <p class="dc-day-title" id="dcDayTitle"></p>
+                    <ul class="dc-day" id="dcDay"></ul>
+                </div>
+            </div>
+
+            <div class="dc-foot">
+                @if (DemoClock.Moved)
+                {
+                    <form asp-controller="DemoClock" asp-action="Reset" method="post" data-loading>
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <button type="submit" class="dc-btn"><i class="bx bx-reset"></i> Back to real time</button>
+                    </form>
+                }
+                <span class="dc-space"></span>
+                <button type="button" class="dc-btn dc-cancel">Cancel</button>
+                <form asp-controller="DemoClock" asp-action="Set" method="post" data-loading>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="target" id="dcTarget" />
+                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                    <button type="submit" class="dc-btn solid"><i class="bx bx-check"></i> Set time</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="/DemoClock/Asset/democlock.js"></script>
+}

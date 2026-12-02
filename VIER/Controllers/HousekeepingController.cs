@@ -127,7 +127,7 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
         // the record is kept, only the status changes
         task.Status = "Cancelled";
         task.CancelReason = reason;
-        task.CancelledAt = DateTime.Now;
+        task.CancelledAt = Clock.Now;
 
         if (!SaveWithCheck(task, rowVersion))
         {
@@ -168,7 +168,7 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
             .ToList();
 
         // tasks finished (or skipped for Do Not Disturb) today
-        var today = DateTime.Today;
+        var today = Clock.Today;
         ViewBag.Done = db.HousekeepingTask
             .Where(t => t.AssignedToEmail == email &&
                         (t.Status == "Completed" || t.Status == TaskDispatcher.SkippedDnd) &&
@@ -203,7 +203,7 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
         }
 
         task.Status = "In Progress";
-        task.StartedAt = DateTime.Now;
+        task.StartedAt = Clock.Now;
 
         // a delivery also moves the guest's order to In Progress
         TaskDispatcher.SyncServiceOrder(db, task);
@@ -246,7 +246,7 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
 
         if (task.ServiceOrder.OnTheWayAt == null)
         {
-            task.ServiceOrder.OnTheWayAt = DateTime.Now;
+            task.ServiceOrder.OnTheWayAt = Clock.Now;
             db.SaveChanges();
         }
 
@@ -270,7 +270,7 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
         }
 
         task.Status = "Completed";
-        task.CompletedAt = DateTime.Now;
+        task.CompletedAt = Clock.Now;
 
         // a delivery also completes the guest's order
         TaskDispatcher.SyncServiceOrder(db, task);
@@ -318,7 +318,7 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
 
         // the task is closed and kept in the records (CompletedAt = the time it was skipped)
         task.Status = TaskDispatcher.SkippedDnd;
-        task.CompletedAt = DateTime.Now;
+        task.CompletedAt = Clock.Now;
 
         if (!SaveWithCheck(task, rowVersion))
         {
@@ -364,7 +364,7 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
             .ToList();
 
         // the board only shows open tasks + tasks closed today (older ones are in Cleaning History)
-        DateTime today = DateTime.Today;
+        DateTime today = Clock.Today;
         var onBoard = db.HousekeepingTask
             .Where(t => t.Status == "Queued" || t.Status == "Assigned" || t.Status == "In Progress" ||
                         t.CompletedAt >= today || t.CancelledAt >= today);

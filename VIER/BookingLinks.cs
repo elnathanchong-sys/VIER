@@ -434,7 +434,7 @@ public static class BookingLinks
         }
 
         var newType = db.RoomTypes.Find(newRoom.RoomTypeId)!;
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        var today = DateOnly.FromDateTime(Clock.Now);
 
         r.Room = newRoom;
         r.RoomId = newRoom.Id;
@@ -541,7 +541,7 @@ public static class BookingLinks
         {
             task.Status = "Cancelled";
             task.CancelReason = reason;
-            task.CancelledAt = DateTime.Now;
+            task.CancelledAt = Clock.Now;
         }
     }
 }

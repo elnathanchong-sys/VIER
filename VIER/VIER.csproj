@@ -24,6 +24,11 @@
     <None Include="_ViewStart.cshtml" />
   </ItemGroup>
 
+  <!-- TEMPORARY: Demo clock files are published too (does nothing once the Demo folder is deleted) -->
+  <ItemGroup>
+    <None Update="Demo\assets\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.9" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.9">

@@ -89,7 +89,7 @@ public static class BookingRules
     // (dates are half-open: a guest leaving on the 12th and one arriving on the 12th don't clash)
     public static List<Room> FreeRooms(DB db, int typeId, DateOnly checkIn, DateOnly checkOut)
     {
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        var today = DateOnly.FromDateTime(Clock.Now);
 
         return db.Rooms
             .Where(r => r.RoomTypeId == typeId && r.IsActive &&

@@ -74,7 +74,7 @@ public static class ServiceRules
 
         TimeSpan opens = service.OpensAt ?? new TimeSpan(FirstHour, 0, 0);
         TimeSpan closes = service.ClosesAt ?? new TimeSpan(LastHour, 0, 0);
-        return DateTime.Today.Add(opens).ToString("h:mm tt") + " – " + DateTime.Today.Add(closes).ToString("h:mm tt");
+        return Clock.Today.Add(opens).ToString("h:mm tt") + " – " + Clock.Today.Add(closes).ToString("h:mm tt");
     }
 
     // true if the time is one of the half-hour slots
@@ -321,7 +321,7 @@ public static class ServiceRules
 
         // + Booking & Reservation: "your room is ready" (check in online)
         return UnseenOrders(db, email).Count() + UnseenProblems(db, email).Count() +
-               BookingLinks.ReadyNotices(db, email, DateTime.Now).Count();
+               BookingLinks.ReadyNotices(db, email, Clock.Now).Count();
     }
 
     // other orders of this service that still use up the limit
@@ -352,7 +352,7 @@ public static class ServiceRules
     // they complete by themselves once their time has passed
     public static void AutoCompleteUntracked(DB db)
     {
-        DateTime now = DateTime.Now;
+        DateTime now = Clock.Now;
 
         var confirmed = db.ServiceOrder
             .Include(o => o.Service)
@@ -569,7 +569,7 @@ public static class ServiceRules
         }
 
         DateTime endOfMonth = new DateTime(2000 + year, month, 1).AddMonths(1);
-        if (endOfMonth <= DateTime.Today)
+        if (endOfMonth <= Clock.Today)
         {
             return "This card has expired.";
         }

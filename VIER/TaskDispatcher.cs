@@ -136,7 +136,7 @@ public static class TaskDispatcher
             return null;
         }
 
-        DateTime now = DateTime.Now;
+        DateTime now = Clock.Now;
 
         var task = new HousekeepingTask
         {
@@ -227,8 +227,8 @@ public static class TaskDispatcher
     // returns how many daily cleans were made
     public static int CreateDailyCleans(DB db, IBookingLookup bookings)
     {
-        DateTime now = DateTime.Now;
-        DateTime today = DateTime.Today;
+        DateTime now = Clock.Now;
+        DateTime today = Clock.Today;
 
         // first close daily cleans that were never started in time
         CancelLateDailyCleans(db);
@@ -296,7 +296,7 @@ public static class TaskDispatcher
     // returns how many were cancelled
     public static int CancelLateDailyCleans(DB db)
     {
-        DateTime cutOff = DateTime.Now.AddHours(-DailyCancelAfterHours);
+        DateTime cutOff = Clock.Now.AddHours(-DailyCancelAfterHours);
 
         var late = db.HousekeepingTask
             .Where(t => t.TaskType == DailyService &&
@@ -308,7 +308,7 @@ public static class TaskDispatcher
         {
             task.Status = "Cancelled";
             task.CancelReason = "Not done in time (cancelled by the system)";
-            task.CancelledAt = DateTime.Now;
+            task.CancelledAt = Clock.Now;
         }
 
         if (late.Count > 0)
@@ -339,7 +339,7 @@ public static class TaskDispatcher
             Notes = notes.Length > 200 ? notes.Substring(0, 200) : notes,
             Status = "Queued",
             ReadyBy = order.ServiceTime,        // must be delivered by the time the guest asked for
-            CreatedAt = DateTime.Now,
+            CreatedAt = Clock.Now,
             ServiceOrderId = order.Id
         };
 
@@ -371,7 +371,7 @@ public static class TaskDispatcher
     // returns how many tasks were raised
     public static int EscalateHousekeeping(DB db)
     {
-        DateTime now = DateTime.Now;
+        DateTime now = Clock.Now;
 
         // waiting tasks that are not High yet
         var waiting = db.HousekeepingTask
@@ -386,7 +386,7 @@ public static class TaskDispatcher
             if (IsLate(task, now))
             {
                 task.Priority = "High";
-                task.RaisedAt = DateTime.Now;
+                task.RaisedAt = Clock.Now;
                 raised++;
             }
         }
@@ -406,7 +406,7 @@ public static class TaskDispatcher
     {
         while (true)
         {
-            DateTime dueBefore = DateTime.Now.AddHours(AssignAheadHours);
+            DateTime dueBefore = Clock.Now.AddHours(AssignAheadHours);
 
             // next task in the queue: High first, then Normal, then Low, oldest first
             // (OrderByDescending on true/false puts the "true" ones first)
@@ -444,7 +444,7 @@ public static class TaskDispatcher
 
             task.Status = "Assigned";
             task.AssignedToEmail = staff.Email;
-            task.AssignedAt = DateTime.Now;
+            task.AssignedAt = Clock.Now;
             db.SaveChanges();
         }
     }
@@ -499,7 +499,7 @@ public static class TaskDispatcher
             return null;
         }
 
-        DateTime now = DateTime.Now;
+        DateTime now = Clock.Now;
 
         var request = new MaintenanceRequest
         {
@@ -538,7 +538,7 @@ public static class TaskDispatcher
     // when the Maintenance Board opens: raise late requests to High, then give out the queue
     public static int EscalateMaintenance(DB db)
     {
-        DateTime now = DateTime.Now;
+        DateTime now = Clock.Now;
 
         var waiting = db.MaintenanceRequest
             .Where(r => (r.Status == "Queued" || r.Status == "Assigned") && r.Priority != "High")
@@ -550,7 +550,7 @@ public static class TaskDispatcher
             if (IsLate(request, now))
             {
                 request.Priority = "High";
-                request.RaisedAt = DateTime.Now;
+                request.RaisedAt = Clock.Now;
                 raised++;
             }
         }
@@ -570,7 +570,7 @@ public static class TaskDispatcher
     {
         while (true)
         {
-            DateTime dueBefore = DateTime.Now.AddHours(AssignAheadHours);
+            DateTime dueBefore = Clock.Now.AddHours(AssignAheadHours);
 
             // next request in the queue: High first, then Normal, then Low, oldest first
             var request = db.MaintenanceRequest
@@ -607,7 +607,7 @@ public static class TaskDispatcher
 
             request.Status = "Assigned";
             request.AssignedToEmail = staff.Email;
-            request.AssignedAt = DateTime.Now;
+            request.AssignedAt = Clock.Now;
             db.SaveChanges();
         }
     }
