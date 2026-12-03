@@ -779,3 +779,89 @@ html[data-theme="dark"] .staff-body {
     font-size: 13px;
     color: var(--red);
 }
+
+
+/* ===================== staff tables with fixed column widths =====================
+   <table class="glass-table fixed-cols"> + <colgroup> with <col class="w-12" /> (12 % of the table)
+   the browser no longer sizes columns by what is on the page, so page 1 and page 2 line up */
+.glass-table.fixed-cols {
+    width: 100%;
+    table-layout: fixed;
+}
+
+    .glass-table.fixed-cols td {
+        overflow-wrap: anywhere;
+    }
+
+col.w-7 {
+    width: 7%;
+}
+
+col.w-9 {
+    width: 9%;
+}
+
+col.w-10 {
+    width: 10%;
+}
+
+col.w-11 {
+    width: 11%;
+}
+
+col.w-12 {
+    width: 12%;
+}
+
+col.w-13 {
+    width: 13%;
+}
+
+col.w-14 {
+    width: 14%;
+}
+
+col.w-15 {
+    width: 15%;
+}
+
+col.w-16 {
+    width: 16%;
+}
+
+col.w-18 {
+    width: 18%;
+}
+
+col.w-19 {
+    width: 19%;
+}
+
+col.w-20 {
+    width: 20%;
+}
+
+col.w-21 {
+    width: 21%;
+}
+
+col.w-22 {
+    width: 22%;
+}
+
+col.w-26 {
+    width: 26%;
+}
+
+col.w-28 {
+    width: 28%;
+}
+
+col.w-30 {
+    width: 30%;
+}
+
+/* buttons in a narrow last column go onto two lines instead of spilling out */
+.glass-table.fixed-cols .svc-actions {
+    flex-wrap: wrap;
+}

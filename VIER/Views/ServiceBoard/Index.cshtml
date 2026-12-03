@@ -87,7 +87,18 @@
     }
     else
     {
-        <table class="glass-table">
+        <table class="glass-table fixed-cols">
+            @* fixed column widths: the columns stay put when you change page *@
+            <colgroup>
+                <col class="w-11" />
+                <col class="w-15" />
+                <col class="w-15" />
+                <col class="w-13" />
+                <col class="w-9" />
+                <col class="w-11" />
+                <col class="w-12" />
+                <col class="w-14" />
+            </colgroup>
             <thead>
                 <tr>
                     <th>Order</th>

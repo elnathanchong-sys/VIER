@@ -113,7 +113,16 @@
     }
     else
     {
-        <table class="glass-table">
+        <table class="glass-table fixed-cols">
+            @* fixed column widths: the columns stay put when you change page *@
+            <colgroup>
+                <col class="w-10" />
+                <col class="w-20" />
+                <col class="w-22" />
+                <col class="w-14" />
+                <col class="w-18" />
+                <col class="w-16" />
+            </colgroup>
             <thead>
                 <tr>
                     <th>Room</th>

@@ -540,3 +540,12 @@ html[data-theme="dark"] .week-bar.sales-services,
 html[data-theme="dark"] .legend.services {
     background: #6e6e6e;
 }
+
+/* Sales Report: money column wide enough for "RM 32,075.00", same width on every row so the bars line up */
+.bar-row.money {
+    grid-template-columns: 140px 1fr 120px;
+}
+
+    .bar-row.money.wide-name {
+        grid-template-columns: 210px 1fr 120px;
+    }

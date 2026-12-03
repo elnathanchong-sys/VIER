@@ -20,6 +20,10 @@
     };
 
     int Width(decimal value, decimal max) => max == 0 ? 0 : (int)(value * 100 / max);
+
+    // many bars (e.g. 30 days): short labels like "5.9k" so they don't run into each other (full amount on hover)
+    bool shortLabels = Model.Bars.Count > 12;
+    string Short(decimal x) => x >= 1000 ? (x / 1000).ToString("0.#") + "k" : x.ToString("0");
 }
 
 @section Styles {
@@ -109,7 +113,7 @@
             @foreach (var b in Model.Bars)
             {
                 <div class="sales-col" title="@b.Label: rooms @Helper.RM(b.Rooms), services @Helper.RM(b.Services), refunds @Helper.RM(b.Refunds)">
-                    <span class="week-value">@(b.Total == 0 ? "–" : Helper.RM(b.Total))</span>
+                    <span class="week-value">@(b.Total == 0 ? "–" : shortLabels ? Short(b.Total) : Helper.RM(b.Total))</span>
                     <div class="sales-track">
                         <div class="week-bar sales-services" data-height="@Width(b.Services, maxBar)"></div>
                         <div class="week-bar sales-rooms" data-height="@Width(b.Rooms, maxBar)"></div>
@@ -130,7 +134,7 @@
         </div>
         @foreach (var x in Model.ByRoomType)
         {
-            <div class="bar-row">
+            <div class="bar-row money">
                 <span class="bar-name">@x.Name</span>
                 <div class="bar-track"><div class="bar-fill" data-width="@Width(x.Amount, maxType)"></div></div>
                 <b class="nowrap">@Helper.RM(x.Amount)</b>
@@ -145,7 +149,7 @@
         </div>
         @foreach (var x in Model.ByChannel)
         {
-            <div class="bar-row wide-name">
+            <div class="bar-row money wide-name">
                 <span class="bar-name">@x.Name <span class="muted">(@x.Count)</span></span>
                 <div class="bar-track"><div class="bar-fill" data-width="@Width(x.Amount, maxChannel)"></div></div>
                 <b class="nowrap">@Helper.RM(x.Amount)</b>
@@ -160,7 +164,7 @@
         </div>
         @foreach (var x in Model.ByCategory)
         {
-            <div class="bar-row">
+            <div class="bar-row money">
                 <span class="bar-name">@x.Name <span class="muted">(@x.Count)</span></span>
                 <div class="bar-track"><div class="bar-fill" data-width="@Width(x.Amount, maxCategory)"></div></div>
                 <b class="nowrap">@Helper.RM(x.Amount)</b>
@@ -198,7 +202,15 @@
         <span class="muted">rooms that were due to arrive in this period · @Model.ArrivingRooms in total</span>
     </div>
 
-    <table class="glass-table sales-table">
+    <table class="glass-table sales-table fixed-cols">
+        @* fixed column widths: the columns stay put when you change page *@
+        <colgroup>
+            <col class="w-28" />
+            <col class="w-16" />
+            <col class="w-14" />
+            <col class="w-21" />
+            <col class="w-21" />
+        </colgroup>
         <thead>
             <tr>
                 <th></th>
