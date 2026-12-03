@@ -14,13 +14,34 @@ staff manage rooms, cleaning, repairs, services and sales from a separate staff 
 This README explains how to install, set up and run the system on another computer, which accounts
 to log in with, and how to test each module.
 
+HIGHLIGHTS
+----------
+
+- Online booking in 5 steps: dates → rooms → extras → details & payment → confirmation, with a live
+  total and room photos.
+- Live Service Tracker (unique feature): guests order dining, transport and experiences and watch
+  each order move from Confirmed to Completed, updated every 15 seconds.
+- Online check-in and check-out: "Your room is ready" notices, room numbers shown only after
+  check-in, automatic 11:00 am check-out.
+- One guest area with tabs: My bookings · My Stay · Order a service · Report a problem · Stay info,
+  switching without reloading the page.
+- Smart room handling: rooms under repair or taken out of use move their guests to another free room
+  (or a free upgrade) before arrival.
+- Hotel notices: when the hotel turns a service or room type off, guests are refunded and told, and
+  told again when it is back.
+- Staff boards: cleaning, maintenance and service boards with automatic task assignment, late-task
+  priority and full history.
+- Sales Report: room and service sales, refunds, cancellations and no-shows by day, week or month,
+  with Print and CSV.
+- English, Bahasa Melayu and 中文, currency display, and a dark mode.
+
 1. PROJECT INFORMATION
 ----------------------
 
   Team               Elnathan Chong Jing Cheng [Student ID] · Lee [Full name, Student ID] ·
                      Jefferson Ng Tzi Sheng [Student ID]
-  GitHub repository  [Repository URL]
-  Live website       [https://your-app-name.azurewebsites.net]
+  GitHub repository  https://github.com/elnathanchong-sys/VIER
+  Live website       https://vier-hotel-agenfjduffcbhbef.japanwest-01.azurewebsites.net
   Version tested     [Date of test] on [Windows 10/11], Visual Studio [version], .NET [version]
 
 Modules in this version
@@ -84,6 +105,7 @@ full card numbers are never saved.
     VIER/                          <- repository / submission folder
     |-- VIER.slnx                  Visual Studio solution (open this)
     |-- README.md / README.txt     This guide
+    |-- docs/images/               Screenshots shown at the top of README.md
     |-- Database/
     |   `-- vier-test-data.sql     Test and sample data (run after creating the tables)
     `-- VIER/                      The web project
@@ -113,7 +135,7 @@ Step 2: Get the project
 ~~~~~~~~~~~~~~~~~~~~~~~
 - Submitted ZIP: extract it to a short path, for example C:\Projects\VIER.
 - GitHub: open the repository, click Code → Download ZIP and extract it, or run git clone
-  [Repository URL].
+  https://github.com/elnathanchong-sys/VIER.git.
 
 Check that this file exists: C:\Projects\VIER\VIER\Program.cs
 
@@ -375,3 +397,4 @@ the code.
 - The staff front-desk module (walk-in bookings, check-in at the desk, billing) is developed
   separately and will be merged later.
 - The demo clock is for presentations only and must be removed (delete VIER\Demo) before real use.
+
