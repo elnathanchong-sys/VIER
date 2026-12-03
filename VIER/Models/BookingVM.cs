@@ -135,6 +135,7 @@ namespace VIER.Models
         public Dictionary<int, Service> ServiceById { get; set; } = [];
         public BookingExtraVM Form { get; set; } = new();
         public int? OpenServiceId { get; set; }   // re-open the form of this service after an error
+        public Dictionary<int, DateTime> FirstTimes { get; set; } = [];   // service id -> first free time in the stay
     }
 
     // step 4: pay

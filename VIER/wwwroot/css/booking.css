@@ -1323,3 +1323,26 @@ body:has(.bk-total-bar) {
 .home-btn.danger {
     border-color: var(--red);
 }
+
+/* My bookings: the card is a box; its left part opens the booking, the right part has the buttons */
+.bk-mine-link {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 22px;
+    color: inherit;
+    text-decoration: none;
+}
+
+/* "Add services" on My bookings / booking details: same look as "Add more extras", a bit shorter */
+.home-btn.line.bk-add-link {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+/* Rooms step: messages sit above the total bar so they don't cover Continue */
+body:has(.bk-total-bar) .toast-area {
+    bottom: 110px;
+}

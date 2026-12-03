@@ -23,6 +23,7 @@ document.addEventListener("DOMContentLoaded", function () {
         // month / weekday names come from the page, in the chosen language (English if missing)
         var monthNames = (calendar.data("months") || "January,February,March,April,May,June,July,August,September,October,November,December").split(",");
         var weekNames = (calendar.data("weekdays") || "Mo,Tu,We,Th,Fr,Sa,Su").split(",");
+        var dayNames = (calendar.data("weekdays-mid") || "Mon,Tue,Wed,Thu,Fri,Sat,Sun").split(",");
 
         // "2026-12-02" <-> Date (noon, so time zones never move the day)
         function toDate(text) {
@@ -48,7 +49,7 @@ document.addEventListener("DOMContentLoaded", function () {
         function nice(text) {
             var d = toDate(text);
             // weekNames start on Monday, getDay() starts on Sunday
-            return weekNames[(d.getDay() + 6) % 7] + " " + d.getDate() + " " + monthNames[d.getMonth()].substring(0, 3) + " " + d.getFullYear();
+            return dayNames[(d.getDay() + 6) % 7] + " " + d.getDate() + " " + monthNames[d.getMonth()].substring(0, 3) + " " + d.getFullYear();
         }
 
         // can the guest arrive on this day?

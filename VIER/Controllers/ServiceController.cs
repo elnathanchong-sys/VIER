@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 using VIER.Models;
 
 namespace VIER.Controllers;
@@ -152,13 +153,19 @@ public class ServiceController(DB db, IWebHostEnvironment en) : Controller
         service.IsActive = !service.IsActive;
         db.SaveChanges();
 
+        // Booking & Reservation link: orders that haven't started are cancelled and refunded, guests are told
         if (service.IsActive)
         {
-            TempData["Info"] = $"{service.Name} is active again. Guests can order it.";
+            int told = BookingLinks.ServiceTurnedOn(db, service);
+            TempData["Info"] = $"{service.Name} is active again. Guests can order it." +
+                               (told > 0 ? $" {told} guest(s) were told it is back." : "");
         }
         else
         {
-            TempData["Info"] = $"{service.Name} was deactivated. Guests can't order it, old orders are kept.";
+            string byEmail = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+            var (orders, guests) = BookingLinks.ServiceTurnedOff(db, service, byEmail, Clock.Now);
+            TempData["Info"] = $"{service.Name} was deactivated. Guests can't order it." +
+                               (orders > 0 ? $" {orders} order(s) that hadn't started were cancelled and refunded, {guests} guest(s) were told." : "");
         }
 
         return RedirectToAction("Index");

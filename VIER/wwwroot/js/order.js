@@ -1,4 +1,5 @@
-// guest: Services page tabs, order form (live total, free times, card box) and the receipt print button
+// guest: Services page tabs, order form (steps, live total, free times, card box) and the receipt print button
+// the guest tabs (guesttabs.js) can open these pages without a reload, so the page part is set up in initOrder()
 document.addEventListener("DOMContentLoaded", function () {
 
     // ---------- Services page: category tabs ----------
@@ -54,7 +55,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     $(document).on("input change", "#quantity, #days", updateTotal);
-    updateTotal();
 
     // ---------- date limits from the chosen booking (room) ----------
 
@@ -116,17 +116,27 @@ document.addEventListener("DOMContentLoaded", function () {
         slotTimer = setTimeout(loadSlots, 350);
     }
 
+    // another booking chosen: jump to the first free time in that stay
     $(document).on("change", "#stayId", function () {
         updateDates();
-        loadSlots();
+
+        var select = $("#serviceSlot");
+        $.get("/Order/FirstTime", {
+            serviceId: select.data("service"),
+            stayId: $("#stayId").val(),
+            quantity: $("#quantity").val(),
+            days: $("#days").val()
+        }, function (first) {
+            if (first && first.date) {
+                $("#serviceDate").val(first.date);
+                select.val(first.slot);
+            }
+            loadSlots();
+        }).fail(loadSlots);
     });
     $(document).on("change", "#serviceDate", loadSlots);
     $(document).on("input", "#quantity, #days", loadSlotsSoon);
 
-    if ($("#stayId").length) {
-        updateDates();
-        loadSlots();
-    }
 
     // "Use this time" puts the next available time into the form
     $(document).on("click", "#useNextTime", function () {
@@ -143,7 +153,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }, function (slots) {
             markSlots($("#serviceSlot"), slots, $("#slotHint"));
             $("#serviceSlot").val(slot);
-            $("#cardNumber").focus();
         });
     });
 
@@ -203,11 +212,115 @@ document.addEventListener("DOMContentLoaded", function () {
         $(this).find("button[type=submit]").prop("disabled", true);
     });
 
+    // ---------- order page: one step at a time ----------
+    // 2 Booking & time · 3 How many · 4 Payment (1 is the Services page, 5 the receipt)
+    // without script the whole form shows like before
+
+    var step = 2;
+
+    function goStep(n, scroll) {
+        step = n;
+        $(".ostep").removeClass("active").filter("[data-step='" + n + "']").addClass("active");
+
+        // step bar: earlier steps get a tick and can be clicked to go back
+        $("#orderSteps li[data-step]").each(function () {
+            var s = parseInt($(this).data("step"));
+            if (s < 2 || s > 4) {
+                return;
+            }
+            $(this).toggleClass("done can-go", s < n).toggleClass("current", s === n);
+            $(this).find(".bk-step-no").html(s < n ? '<i class="bx bx-check"></i>' : s);
+        });
+
+        if (scroll) {
+            var top = $("#orderSteps").offset().top - 20;
+            if ($(window).scrollTop() > top) {
+                window.scrollTo(0, top);
+            }
+        }
+    }
+
+    // the browser's own checks (required, min, max) for the boxes of this step only
+    function stepOk(n) {
+        var ok = true;
+        $(".ostep[data-step='" + n + "']").find("input, select, textarea").each(function () {
+            if (this.willValidate && !this.checkValidity()) {
+                this.reportValidity();
+                ok = false;
+                return false;
+            }
+        });
+        return ok;
+    }
+
+    function next() {
+        if (stepOk(step)) {
+            goStep(step + 1, true);
+        }
+    }
+
+    $(document).on("click", "#orderForm [data-next]", next);
+
+    $(document).on("click", "#orderForm [data-back]", function () {
+        goStep(step - 1, true);
+    });
+
+    $(document).on("click", "#orderSteps li.can-go", function () {
+        goStep(parseInt($(this).data("step")), true);
+    });
+
+    // Enter in a box before the payment step means Next (not Pay)
+    $(document).on("keydown", "#orderForm.js-steps input", function (e) {
+        if (e.key === "Enter" && step < 4) {
+            e.preventDefault();
+            next();
+        }
+    });
+
+    function initSteps() {
+        var form = $("#orderForm");
+        if (!form.length) {
+            return;
+        }
+
+        form.addClass("js-steps");
+
+        // the server sent the form back with a mistake: open the first step that has one
+        var start = 2;
+        form.find(".ostep").each(function () {
+            var errors = $(this).find(".field-error").filter(function () {
+                return $.trim($(this).text()) !== "";
+            });
+            if (errors.length) {
+                start = parseInt($(this).data("step"));
+                return false;
+            }
+        });
+
+        goStep(start, false);
+    }
+
     // ---------- receipt ----------
 
     $(document).on("click", "[data-print]", function () {
         window.print();
     });
+
+    // ---------- set up the page (first load, or opened from the guest tabs) ----------
+
+    function initOrder() {
+        updateTotal();
+
+        if ($("#stayId").length) {
+            updateDates();
+            loadSlots();
+        }
+
+        initSteps();
+    }
+
+    initOrder();
+    $(document).on("guestpane:loaded", initOrder);
 
 });
 

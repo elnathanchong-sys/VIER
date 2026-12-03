@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,12 @@ public class BookingController(DB db) : Controller
     // GET: /Booking/Index (typeId: "Reserve" was pressed on a room before choosing dates)
     public IActionResult Index(int? typeId)
     {
+        var notGuest = NeedGuest(typeId == null ? "/Booking/Index" : "/Booking/Index?typeId=" + typeId);
+        if (notGuest != null)
+        {
+            return notGuest;
+        }
+
         ViewBag.TypeId = typeId;
         var cart = LoadCart();
         var model = new BookingDatesVM
@@ -36,6 +43,12 @@ public class BookingController(DB db) : Controller
     [ValidateAntiForgeryToken]
     public IActionResult Index(BookingDatesVM model, int? typeId)
     {
+        var notGuest = NeedGuest("/Booking/Index");
+        if (notGuest != null)
+        {
+            return notGuest;
+        }
+
         ViewBag.TypeId = typeId;
 
         if (model.CheckIn != null && model.CheckOut != null)
@@ -99,6 +112,12 @@ public class BookingController(DB db) : Controller
     [ValidateAntiForgeryToken]
     public IActionResult Occupancy(int adults, int children)
     {
+        var notGuest = NeedGuest("/Booking/Rooms");
+        if (notGuest != null)
+        {
+            return notGuest;
+        }
+
         var cart = LoadCart();
         cart.Adults = Math.Clamp(adults, 1, 6);
         cart.Children = Math.Clamp(children, 0, 5);
@@ -112,6 +131,12 @@ public class BookingController(DB db) : Controller
     [ValidateAntiForgeryToken]
     public IActionResult Reserve(int typeId)
     {
+        var notGuest = NeedGuest("/Booking/Rooms");
+        if (notGuest != null)
+        {
+            return notGuest;
+        }
+
         var cart = LoadCart();
         if (!cart.HasDates)
         {
@@ -182,6 +207,12 @@ public class BookingController(DB db) : Controller
     [ValidateAntiForgeryToken]
     public IActionResult AddRoom()
     {
+        var notGuest = NeedGuest("/Booking/Rooms");
+        if (notGuest != null)
+        {
+            return notGuest;
+        }
+
         var cart = LoadCart();
         if (cart.Rooms.Count >= BookingRules.MaxRoomsPerBooking)
         {
@@ -203,6 +234,12 @@ public class BookingController(DB db) : Controller
     [ValidateAntiForgeryToken]
     public IActionResult EditRoom(int index)
     {
+        var notGuest = NeedGuest("/Booking/Rooms");
+        if (notGuest != null)
+        {
+            return notGuest;
+        }
+
         var cart = LoadCart();
         if (index >= 0 && index < cart.Rooms.Count)
         {
@@ -264,6 +301,12 @@ public class BookingController(DB db) : Controller
     // GET: /Booking/Extras
     public IActionResult Extras()
     {
+        var notGuest = NeedGuest("/Booking/Extras");
+        if (notGuest != null)
+        {
+            return notGuest;
+        }
+
         var cart = LoadCart();
         if (!cart.HasDates || cart.Rooms.Count == 0)
         {
@@ -279,6 +322,12 @@ public class BookingController(DB db) : Controller
     [ValidateAntiForgeryToken]
     public IActionResult AddExtra([Bind(Prefix = "Form")] BookingExtraVM model)
     {
+        var notGuest = NeedGuest("/Booking/Extras");
+        if (notGuest != null)
+        {
+            return notGuest;
+        }
+
         var cart = LoadCart();
         if (!cart.HasDates || cart.Rooms.Count == 0)
         {
@@ -494,8 +543,10 @@ public class BookingController(DB db) : Controller
     public IActionResult Mine(string? tab, int? page)
     {
         const int perPage = 10;
-        tab = tab == "past" || tab == "cancelled" ? tab : "upcoming";
         string email = CurrentEmail();
+
+        // "Your room is ready" boxes (until the guest checks in)
+        ViewBag.ReadyRooms = BookingLinks.ReadyNotices(db, email, Clock.Now).ToList();
 
         var rooms = db.Reservations
             .Include(r => r.Room).ThenInclude(m => m.RoomType)
@@ -523,11 +574,18 @@ public class BookingController(DB db) : Controller
 
         // which tab each booking belongs to
         string TabOf(BookingDetailsVM b) => b.StatusKey == "Cancelled" ? "cancelled"
-                                          : b.StatusKey == "Upcoming" || b.StatusKey == "StayingNow" ? "upcoming"
+                                          : b.StatusKey == "StayingNow" ? "now"
+                                          : b.StatusKey == "Upcoming" ? "upcoming"
                                           : "past";
 
+        // no tab chosen: "Now" if the guest is staying, else "Upcoming"
+        if (tab != "now" && tab != "upcoming" && tab != "past" && tab != "cancelled")
+        {
+            tab = all.Any(b => TabOf(b) == "now") ? "now" : "upcoming";
+        }
+
         var list = all.Where(b => TabOf(b) == tab).ToList();
-        list = tab == "upcoming"
+        list = tab == "upcoming" || tab == "now"
             ? list.OrderBy(b => b.First.CheckIn).ToList()
             : list.OrderByDescending(b => b.First.CheckIn).ToList();
 
@@ -539,6 +597,7 @@ public class BookingController(DB db) : Controller
             Bookings = list.Skip((pageNo - 1) * perPage).Take(perPage).ToList(),
             Counts = new Dictionary<string, int>
             {
+                ["now"] = all.Count(b => TabOf(b) == "now"),
                 ["upcoming"] = all.Count(b => TabOf(b) == "upcoming"),
                 ["past"] = all.Count(b => TabOf(b) == "past"),
                 ["cancelled"] = all.Count(b => TabOf(b) == "cancelled")
@@ -767,6 +826,25 @@ public class BookingController(DB db) : Controller
 
     // ===================== helpers =====================
 
+    // Booking & Reservation: only a signed-in guest can reserve (anyone may look at the rooms).
+    // Signed out: sign in first, then come back here. Staff account: told to use a guest account.
+    private IActionResult? NeedGuest(string backTo)
+    {
+        if (User.IsInRole("Guest"))
+        {
+            return null;
+        }
+
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            TempData["Warning"] = "Rooms are reserved with a guest account. Please sign in as a guest.";
+            return RedirectToAction("Rooms");
+        }
+
+        TempData["Info"] = "Please sign in or join as a guest to reserve a room.";
+        return Challenge(new AuthenticationProperties { RedirectUri = backTo });
+    }
+
     // one room (reservation) of the signed-in guest, with its room and invoice
     private Reservation? FindRoom(int id)
     {
@@ -880,14 +958,38 @@ public class BookingController(DB db) : Controller
     private BookingExtrasVM BuildExtras(BookingCart cart)
     {
         var services = db.Service.Where(s => s.IsActive).OrderBy(s => s.Category).ThenBy(s => s.Name).ToList();
+        var types = AllTypes();
+
+        // each service's form starts on its first free time in the stay (room 1, 1 person / item, 1 day)
+        // e.g. breakfast: the morning after check-in, not check-in day (check-in is 3 pm)
+        Dictionary<int, DateTime> firstTimes = [];
+        if (cart.HasDates && cart.Rooms.Count > 0 && types.TryGetValue(cart.Rooms[0].TypeId, out var firstType))
+        {
+            var stay = BookingRules.CartStay(cart, 0, firstType);
+            foreach (var s in services)
+            {
+                var others = ServiceRules.OtherOrders(db, s.Id, null);
+                foreach (var e in cart.Extras.Where(e => e.ServiceId == s.Id))
+                {
+                    others.Add(new ServiceOrder { ServiceId = s.Id, ServiceTime = e.Time, Quantity = e.Quantity, Days = e.Days, Status = "Confirmed" });
+                }
+
+                DateTime? first = ServiceRules.NextAvailable(s, stay, 1, 1, others, Clock.Now);
+                if (first != null)
+                {
+                    firstTimes[s.Id] = first.Value;
+                }
+            }
+        }
 
         return new BookingExtrasVM
         {
             Cart = cart,
             Services = services,
-            Types = AllTypes(),
+            Types = types,
             ServiceById = db.Service.ToDictionary(s => s.Id),
-            Form = new BookingExtraVM { ServiceDate = cart.CheckIn?.ToDateTime(TimeOnly.MinValue) }
+            Form = new BookingExtraVM { ServiceDate = cart.CheckIn?.ToDateTime(TimeOnly.MinValue) },
+            FirstTimes = firstTimes
         };
     }
 

@@ -23,9 +23,15 @@
 @section Styles {
     <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
     <link rel="stylesheet" href="/css/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
 }
 
+<partial name="_GuestTabs" model="@("order")" />
+
 <section class="order-page">
+    <!-- 1 Service (done) · 2 Booking & time · 3 How many · 4 Payment · 5 Confirmation -->
+    <partial name="_Steps" model="2" />
+
     <a href="/Order/Index" class="back-link"><i class="bx bx-arrow-back"></i> @hp.T("AllServices")</a>
 
     <div class="order-layout">
@@ -64,19 +70,26 @@
 
             <div asp-validation-summary="ModelOnly" class="field-error"></div>
 
-            <!-- 1. when -->
-            <h2 class="form-step"><span>1</span> @hp.T("StepWhen")</h2>
+            <!-- 2. booking and time -->
+            <div class="ostep" data-step="2">
+            <h2 class="form-step"><span>2</span> @hp.T("OsStepWhen")</h2>
 
             <div class="field">
                 <label asp-for="StayId">@hp.T("Booking")</label>
-                <select asp-for="StayId" id="stayId">
-                    @foreach (var s in stays)
+                @* Booking & Reservation: grouped so the guest sees which stay is now and which is later *@
+                <select asp-for="StayId" id="stayId" required>
+                    @foreach (var group in stays.GroupBy(s => s.IsCurrent).OrderByDescending(g => g.Key))
                     {
-                        <option value="@s.ReservationId"
-                                data-checkin="@s.CheckIn.ToString("yyyy-MM-dd")"
-                                data-checkout="@s.CheckOut.ToString("yyyy-MM-dd")">
-                            @s.Label (@s.Guests @hp.T("GuestsWord"))
-                        </option>
+                        <optgroup label="@(group.Key ? hp.T("StayingNow") : hp.T("Upcoming"))">
+                            @foreach (var s in group)
+                            {
+                                <option value="@s.ReservationId"
+                                        data-checkin="@s.CheckIn.ToString("yyyy-MM-dd")"
+                                        data-checkout="@s.CheckOut.ToString("yyyy-MM-dd")">
+                                    @(group.Key ? hp.T("StayingNow") : hp.T("Upcoming")) · @s.Label (@s.Guests @hp.T("GuestsWord"))
+                                </option>
+                            }
+                        </optgroup>
                     }
                 </select>
                 <span asp-validation-for="StayId" class="field-error"></span>
@@ -85,13 +98,13 @@
             <div class="field-row">
                 <div class="field">
                     <label asp-for="ServiceDate">@hp.T("Date")</label>
-                    <input asp-for="ServiceDate" type="date" id="serviceDate" />
+                    <input asp-for="ServiceDate" type="date" id="serviceDate" required />
                     <span asp-validation-for="ServiceDate" class="field-error"></span>
                 </div>
                 <div class="field">
                     <label asp-for="ServiceSlot">@hp.T("Time")</label>
                     <!-- order.js asks the server which times are free and greys out the rest -->
-                    <select asp-for="ServiceSlot" id="serviceSlot"
+                    <select asp-for="ServiceSlot" id="serviceSlot" required
                             data-url="/Order/Slots"
                             data-service="@service.Id"
                             data-full="@hp.T("Full")"
@@ -107,13 +120,20 @@
                 </div>
             </div>
 
-            <!-- 2. how many -->
-            <h2 class="form-step"><span>2</span> @hp.T("StepHowMany")</h2>
+            <div class="ostep-nav">
+                <a href="/Order/Index?stayId=@Model.StayId" class="home-btn line">@hp.T("Back")</a>
+                <button type="button" class="home-btn solid" data-next>@hp.T("Continue")</button>
+            </div>
+            </div>
+
+            <!-- 3. how many -->
+            <div class="ostep" data-step="3">
+            <h2 class="form-step"><span>3</span> @hp.T("StepHowMany")</h2>
 
             <div class="field-row">
                 <div class="field">
                     <label asp-for="Quantity">@hp.T(ServiceRules.QuantityWord(service.ChargeUnit))</label>
-                    <input asp-for="Quantity" type="number" min="1" max="@service.MaxPerOrder" id="quantity" />
+                    <input asp-for="Quantity" type="number" min="1" max="@service.MaxPerOrder" id="quantity" required />
                     <span class="field-hint">@string.Format(hp.T("UpTo"), service.MaxPerOrder)@(perPerson ? hp.T("NotMoreThanGuests") : "")</span>
                     <span asp-validation-for="Quantity" class="field-error"></span>
                 </div>
@@ -122,7 +142,7 @@
                 {
                     <div class="field">
                         <label asp-for="Days">@hp.T(ServiceRules.DaysWord(service.ChargeUnit))</label>
-                        <input asp-for="Days" type="number" min="1" id="days" />
+                        <input asp-for="Days" type="number" min="1" id="days" required />
                         <span class="field-hint">@hp.T("StartingOnDate")</span>
                         <span asp-validation-for="Days" class="field-error"></span>
                     </div>
@@ -139,14 +159,21 @@
                 <span asp-validation-for="Note" class="field-error"></span>
             </div>
 
-            <!-- 3. payment -->
-            <h2 class="form-step"><span>3</span> @hp.T("StepPayment")</h2>
+            <div class="ostep-nav">
+                <button type="button" class="home-btn line" data-back>@hp.T("Back")</button>
+                <button type="button" class="home-btn solid" data-next>@hp.T("Continue")</button>
+            </div>
+            </div>
+
+            <!-- 4. payment -->
+            <div class="ostep" data-step="4">
+            <h2 class="form-step"><span>4</span> @hp.T("StepPayment")</h2>
             <p class="order-small"><i class="bx bx-lock-alt"></i> @hp.T("SimulatedPayment")</p>
 
             <div class="field">
                 <label asp-for="CardNumber">@hp.T("CardNumber")</label>
                 <div class="card-box">
-                    <input asp-for="CardNumber" id="cardNumber" inputmode="numeric" maxlength="19" autocomplete="off" placeholder="1234 5678 9012 3456" />
+                    <input asp-for="CardNumber" id="cardNumber" inputmode="numeric" maxlength="19" autocomplete="off" placeholder="1234 5678 9012 3456" required />
                     <span class="card-type" id="cardType"></span>
                 </div>
                 <span asp-validation-for="CardNumber" class="field-error"></span>
@@ -155,17 +182,23 @@
             <div class="field-row">
                 <div class="field">
                     <label asp-for="CardExpiry">@hp.T("Expiry")</label>
-                    <input asp-for="CardExpiry" id="cardExpiry" maxlength="5" autocomplete="off" placeholder="MM/YY" />
+                    <input asp-for="CardExpiry" id="cardExpiry" maxlength="5" autocomplete="off" placeholder="MM/YY" required />
                     <span asp-validation-for="CardExpiry" class="field-error"></span>
                 </div>
                 <div class="field">
                     <label asp-for="CardCvv">CVV</label>
-                    <input asp-for="CardCvv" type="password" maxlength="3" inputmode="numeric" autocomplete="off" placeholder="123" />
+                    <input asp-for="CardCvv" type="password" maxlength="3" inputmode="numeric" autocomplete="off" placeholder="123" required />
                     <span asp-validation-for="CardCvv" class="field-error"></span>
                 </div>
             </div>
 
-            <button type="submit" class="home-btn solid wide">@hp.T("Pay") <span id="payTotal"></span></button>
+            <div class="ostep-nav">
+                <button type="button" class="home-btn line" data-back>@hp.T("Back")</button>
+                <button type="submit" class="home-btn solid">@hp.T("Pay") <span id="payTotal"></span></button>
+            </div>
+            <!-- no script: one Pay button under the whole form -->
+            <button type="submit" class="home-btn solid wide ostep-pay-nojs">@hp.T("Pay")</button>
+            </div>
         </form>
 
         <!-- summary on the right -->

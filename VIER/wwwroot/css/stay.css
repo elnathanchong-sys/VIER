@@ -36,13 +36,13 @@
     gap: 20px;
 }
 
-.stay-card {
+.stay-info-page .stay-card {
     padding: 22px 24px;
     background: var(--surface);
     border: 1px solid var(--border);
 }
 
-    .stay-card h2 {
+    .stay-info-page .stay-card h2 {
         display: flex;
         align-items: center;
         gap: 8px;
@@ -52,13 +52,13 @@
         font-weight: 500;
     }
 
-        .stay-card h2 i {
+        .stay-info-page .stay-card h2 i {
             color: var(--gold);
             font-size: 22px;
         }
 
 /* one line: name on the left, value on the right */
-.stay-row {
+.stay-info-page .stay-row {
     display: flex;
     justify-content: space-between;
     gap: 12px;
@@ -66,7 +66,7 @@
     font-size: 15px;
 }
 
-    .stay-row a {
+    .stay-info-page .stay-row a {
         color: inherit;
     }
 

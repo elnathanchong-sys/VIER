@@ -9,10 +9,13 @@
     string returnUrl = Context.Request.Path + Context.Request.QueryString;
 
     // guests: how many hotel cancellations they haven't seen yet (red dot on the user menu)
-    int notices = 0;
+    int notices = 0, bookingNotices = 0, stayNotices = 0;
     if (User.Identity != null && User.Identity.IsAuthenticated && User.IsInRole("Guest"))
     {
-        notices = ServiceRules.NoticeCount(db, User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "");
+        string email = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
+        bookingNotices = ServiceRules.BookingNoticeCount(db, email);
+        stayNotices = ServiceRules.StayNoticeCount(db, email);
+        notices = bookingNotices + stayNotices;
     }
 
     string lang = hp.CurrentLanguage();
@@ -99,15 +102,22 @@
                         @if (User.IsInRole("Guest"))
                         {
                             @* ===================== Booking & Reservation: the guest's bookings ===================== *@
-                            <a href="/Booking/Mine">@hp.T("MyBookings")</a>
-                            <a href="/Order/Index">@hp.T("OrderService")</a>
-                            <a href="/Order/MyStay">
-                                @hp.T("MyStay")
-                                @if (notices > 0)
+                            @* same order as the guest tabs *@
+                            <a href="/Booking/Mine">
+                                @hp.T("MyBookings")
+                                @if (bookingNotices > 0)
                                 {
-                                    <span class="notice-count">@notices</span>
+                                    <span class="notice-count">@bookingNotices</span>
                                 }
                             </a>
+                            <a href="/Order/MyStay">
+                                @hp.T("MyStay")
+                                @if (stayNotices > 0)
+                                {
+                                    <span class="notice-count">@stayNotices</span>
+                                }
+                            </a>
+                            <a href="/Order/Index">@hp.T("OrderService")</a>
                             <a href="/Problem/Report">@hp.T("ReportProblem")</a>
                             <a href="/Stay/Info">@hp.T("StayInfo")</a>
                         }

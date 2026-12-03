@@ -15,7 +15,7 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
 
     // GET: /Order/Index (the public Services page, everyone can see it)
     [AllowAnonymous]
-    public IActionResult Index()
+    public IActionResult Index(int? stayId)
     {
         // only active services are shown
         var services = db.Service
@@ -29,13 +29,16 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
         ViewBag.IsStaff = User.Identity != null && User.Identity.IsAuthenticated && !isGuest;
         ViewBag.HasStay = isGuest && bookings.StaysFor(CurrentEmail()).Count > 0;
 
+        // Booking & Reservation: came from a booking ("Add services"): the order form starts with that booking
+        ViewBag.StayId = stayId;
+
         return View(services);
     }
 
     // ===================== create (Figure 2.5) =====================
 
-    // GET: /Order/Create/5
-    public IActionResult Create(int id)
+    // GET: /Order/Create/5?stayId=12 (stayId = the booking the guest came from, it is chosen first)
+    public IActionResult Create(int id, int? stayId)
     {
         var service = db.Service.Find(id);
         if (service == null || !service.IsActive)
@@ -51,19 +54,23 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
             return RedirectToAction("Index");
         }
 
-        // start with the current stay (or the next one) and the first possible day
-        var stay = stays.FirstOrDefault(s => s.IsCurrent) ?? stays[0];
+        // start with the booking the guest came from, else the current stay (or the next one)
+        var stay = stays.FirstOrDefault(s => s.ReservationId == stayId) ?? stays.FirstOrDefault(s => s.IsCurrent) ?? stays[0];
         DateTime earliest = Clock.Now.AddHours(service.CutOffHours);
         if (earliest < stay.CheckIn)
         {
             earliest = stay.CheckIn;
         }
 
+        // start on the first free time of the stay (e.g. breakfast the morning after a 3 pm check-in)
+        DateTime? first = ServiceRules.NextAvailable(service, stay, 1, 1, ServiceRules.OtherOrders(db, service.Id, null), Clock.Now);
+
         var model = new OrderVM
         {
             ServiceId = service.Id,
             StayId = stay.ReservationId,
-            ServiceDate = earliest.Date,
+            ServiceDate = (first ?? earliest).Date,
+            ServiceSlot = first?.ToString("HH:mm"),
             Quantity = 1,
             Days = 1
         };
@@ -184,7 +191,24 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
         }
 
         TempData["Info"] = $"Payment successful. Your order {order.OrderNo} is confirmed.";
-        return RedirectToAction("Receipt", new { id = order.Id });
+        // done = 1: the receipt shows the step bar at step 5 (Confirmation)
+        return RedirectToAction("Receipt", new { id = order.Id, done = 1 });
+    }
+
+    // GET: /Order/FirstTime (the order form asks for the first free time when another booking is chosen)
+    // returns { date: "2026-12-15", slot: "07:00" } or { date: null } when nothing is free
+    public IActionResult FirstTime(int serviceId, int stayId, int quantity, int days)
+    {
+        var service = db.Service.Find(serviceId);
+        var stay = bookings.StaysFor(CurrentEmail()).FirstOrDefault(s => s.ReservationId == stayId);
+        if (service == null || stay == null)
+        {
+            return Json(new { date = (string?)null });
+        }
+
+        DateTime? first = ServiceRules.NextAvailable(service, stay, Math.Max(quantity, 1), Math.Max(days, 1),
+                                                     ServiceRules.OtherOrders(db, service.Id, null), Clock.Now);
+        return Json(new { date = first?.ToString("yyyy-MM-dd"), slot = first?.ToString("HH:mm") });
     }
 
     // GET: /Order/Slots (the time dropdown asks which times are still free)
@@ -235,9 +259,11 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
         return Json(ServiceRules.DaySlots(service, stay, date.Value, quantity, days, others, Clock.Now));
     }
 
-    // GET: /Order/Receipt/5
-    public IActionResult Receipt(int id)
+    // GET: /Order/Receipt/5 (?done=1 straight after paying)
+    public IActionResult Receipt(int id, int? done)
     {
+        ViewBag.Done = done == 1;
+
         var order = db.ServiceOrder
             .Include(o => o.Service)
             .Include(o => o.Guest)
@@ -255,17 +281,17 @@ public class OrderController(DB db, IBookingLookup bookings) : Controller
 
     // ===================== view + Live Service Tracker (Figures 2.6 and 2.9) =====================
 
-    // GET: /Order/MyStay
-    public IActionResult MyStay()
+    // GET: /Order/MyStay?view=problems (which list opens: Service orders or Problems)
+    public IActionResult MyStay(string? view)
     {
         ViewBag.Slots = ServiceRules.TimeSlots();
+        ViewBag.View = view == "problems" ? "problems" : "orders";
 
         // the cancel notices are only shown on the page itself, not in the 15-second refresh
         var vm = BuildMyStay();
         string email = CurrentEmail();
         vm.CancelledOrders = ServiceRules.UnseenOrders(db, email).Include(o => o.Service).ToList();
         vm.CancelledProblems = ServiceRules.UnseenProblems(db, email).ToList();
-        vm.ReadyRooms = BookingLinks.ReadyNotices(db, email, Clock.Now).ToList();
         return View(vm);
     }
 

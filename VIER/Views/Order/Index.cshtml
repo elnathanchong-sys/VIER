@@ -14,11 +14,24 @@
 }
 
 @section Styles {
+    @* every guest tab page loads the same styles and scripts, so the tabs can switch without a reload *@
     <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
     <link rel="stylesheet" href="/css/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/stay.css" asp-append-version="true" />
 }
 
+<partial name="_GuestTabs" model="@("order")" />
+
+<div id="guestPane" data-hub data-tab="order">
+
 <section class="order-page">
+
+    <!-- ordering a service: 1 Service · 2 Booking & time · 3 How many · 4 Payment · 5 Confirmation -->
+    @if (isGuest && hasStay)
+    {
+        <partial name="_Steps" model="1" />
+    }
 
     <!-- title -->
     <div class="order-head">
@@ -133,7 +146,7 @@
                         <!-- the button depends on who is looking -->
                         @if (isGuest && hasStay)
                         {
-                            <a href="/Order/Create/@s.Id" class="home-btn solid">@hp.T("Order")</a>
+                            <a href="/Order/Create/@s.Id@(ViewBag.StayId != null ? "?stayId=" + ViewBag.StayId : "")" class="home-btn solid">@hp.T("Order")</a>
                         }
                         else if (isGuest)
                         {
@@ -155,6 +168,10 @@
     }
 </section>
 
+</div>
+
 @section Scripts {
     <script src="/js/order.js" asp-append-version="true"></script>
+    <script src="/js/mystay.js" asp-append-version="true"></script>
+    <script src="/js/guesttabs.js" asp-append-version="true"></script>
 }

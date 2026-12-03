@@ -51,4 +51,31 @@ document.addEventListener("DOMContentLoaded", function () {
 
         show();
     });
+
+    // ---------- stay in the same place ----------
+    // clicking a tab, filter or page link that opens the same page again, or sending a form that comes
+    // back to it (search, assign, cancel ...), keeps the page scrolled where it was
+    var saved = sessionStorage.getItem("staffScroll");
+    if (saved) {
+        sessionStorage.removeItem("staffScroll");
+        var parts = saved.split("|");
+        if (parts[0] === location.pathname) {
+            window.scrollTo(0, parseInt(parts[1]) || 0);
+        }
+    }
+
+    function remember() {
+        sessionStorage.setItem("staffScroll", location.pathname + "|" + window.scrollY);
+    }
+
+    $(document).on("click", "a[href]", function () {
+        // only links to this same page (e.g. ?view=daily or ?status=Assigned)
+        if (this.pathname === location.pathname && this.host === location.host && this.getAttribute("href").charAt(0) !== "#") {
+            remember();
+        }
+    });
+
+    $(document).on("submit", "form", function () {
+        remember();
+    });
 });

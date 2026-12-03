@@ -1,0 +1,37 @@
+@model int
+@inject Helper hp
+@*
+    step bar for ordering a service (Model = current step 1-5)
+    1 Service (Services page) · 2-4 on the order page (order.js moves between them) · 5 the receipt
+*@
+@{
+    string[] names = ["OsStepService", "OsStepWhen", "StepHowMany", "StepPayment", "BkStepDone"];
+}
+<ol class="bk-steps os-steps" id="orderSteps">
+    @for (int i = 0; i < names.Length; i++)
+    {
+        int step = i + 1;
+        string css = step < Model ? "done" : step == Model ? "current" : "";
+        <li class="@css" data-step="@step">
+            @if (step == 1 && Model > 1)
+            {
+                @* back to the Services page to pick another service *@
+                <a href="/Order/Index"><span class="bk-step-no"><i class="bx bx-check"></i></span> @hp.T(names[i])</a>
+            }
+            else
+            {
+                <span class="bk-step-no">
+                    @if (step < Model)
+                    {
+                        <i class="bx bx-check"></i>
+                    }
+                    else
+                    {
+                        @step
+                    }
+                </span>
+                @hp.T(names[i])
+            }
+        </li>
+    }
+</ol>

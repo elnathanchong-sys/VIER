@@ -78,7 +78,13 @@
                 @foreach (var s in Model.Services)
                 {
                     bool open = Model.OpenServiceId == s.Id;
-                    var form = open ? Model.Form : new BookingExtraVM { ServiceDate = cart.CheckIn.Value.ToDateTime(TimeOnly.MinValue) };
+                    // a new form starts on the first free time of the stay for this service
+                    DateTime? firstTime = Model.FirstTimes.TryGetValue(s.Id, out var ft) ? ft : null;
+                    var form = open ? Model.Form : new BookingExtraVM
+                    {
+                        ServiceDate = firstTime?.Date ?? cart.CheckIn.Value.ToDateTime(TimeOnly.MinValue),
+                        ServiceSlot = firstTime?.ToString("HH:mm")
+                    };
                     bool usesDays = ServiceRules.UsesDays(s.ChargeUnit);
 
                     <article class="svc-card bk-extra @(open ? "open" : "")" data-cat="@s.Category">

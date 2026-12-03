@@ -311,17 +311,34 @@ public static class ServiceRules
         return db.MaintenanceRequest.Where(r => r.ReportedByEmail == email && r.Status == "Cancelled" && !r.CancelSeen);
     }
 
-    // number for the red dot in the header
+    // number for the red dot in the header (My Stay + My bookings)
     public static int NoticeCount(DB db, string email)
+    {
+        return StayNoticeCount(db, email) + BookingNoticeCount(db, email);
+    }
+
+    // My Stay badge: services and problems (cancelled by the hotel, a service turned off / back on)
+    public static int StayNoticeCount(DB db, string email)
     {
         if (email == "")
         {
             return 0;
         }
 
-        // + Booking & Reservation: "your room is ready" (check in online)
         return UnseenOrders(db, email).Count() + UnseenProblems(db, email).Count() +
-               BookingLinks.ReadyNotices(db, email, Clock.Now).Count();
+               db.GuestNotices.Count(n => n.GuestEmail == email && !n.Seen && n.About == "Service");
+    }
+
+    // Booking & Reservation, My bookings badge: rooms ("your room is ready", a booking cancelled by the hotel, a room type back)
+    public static int BookingNoticeCount(DB db, string email)
+    {
+        if (email == "")
+        {
+            return 0;
+        }
+
+        return BookingLinks.ReadyNotices(db, email, Clock.Now).Count() +
+               db.GuestNotices.Count(n => n.GuestEmail == email && !n.Seen && n.About != "Service");
     }
 
     // other orders of this service that still use up the limit

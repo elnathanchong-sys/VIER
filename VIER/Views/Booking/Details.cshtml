@@ -10,6 +10,9 @@
     // rooms ready to check in right now (no reason against it)
     var readyRooms = Model.Rooms.Where(r => r.Status == ReservationStatus.Confirmed && !Model.CheckInBlocks.ContainsKey(r.Id)).ToList();
     var stayingRooms = Model.Rooms.Where(r => r.Status == ReservationStatus.CheckedIn).ToList();
+
+    // "Add more extras" starts the order form with this booking (a room staying now first, else the next one)
+    var addFor = stayingRooms.FirstOrDefault() ?? Model.Rooms.FirstOrDefault(r => r.Status == ReservationStatus.Confirmed);
 }
 
 @section Styles {
@@ -18,11 +21,16 @@
     <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
 }
 
+<partial name="_GuestTabs" model="@("bookings")" />
+
 <section class="order-page bk-done">
     <div class="receipt-bar">
         <a href="/Order/MyStay" class="back-link"><i class="bx bx-arrow-back"></i> @hp.T("MyStay")</a>
         <div class="receipt-actions">
-            <a href="/Order/Index" class="home-btn line"><i class="bx bx-plus"></i> @hp.T("BkAddMore")</a>
+            @if (addFor != null)
+            {
+                <a href="/Order/Index?stayId=@addFor.Id" class="home-btn line"><i class="bx bx-plus"></i> @hp.T("BkAddMore")</a>
+            }
             <a href="/Booking/Invoice/@Model.BookingRef" class="home-btn line"><i class="bx bx-printer"></i> @hp.T("BkInvoice")</a>
         </div>
     </div>
@@ -81,8 +89,12 @@
                         <span class="tag tag-@r.Status.ToString().ToLower()">@hp.T("Res" + r.Status)</span>
                     </div>
 
-                    <!-- check in / check out this room -->
+                    <!-- check in / check out this room, add services to it -->
                     <div class="bk-room-action">
+                        @if (r.Status == ReservationStatus.Confirmed || r.Status == ReservationStatus.CheckedIn)
+                        {
+                            <a href="/Order/Index?stayId=@r.Id" class="home-btn line bk-add-link"><i class="bx bx-plus"></i> @hp.T("BkAddServices")</a>
+                        }
                         @if (r.Status == ReservationStatus.Confirmed)
                         {
                             string? block = Model.CheckInBlocks.GetValueOrDefault(r.Id);

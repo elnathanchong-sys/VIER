@@ -1,15 +1,22 @@
 // guest: My Stay page (Live Service Tracker + change time / cancel pop-ups)
 // needs order.js first (markSlots greys out the full times)
+// the guest tabs (guesttabs.js) can open My Stay without a reload, so the page part is set up in initMyStay()
 document.addEventListener("DOMContentLoaded", function () {
 
     // ---------- live tracker ----------
 
     // reload only the tracker part every 15 seconds (not the whole page)
-    var tracker = $("#tracker");
+    var tracker = $();
     var refreshTimer = null;   // the 15-second timer (null = not running)
     var stopped = false;       // true once the guest is signed out, then it never starts again
 
     function refreshTracker() {
+        // another tab was opened: My Stay is gone, stop asking
+        if (!tracker.length || !document.body.contains(tracker[0])) {
+            stopTimer();
+            return;
+        }
+
         // don't reload while a pop-up is open, the buttons inside would change under the guest
         if ($(".guest-modal.show").length) {
             return;
@@ -45,25 +52,32 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    if (tracker.length) {
-        // a page opened in a background tab waits until the guest looks at it
-        if (!document.hidden) {
+    // the guest switches to another browser tab or minimises the browser: stop asking the server,
+    // nobody is looking and every refresh uses the site's daily data limit.
+    // when they come back: update once straight away, then carry on every 15 seconds
+    document.addEventListener("visibilitychange", function () {
+        if (document.hidden) {
+            stopTimer();
+        }
+        else if (!stopped && tracker.length && document.body.contains(tracker[0])) {
+            refreshTracker();
             startTimer();
         }
+    });
 
-        // the guest switches to another tab or minimises the browser: stop asking the server,
-        // nobody is looking and every refresh uses the site's daily data limit.
-        // when they come back: update once straight away, then carry on every 15 seconds
-        document.addEventListener("visibilitychange", function () {
-            if (document.hidden) {
-                stopTimer();
-            }
-            else if (!stopped) {
-                refreshTracker();
-                startTimer();
-            }
-        });
-    }
+    // ---------- Service orders | Problems (sub-tabs) ----------
+
+    // only one list shows (CSS hides the other by #tracker data-sub), the address keeps ?view= for refresh
+    $(document).on("click", "#staySubTabs [data-sub]", function (e) {
+        e.preventDefault();
+        var sub = $(this).data("sub");
+
+        $("#staySubTabs [data-sub]").removeClass("active");
+        $(this).addClass("active");
+        $("#tracker").attr("data-sub", sub);
+
+        history.replaceState(history.state, "", "/Order/MyStay" + (sub === "problems" ? "?view=problems" : ""));
+    });
 
     // ---------- pages of 5 (service orders, problems) ----------
 
@@ -120,7 +134,24 @@ document.addEventListener("DOMContentLoaded", function () {
         section[0].scrollIntoView({ block: "start" });
     });
 
-    pageAll();
+    // ---------- set up the page (first load, or opened from the guest tabs) ----------
+
+    function initMyStay() {
+        stopTimer();
+        tracker = $("#tracker");
+
+        if (tracker.length) {
+            pageAll();
+
+            // a page opened in a background tab waits until the guest looks at it
+            if (!document.hidden && !stopped) {
+                startTimer();
+            }
+        }
+    }
+
+    initMyStay();
+    $(document).on("guestpane:loaded", initMyStay);
 
     // ---------- pop-ups ----------
 

@@ -498,6 +498,232 @@ public static class BookingLinks
             .ToList();
     }
 
+    // ===================== guest notices =====================
+
+    // one notice for one guest (shown with the red dot until "Got it")
+    public static void Notify(DB db, string email, string kind, string about, int aboutId, string name,
+                              string? codes = null, string? dates = null, decimal refund = 0, string? link = null)
+    {
+        db.GuestNotices.Add(new GuestNotice
+        {
+            GuestEmail = email,
+            Kind = kind,
+            About = about,
+            AboutId = aboutId,
+            Name = name,
+            Codes = codes,
+            Dates = dates,
+            Refund = refund,
+            Link = link,
+            CreatedAt = Clock.Now
+        });
+    }
+
+    // guests whose LAST notice about this service / room type says "Cancelled" (they get the "it's back" notice)
+    private static List<string> CancelledFor(DB db, string about, int aboutId)
+    {
+        return db.GuestNotices
+            .Where(n => n.About == about && n.AboutId == aboutId)
+            .ToList()
+            .GroupBy(n => n.GuestEmail)
+            .Select(g => g.OrderByDescending(n => n.Id).First())
+            .Where(n => n.Kind == "Cancelled")
+            .Select(n => n.GuestEmail)
+            .ToList();
+    }
+
+    // ===================== a service turned off / on (Additional Services admin) =====================
+
+    // turned off: every order that hasn't started is cancelled with a full refund, one notice per guest
+    // returns (orders cancelled, guests told)
+    public static (int Orders, int Guests) ServiceTurnedOff(DB db, Service service, string byEmail, DateTime now)
+    {
+        var orders = db.ServiceOrder
+            .Where(o => o.ServiceId == service.Id && o.Status == "Confirmed")
+            .ToList();
+
+        string reason = $"{service.Name} is no longer offered by the hotel";
+        foreach (var o in orders)
+        {
+            o.Status = "Cancelled";
+            o.CancelledAt = now;
+            o.CancelReason = reason;
+            o.CancelledByEmail = byEmail;
+            o.RefundAmount = o.TotalPaid;
+            o.RefundedAt = now;
+            o.CancelSeen = true;          // the guest gets the notice below instead
+            CancelLinkedTask(db, o, $"{reason} ({o.OrderNo})");
+        }
+
+        foreach (var g in orders.GroupBy(o => o.GuestEmail))
+        {
+            string codes = string.Join(", ", g.Select(o => o.OrderNo));
+            if (codes.Length > 200) codes = codes[..196] + " ...";
+            Notify(db, g.Key, "Cancelled", "Service", service.Id, service.Name, codes, refund: g.Sum(o => o.TotalPaid));
+        }
+
+        db.SaveChanges();
+        TaskDispatcher.AssignHousekeeping(db);
+        return (orders.Count, orders.Select(o => o.GuestEmail).Distinct().Count());
+    }
+
+    // turned on again: guests it was cancelled for (who still have a stay) can order it again
+    public static int ServiceTurnedOn(DB db, Service service)
+    {
+        var today = DateOnly.FromDateTime(Clock.Now);
+        var guests = CancelledFor(db, "Service", service.Id)
+            .Where(email => db.Reservations.Any(r => r.CustomerEmail == email && r.CheckOut >= today &&
+                                                     (r.Status == ReservationStatus.Confirmed || r.Status == ReservationStatus.CheckedIn)))
+            .ToList();
+
+        foreach (var email in guests)
+        {
+            Notify(db, email, "Back", "Service", service.Id, service.Name, link: $"/Order/Create/{service.Id}");
+        }
+
+        db.SaveChanges();
+        return guests.Count;
+    }
+
+    // ===================== a room / room type turned off / on (Room & Inventory admin) =====================
+
+    // the hotel cancels one room of a booking: full refund of the room and its extras (the caller sends the notice)
+    // returns the money refunded
+    public static decimal CancelByHotel(DB db, Reservation r, string reason, DateTime now)
+    {
+        var today = DateOnly.FromDateTime(now);
+        decimal back = 0;
+
+        r.Status = ReservationStatus.Cancelled;
+        r.Version = Guid.NewGuid();
+
+        var inv = r.Invoice;
+        if (inv != null)
+        {
+            long cents = BookingDetailsVM.PaidCents(inv) - BookingDetailsVM.RefundedCents(inv);
+            var payment = inv.Transactions.FirstOrDefault(t => t.Kind == TransactionKind.Payment);
+
+            inv.IsCancelled = true;
+            inv.Version = Guid.NewGuid();
+            if (cents > 0)
+            {
+                inv.Transactions.Add(new PaymentEntry
+                {
+                    Kind = TransactionKind.Refund,
+                    AmountCents = cents,
+                    Method = payment?.Method ?? PaymentMethod.Card,
+                    RecordedOn = today,
+                    Reference = payment?.Reference ?? "",
+                    Notes = "Cancelled by the hotel.",
+                    OriginalPaymentId = payment?.Id
+                });
+                back += cents / 100m;
+            }
+            inv.History.Add(new InvoiceEvent { RecordedOn = today, Description = $"Cancelled by the hotel: {reason}. Full refund." });
+        }
+
+        db.Activity.Add(new ActivityEntry
+        {
+            Title = "Booking cancelled by the hotel",
+            Detail = $"{r.BookingRef ?? r.Code}: room {r.Room.Number} cancelled because {reason}.",
+            Actor = "System"
+        });
+        db.SaveChanges();
+
+        // its extras: all refunded, and no separate "hotel cancelled" notice (the booking notice covers them)
+        back += db.ServiceOrder.Where(o => o.ReservationId == r.Id && o.Status == "Confirmed").Sum(o => (decimal?)o.TotalPaid) ?? 0;
+        CancelExtras(db, [r.Id], "Booking cancelled by the hotel", null, true, now);
+        foreach (var o in db.ServiceOrder.Where(o => o.ReservationId == r.Id && o.Status == "Cancelled" && !o.CancelSeen).ToList())
+        {
+            o.CancelSeen = true;
+        }
+        db.SaveChanges();
+
+        return back;
+    }
+
+    // upcoming bookings (not checked in yet) of these rooms, with what CancelByHotel / MoveReservation need
+    private static List<Reservation> UpcomingIn(DB db, IQueryable<Reservation> query, DateTime now)
+    {
+        var today = DateOnly.FromDateTime(now);
+        return query
+            .Include(r => r.Room).ThenInclude(m => m.RoomType)
+            .Include(r => r.Invoice).ThenInclude(i => i!.Transactions)
+            .Where(r => r.Status == ReservationStatus.Confirmed && r.CheckOut > today)
+            .ToList();
+    }
+
+    // one notice per booking for the rooms the hotel cancelled
+    private static void NotifyCancelled(DB db, List<(Reservation R, decimal Back)> done, string about, int aboutId)
+    {
+        foreach (var g in done.GroupBy(x => (x.R.CustomerEmail, Code: x.R.BookingRef ?? x.R.Code)))
+        {
+            var first = g.First().R;
+            string types = string.Join(", ", g.Select(x => x.R.Room.RoomType.Name).Distinct());
+            Notify(db, g.Key.CustomerEmail, "Cancelled", about, aboutId, types, g.Key.Code,
+                   $"{first.CheckIn:d MMM} – {first.CheckOut:d MMM yyyy}", g.Sum(x => x.Back), "/Booking/Index");
+        }
+        db.SaveChanges();
+    }
+
+    // one room taken out of use: its upcoming bookings move to another free room (same type, else a free upgrade);
+    // only if nothing is free the booking is cancelled with a full refund and the guest is told
+    // returns (moved, cancelled)
+    public static (int Moved, int Cancelled) RoomTurnedOff(DB db, Room room, DateTime now)
+    {
+        var list = UpcomingIn(db, db.Reservations.Where(r => r.RoomId == room.Id), now);
+        List<(Reservation, decimal)> cancelled = [];
+        int moved = 0;
+        string why = $"room {room.Number} was taken out of use";
+
+        foreach (var r in list)
+        {
+            if (MoveReservation(db, r, why))
+            {
+                moved++;
+            }
+            else
+            {
+                cancelled.Add((r, CancelByHotel(db, r, why, now)));
+            }
+        }
+
+        NotifyCancelled(db, cancelled, "Booking", room.Id);
+        TaskDispatcher.AssignHousekeeping(db);
+        return (moved, cancelled.Count);
+    }
+
+    // a whole room type taken off the website: its upcoming bookings are cancelled (guests staying now stay)
+    // returns (rooms cancelled, guests told)
+    public static (int Rooms, int Guests) RoomTypeTurnedOff(DB db, RoomType type, DateTime now)
+    {
+        var list = UpcomingIn(db, db.Reservations.Where(r => r.Room.RoomTypeId == type.Id), now);
+        string why = $"{type.Name} rooms are no longer available";
+
+        List<(Reservation, decimal)> cancelled = [];
+        foreach (var r in list)
+        {
+            cancelled.Add((r, CancelByHotel(db, r, why, now)));
+        }
+
+        NotifyCancelled(db, cancelled, "RoomType", type.Id);
+        TaskDispatcher.AssignHousekeeping(db);
+        return (cancelled.Count, list.Select(r => r.CustomerEmail).Distinct().Count());
+    }
+
+    // a room type back on the website: guests whose bookings were cancelled can book it again
+    public static int RoomTypeTurnedOn(DB db, RoomType type)
+    {
+        var guests = CancelledFor(db, "RoomType", type.Id);
+        foreach (var email in guests)
+        {
+            Notify(db, email, "Back", "RoomType", type.Id, type.Name, link: "/Booking/Index");
+        }
+
+        db.SaveChanges();
+        return guests.Count;
+    }
+
     // ===================== extras of a stay =====================
 
     // cancels the extras of these rooms that haven't started yet

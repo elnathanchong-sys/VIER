@@ -5,14 +5,24 @@
     Layout = "_Layout";
 
     bool usesDays = ServiceRules.UsesDays(Model.Service.ChargeUnit);
+    bool done = ViewBag.Done == true;
 }
 
 @section Styles {
     <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
     <link rel="stylesheet" href="/css/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
 }
 
+<partial name="_GuestTabs" model="@(done ? "order" : "mystay")" />
+
 <section class="order-page">
+    @* just paid: step 5 of ordering a service *@
+    @if (done)
+    {
+        <partial name="_Steps" model="5" />
+    }
+
     <div class="receipt-bar">
         <a href="/Order/MyStay" class="back-link"><i class="bx bx-arrow-back"></i> @hp.T("MyStay")</a>
         <div class="receipt-actions">
@@ -115,6 +125,12 @@
         }
 
         <p class="receipt-foot">@hp.T("SimulatedNote")</p>
+    </div>
+
+    <!-- done: back to the guest's pages -->
+    <div class="receipt-done">
+        <a href="/Booking/Mine" class="home-btn line">@hp.T("MyBookings")</a>
+        <a href="/Order/MyStay" class="home-btn solid">@hp.T("MyStay") <i class="bx bx-right-arrow-alt"></i></a>
     </div>
 </section>
 

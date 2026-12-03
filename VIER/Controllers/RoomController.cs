@@ -212,7 +212,8 @@ public class RoomController(DB db) : Controller
 
         if (room.IsActive)
         {
-            string? reason = BlockReason(room);
+            // only a guest staying blocks it; upcoming bookings are moved below
+            string? reason = BlockReason(room, stayingOnly: true);
             if (reason != null)
             {
                 TempData["Error"] = reason + " It can't be deactivated.";
@@ -225,16 +226,28 @@ public class RoomController(DB db) : Controller
         room.Version = Guid.NewGuid();
         db.SaveChanges();
 
-        TempData["Info"] = room.IsActive
-            ? $"Room {room.Number} is active again. Guests can book it."
-            : $"Room {room.Number} was deactivated. It won't be given to new bookings.";
+        if (room.IsActive)
+        {
+            TempData["Info"] = $"Room {room.Number} is active again. Guests can book it.";
+            return RedirectToAction("Index");
+        }
+
+        // Booking & Reservation link: upcoming bookings move to another room, cancelled only if none is free
+        var (moved, cancelled) = BookingLinks.RoomTurnedOff(db, room, Clock.Now);
+        string info = $"Room {room.Number} was deactivated. It won't be given to new bookings.";
+        if (moved > 0) info += $" {moved} upcoming booking(s) were moved to another room.";
+        TempData["Info"] = info;
+        if (cancelled > 0)
+        {
+            TempData["Warning"] = $"No other room was free for {cancelled} booking(s), so they were cancelled with a full refund and the guests were told.";
+        }
         return RedirectToAction("Index");
     }
 
     // ===================== helpers =====================
 
     // why a room can't be deactivated or moved to another type (null = it can)
-    private string? BlockReason(Room room)
+    private string? BlockReason(Room room, bool stayingOnly = false)
     {
         var today = DateOnly.FromDateTime(Clock.Today);
 
@@ -249,7 +262,7 @@ public class RoomController(DB db) : Controller
             return $"Room {room.Number} has a guest staying in it.";
         }
 
-        if (bookings.Count > 0)
+        if (bookings.Count > 0 && !stayingOnly)
         {
             return $"Room {room.Number} has {bookings.Count} upcoming booking(s), the next on {bookings[0].CheckIn:d MMM yyyy}.";
         }

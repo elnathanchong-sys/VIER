@@ -9,6 +9,8 @@
     string months = string.Join(",", culture.DateTimeFormat.MonthNames.Take(12));
     var shortDays = culture.DateTimeFormat.ShortestDayNames;   // Sunday first
     string weekdays = string.Join(",", shortDays.Skip(1).Concat(shortDays.Take(1)));   // Monday first
+    var midDays = culture.DateTimeFormat.AbbreviatedDayNames;   // Mon, Tue... for the chosen dates
+    string weekdaysMid = string.Join(",", midDays.Skip(1).Concat(midDays.Take(1)));
 }
 
 @section Styles {
@@ -50,7 +52,8 @@
              data-same-day="@(Clock.Now.Hour < BookingRules.CheckInHour ? "yes" : "no")"
              data-max-nights="@BookingRules.MaxNights"
              data-months="@months"
-             data-weekdays="@weekdays">
+             data-weekdays="@weekdays"
+             data-weekdays-mid="@weekdaysMid">
             <button type="button" class="bk-cal-nav prev" id="calPrev" title="Previous month"><i class="bx bx-chevron-left"></i></button>
             <div class="bk-cal-months" id="calMonths"></div>
             <button type="button" class="bk-cal-nav next" id="calNext" title="Next month"><i class="bx bx-chevron-right"></i></button>

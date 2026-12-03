@@ -141,22 +141,27 @@ public class RoomTypeController(DB db, IWebHostEnvironment en) : Controller
             return RedirectToAction("Index");
         }
 
-        // a type with guests coming or staying can't be hidden
-        int upcoming = UpcomingByType().GetValueOrDefault(type.Id);
-        if (type.IsActive && upcoming > 0)
-        {
-            TempData["Error"] = $"{type.Name} has {upcoming} upcoming booking(s), so it can't be deactivated.";
-            return RedirectToAction("Index");
-        }
-
         // never deleted, so old bookings stay linked
         type.IsActive = !type.IsActive;
         type.Version = Guid.NewGuid();
         db.SaveChanges();
 
-        TempData["Info"] = type.IsActive
-            ? $"{type.Name} is active again. Guests can book it."
-            : $"{type.Name} was deactivated. Guests can't see it, old bookings are kept.";
+        // Booking & Reservation link: upcoming bookings are cancelled and refunded (guests staying now stay)
+        if (type.IsActive)
+        {
+            int told = BookingLinks.RoomTypeTurnedOn(db, type);
+            TempData["Info"] = $"{type.Name} is active again. Guests can book it." +
+                               (told > 0 ? $" {told} guest(s) were told it is back." : "");
+        }
+        else
+        {
+            var (rooms, guests) = BookingLinks.RoomTypeTurnedOff(db, type, Clock.Now);
+            TempData["Info"] = $"{type.Name} was deactivated. Guests can't see it, old bookings are kept.";
+            if (rooms > 0)
+            {
+                TempData["Warning"] = $"{rooms} upcoming room booking(s) were cancelled with a full refund (extras included). {guests} guest(s) were told.";
+            }
+        }
         return RedirectToAction("Index");
     }
 

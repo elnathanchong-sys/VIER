@@ -8,9 +8,16 @@
 }
 
 @section Styles {
+    @* every guest tab page loads the same styles and scripts, so the tabs can switch without a reload *@
     <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
     <link rel="stylesheet" href="/css/order.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/stay.css" asp-append-version="true" />
 }
+
+<partial name="_GuestTabs" model="@("problem")" />
+
+<div id="guestPane" data-hub data-tab="problem">
 
 <section class="order-page">
     <a href="/Order/MyStay" class="back-link"><i class="bx bx-arrow-back"></i> @hp.T("MyStay")</a>
@@ -68,3 +75,11 @@
         }
     </div>
 </section>
+
+</div>
+
+@section Scripts {
+    <script src="/js/order.js" asp-append-version="true"></script>
+    <script src="/js/mystay.js" asp-append-version="true"></script>
+    <script src="/js/guesttabs.js" asp-append-version="true"></script>
+}

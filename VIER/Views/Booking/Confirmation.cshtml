@@ -69,7 +69,7 @@
     </div>
 
     <div class="bk-done-links">
-        <a href="/Order/Index" class="home-btn solid">@hp.T("BkAddMore")</a>
+        <a href="/Order/Index?stayId=@Model.Rooms[0].Id" class="home-btn solid">@hp.T("BkAddMore")</a>
         <a href="/Booking/Invoice/@Model.BookingRef" class="home-btn line"><i class="bx bx-printer"></i> @hp.T("BkInvoice")</a>
         <a href="/Booking/Details/@Model.BookingRef" class="home-btn line">@hp.T("BkViewBooking")</a>
     </div>

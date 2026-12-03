@@ -1,0 +1,32 @@
+@model List<GuestNotice>
+@inject Helper hp
+@{
+    Layout = null;
+}
+
+@* one box per notice; "Got it" hides it (Notice/Seen) *@
+@foreach (var n in Model)
+{
+    string key = "GN" + n.Kind + n.About;
+    bool back = n.Kind == "Back";
+
+    <div class="notice-box @(back ? "good" : "")">
+        <i class="bx @(back ? "bx-party" : "bx-bell")"></i>
+        <div class="notice-body">
+            <h3>@string.Format(hp.T(key + "T"), n.Name, n.Codes)</h3>
+            <p>@string.Format(hp.T(key), n.Name, n.Codes, Helper.RM(n.Refund), n.Dates)</p>
+            <p class="muted">@n.CreatedAt.ToString("d MMM yyyy, h:mm tt")</p>
+            <div class="notice-actions">
+                @if (n.Link != null)
+                {
+                    <a href="@n.Link" class="home-btn solid">@hp.T(n.About == "Service" ? "GNOrderIt" : "GNBookIt")</a>
+                }
+                <form action="/Notice/Seen" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@n.Id" />
+                    <button type="submit" class="home-btn line">@hp.T("GotIt")</button>
+                </form>
+            </div>
+        </div>
+    </div>
+}

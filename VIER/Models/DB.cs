@@ -40,6 +40,7 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<PaymentEntry> Transactions { get; set; }
     public DbSet<InvoiceEvent> InvoiceEvents { get; set; }
     public DbSet<ActivityEntry> Activity { get; set; }
+    public DbSet<GuestNotice> GuestNotices { get; set; }
 
     // the module's customers are the shared Guest accounts
     public DbSet<Guest> Customers => Set<Guest>();

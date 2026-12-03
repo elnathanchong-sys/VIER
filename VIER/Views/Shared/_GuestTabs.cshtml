@@ -1,0 +1,41 @@
+@model string
+@inject Helper hp
+@inject VIER.Models.DB db
+@*
+    ===================== Booking & Reservation: guest tabs =====================
+    one bar on every guest page (Model = the open tab). guesttabs.js swaps the page below it without a reload.
+    order: My bookings · My Stay · Order a service · Report a problem · Stay info (same as the account menu)
+*@
+@if (User.IsInRole("Guest"))
+{
+    string email = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
+
+    // red badges: rooms on My bookings, services / problems on My Stay
+    var badges = new Dictionary<string, int>
+    {
+        ["bookings"] = ServiceRules.BookingNoticeCount(db, email),
+        ["mystay"] = ServiceRules.StayNoticeCount(db, email)
+    };
+    var tabs = new (string Key, string Url, string Icon, string Text)[]
+    {
+        ("bookings", "/Booking/Mine", "bx-calendar-check", hp.T("MyBookings")),
+        ("mystay", "/Order/MyStay", "bx-list-check", hp.T("MyStay")),
+        ("order", "/Order/Index", "bx-dish", hp.T("OrderService")),
+        ("problem", "/Problem/Report", "bx-error-circle", hp.T("ReportProblem")),
+        ("info", "/Stay/Info", "bx-info-circle", hp.T("StayInfo"))
+    };
+
+    <nav class="guest-tabs" id="guestTabs">
+        @foreach (var t in tabs)
+        {
+            <a href="@t.Url" data-tab="@t.Key" class="@(Model == t.Key ? "active" : "")">
+                <i class="bx @t.Icon"></i>
+                <span>@t.Text</span>
+                @if (badges.GetValueOrDefault(t.Key) > 0)
+                {
+                    <b class="notice-count">@badges[t.Key]</b>
+                }
+            </a>
+        }
+    </nav>
+}

@@ -114,3 +114,22 @@
         padding-left: 18px;
         font-size: 14px;
     }
+
+/* Rooms list: same column widths on every page */
+.room-table {
+    table-layout: fixed;
+    width: 100%;
+}
+
+    .room-table .c-room { width: 8%; }
+    .room-table .c-floor { width: 7%; }
+    .room-table .c-type { width: 16%; }
+    .room-table .c-status { width: 19%; }
+    .room-table .c-bookings { width: 12%; }
+    .room-table .c-notes { width: 16%; }
+    .room-table .c-actions { width: 22%; }
+
+    .room-table td {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }

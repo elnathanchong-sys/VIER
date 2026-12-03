@@ -115,7 +115,7 @@
                                     <input type="hidden" name="id" value="@s.Id" />
                                     @if (s.IsActive)
                                     {
-                                        <button type="submit" class="pill-btn small"><i class="bx bx-hide"></i> Deactivate</button>
+                                        <button type="submit" class="pill-btn small" data-confirm="Deactivate @(s.Name)? Orders that haven't started will be cancelled with a full refund and the guests will be told."><i class="bx bx-hide"></i> Deactivate</button>
                                     }
                                     else
                                     {

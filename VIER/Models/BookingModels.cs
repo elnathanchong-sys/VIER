@@ -207,3 +207,43 @@ public sealed class ActivityEntry
     [MaxLength(120)]
     public string Actor { get; set; } = "";
 }
+
+// ===================== Booking & Reservation: notices for guests =====================
+// e.g. "Island tour was cancelled because the hotel stopped offering it" or "Island tour is back".
+// Shown with the red dot and on My Stay / My bookings until the guest presses "Got it".
+// Only the facts are saved; the sentence is built in the guest's language (helper.cs keys GN...).
+[Index(nameof(GuestEmail), nameof(Seen))]
+public class GuestNotice
+{
+    public int Id { get; set; }
+
+    [MaxLength(100)]
+    public string GuestEmail { get; set; } = "";
+    public Guest? Guest { get; set; }
+
+    [MaxLength(20)]
+    public string Kind { get; set; } = "Cancelled";      // Cancelled or Back
+
+    [MaxLength(20)]
+    public string About { get; set; } = "Service";       // Service, RoomType or Booking
+
+    public int AboutId { get; set; }                     // the service / room type / room id
+
+    [MaxLength(100)]
+    public string Name { get; set; } = "";               // service or room type name
+
+    [MaxLength(200)]
+    public string? Codes { get; set; }                   // order no(s) or booking ref
+
+    [MaxLength(60)]
+    public string? Dates { get; set; }                   // booking dates, e.g. 12 Dec – 14 Dec 2026
+
+    [Column(TypeName = "decimal(10,2)")]
+    public decimal Refund { get; set; }
+
+    [MaxLength(200)]
+    public string? Link { get; set; }                    // where "Order again" / "Book again" goes
+
+    public DateTime CreatedAt { get; set; } = Clock.Now;
+    public bool Seen { get; set; }
+}

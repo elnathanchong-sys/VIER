@@ -66,11 +66,11 @@ public class ProblemController(DB db, IBookingLookup bookings) : Controller
         if (request == null)
         {
             TempData["Error"] = "This problem has already been reported.";
-            return RedirectToAction("MyStay", "Order");
+            return RedirectToAction("MyStay", "Order", new { view = "problems" });
         }
 
         TempData["Info"] = $"Thank you. Your report {request.TicketNo} was sent to our technicians. You can follow it below.";
-        return RedirectToAction("MyStay", "Order");
+        return RedirectToAction("MyStay", "Order", new { view = "problems" });
     }
 
     // ===================== helpers =====================

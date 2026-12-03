@@ -4,9 +4,10 @@
     ViewBag.Title = hp.T("MyBookings");
     Layout = "_Layout";
 
-    string[] tabs = ["upcoming", "past", "cancelled"];
+    string[] tabs = ["now", "upcoming", "past", "cancelled"];
     var tabNames = new Dictionary<string, string>
     {
+        ["now"] = hp.T("BkTabNow"),
         ["upcoming"] = hp.T("BkTabUpcoming"),
         ["past"] = hp.T("BkTabPast"),
         ["cancelled"] = hp.T("BkTabCancelled")
@@ -14,10 +15,16 @@
 }
 
 @section Styles {
+    @* every guest tab page loads the same styles and scripts, so the tabs can switch without a reload *@
     <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
     <link rel="stylesheet" href="/css/order.css" asp-append-version="true" />
     <link rel="stylesheet" href="/css/booking.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/stay.css" asp-append-version="true" />
 }
+
+<partial name="_GuestTabs" model="@("bookings")" />
+
+<div id="guestPane" data-hub data-tab="bookings">
 
 <section class="order-page">
     <div class="order-head">
@@ -29,6 +36,22 @@
             <a href="/Booking/Index" class="home-btn solid">@hp.T("Reserve")</a>
         </div>
     </div>
+
+    @* "Your room is ready" (check in online) *@
+    @foreach (var r in (List<Reservation>)(ViewBag.ReadyRooms ?? new List<Reservation>()))
+    {
+        <div class="ready-box">
+            <i class="bx bx-key"></i>
+            <div>
+                <h3>@hp.T("BkRoomReady")</h3>
+                <p>@hp.T("BkRoomReadyText")</p>
+            </div>
+            <a href="/Booking/Details/@(r.BookingRef ?? r.Code)" class="home-btn solid">@hp.T("BkCheckInNow")</a>
+        </div>
+    }
+
+    @* bookings the hotel cancelled, room types back (service notices are on My Stay) *@
+    @await Component.InvokeAsync("GuestNotices", new { group = "rooms" })
 
     <div class="bk-tabs">
         @foreach (var t in tabs)
@@ -53,7 +76,11 @@
             string numbers = string.Join(", ", b.Rooms.Where(BookingRules.ShowNumber).Select(r => hp.T("Room") + " " + r.Room.Number));
             string status = b.StatusKey;
 
-            <a href="/Booking/Details/@b.BookingRef" class="bk-mine-card">
+            // staying now / upcoming: a button to add services to this booking
+            var addFor = b.Rooms.FirstOrDefault(r => r.Status == ReservationStatus.CheckedIn) ?? b.Rooms.FirstOrDefault(r => r.Status == ReservationStatus.Confirmed);
+
+            <div class="bk-mine-card">
+                <a href="/Booking/Details/@b.BookingRef" class="bk-mine-link">
                 <div class="bk-sum-photo">
                     @if (type.ImagePath != null)
                     {
@@ -71,13 +98,26 @@
                         @string.Format(hp.T("BkRoomsCount"), b.Rooms.Count) · @(types)@(numbers != "" ? " · " + numbers : "")
                     </p>
                 </div>
+                </a>
                 <div class="bk-mine-side">
                     <span class="tag tag-@status.ToLower()">@hp.T(status)</span>
                     <b>@Helper.RM(b.Total)</b>
+                    @if (addFor != null)
+                    {
+                        <a href="/Order/Index?stayId=@addFor.Id" class="home-btn line bk-add-link"><i class="bx bx-plus"></i> @hp.T("BkAddServices")</a>
+                    }
                 </div>
-            </a>
+            </div>
         }
     </div>
 
     <partial name="_Pager" model="Model.Pager" />
 </section>
+
+</div>
+
+@section Scripts {
+    <script src="/js/order.js" asp-append-version="true"></script>
+    <script src="/js/mystay.js" asp-append-version="true"></script>
+    <script src="/js/guesttabs.js" asp-append-version="true"></script>
+}

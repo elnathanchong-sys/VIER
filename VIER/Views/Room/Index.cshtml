@@ -80,7 +80,17 @@
     }
     else
     {
-        <table class="glass-table">
+        @* fixed column widths, so the columns don't move when you change page *@
+        <table class="glass-table room-table">
+            <colgroup>
+                <col class="c-room" />
+                <col class="c-floor" />
+                <col class="c-type" />
+                <col class="c-status" />
+                <col class="c-bookings" />
+                <col class="c-notes" />
+                <col class="c-actions" />
+            </colgroup>
             <thead>
                 <tr>
                     <th>Room</th>
@@ -122,7 +132,7 @@
                                     <input type="hidden" name="id" value="@r.Id" />
                                     @if (r.IsActive)
                                     {
-                                        <button type="submit" class="pill-btn small"><i class="bx bx-hide"></i> Deactivate</button>
+                                        <button type="submit" class="pill-btn small" data-confirm="Deactivate room @(r.Number)? Its upcoming bookings will be moved to another room. If no room is free, they are cancelled with a full refund and the guests are told."><i class="bx bx-hide"></i> Deactivate</button>
                                     }
                                     else
                                     {

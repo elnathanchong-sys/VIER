@@ -86,7 +86,7 @@
                                     <input type="hidden" name="id" value="@t.Id" />
                                     @if (t.IsActive)
                                     {
-                                        <button type="submit" class="pill-btn small"><i class="bx bx-hide"></i> Deactivate</button>
+                                        <button type="submit" class="pill-btn small" data-confirm="Deactivate @(t.Name)? Bookings that haven't checked in will be cancelled with a full refund and the guests will be told. Guests staying now are not affected."><i class="bx bx-hide"></i> Deactivate</button>
                                     }
                                     else
                                     {
