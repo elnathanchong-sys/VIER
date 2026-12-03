@@ -375,12 +375,3 @@ the code.
 - The staff front-desk module (walk-in bookings, check-in at the desk, billing) is developed
   separately and will be merged later.
 - The demo clock is for presentations only and must be removed (delete VIER\Demo) before real use.
-
-11. SUBMISSION CHECKLIST
-------------------------
-- [ ] Source code (VIER.slnx and the VIER project folder)
-- [ ] Database/vier-test-data.sql
-- [ ] README.md and README.txt
-- [ ] Live website link and repository access for the lecturer
-- [ ] Installation tested on another computer using only the submitted files (record the date and
-      versions in section 1)
