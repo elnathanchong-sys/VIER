@@ -1,0 +1,62 @@
+@model Invoice
+@{
+    var totals = BillingRules.Calculate(Model);
+}
+<article class="invoice-document">
+    <div class="document-heading">
+        <div class="document-brand">Vier<span>.</span><p>HOTEL INVOICE</p></div>
+        <div class="document-code">
+            <h2>@Model.Code</h2>
+            <span class="badge @BillingRules.BadgeClass(totals.Status)">@totals.Status</span>
+        </div>
+    </div>
+    <div class="document-meta">
+        <div>
+            <span class="eyebrow">BILL TO</span>
+            <h3>@Model.Customer.Name</h3>
+            <p>@Model.CustomerEmail</p><p>@Model.Customer.Phone</p>
+        </div>
+        <dl>
+            <div><dt>Reservation</dt><dd>@Model.Reservation.Code</dd></div>
+            <div><dt>Issued</dt><dd>@BillingRules.Date(Model.IssuedOn)</dd></div>
+            <div><dt>Due</dt><dd>@BillingRules.Date(Model.DueOn)</dd></div>
+            <div><dt>Stay</dt><dd>@Model.CheckIn.ToString("dd MMM") – @BillingRules.Date(Model.CheckOut)</dd></div>
+        </dl>
+    </div>
+    <div class="table-wrap">
+        <table class="glass-table">
+            <thead><tr><th>Description</th><th>Quantity</th><th>Rate</th><th class="right">Amount</th></tr></thead>
+            <tbody>
+                <tr>
+                    <td>@Model.RoomDescription</td><td>@Model.Nights night(s)</td>
+                    <td>@BillingRules.Money(Model.NightlyRateCents)</td><td class="right">@BillingRules.Money(totals.RoomCents)</td>
+                </tr>
+                @foreach (var entry in Model.Adjustments.OrderBy(a => a.Id))
+                {
+                    <tr>
+                        <td>@entry.Description<div class="subline">@BillingRules.Date(entry.RecordedOn)</div></td>
+                        <td>1</td><td>—</td><td class="right">@BillingRules.Money(entry.AmountCents)</td>
+                    </tr>
+                }
+                @if (totals.CreditCents > 0)
+                {
+                    <tr><td>Cancellation credit</td><td>1</td><td>—</td><td class="right">−@BillingRules.Money(totals.CreditCents)</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <div class="document-totals">
+    <dl class="amount-list">
+        <div class="total"><dt>Invoice total</dt><dd>@BillingRules.Money(totals.TotalCents)</dd></div>
+        <div><dt>Payments received</dt><dd>@BillingRules.Money(totals.PaidCents)</dd></div>
+        <div><dt>Refunds issued</dt><dd>@BillingRules.Money(totals.RefundedCents)</dd></div>
+        <div><dt>Net received</dt><dd>@BillingRules.Money(totals.NetPaidCents)</dd></div>
+        <div class="total"><dt>Balance due</dt><dd>@BillingRules.Money(totals.BalanceCents)</dd></div>
+        @if (totals.RefundDueCents > 0)
+        {
+            <div class="refund-line"><dt>Refund due</dt><dd>@BillingRules.Money(totals.RefundDueCents)</dd></div>
+        }
+    </dl>
+    </div>
+    <p class="document-note">Thank you for choosing Vier. Amounts are in Malaysian ringgit (MYR).</p>
+</article>

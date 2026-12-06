@@ -1,0 +1,95 @@
+@model RoomsPage
+@{
+    Layout = "~/Views/Shared/Booking and Reservations_Layout.cshtml";
+    ViewData["Title"] = "Room availability";
+    var statuses = new[] { "Occupied", "Available", "Cleaning", "Maintenance", "Inactive" };
+    var states = Model.Rooms.ToDictionary(r => r.Id, r => HotelService.RoomState(r, Model.Reservations));
+    var inHouse = Model.Reservations.Where(b => b.Status == ReservationStatus.CheckedIn).ToLookup(b => b.RoomId);
+    var rooms = Model.Rooms.Where(r => (Model.Floor == "all" || r.Floor.ToString() == Model.Floor)
+        && (Model.Type == "all" || r.RoomType.Name == Model.Type)
+        && (Model.Status == "all" || states[r.Id] == Model.Status)).ToList();
+}
+@section PageActions {
+    <a class="btn primary pill-btn dark" asp-controller="Reservations" asp-action="Create">New reservation</a>
+}
+@section PageContext {
+    <p class="staff-context">Current room status. Choose dates in a new reservation to check availability for a stay.</p>
+}
+<div class="room-filter-legend">
+    @foreach (var state in statuses)
+    {
+        <a class="room-filter @(Model.Status == state ? "active" : "")" asp-action="Index"
+           asp-route-status="@state" asp-route-type="@Model.Type" asp-route-floor="@Model.Floor">
+            <span class="legend-dot state-@state.ToLowerInvariant()"></span>@state
+            <strong>@states.Values.Count(value => value == state)</strong>
+        </a>
+    }
+</div>
+<form method="get" class="room-toolbar">
+    <div class="toolbar-right">
+        <select class="select" name="floor" aria-label="Floor">
+            <option value="all">All floors</option>
+            @foreach (var floor in Model.Rooms.Select(r => r.Floor).Distinct().Order())
+            {
+                <option value="@floor" selected="@(floor.ToString() == Model.Floor)">Floor @floor</option>
+            }
+        </select>
+        <select class="select" name="type" aria-label="Room type">
+            <option value="all">All room types</option>
+            @foreach (var type in Model.Rooms.Select(r => r.RoomType.Name).Distinct().Order())
+            {
+                <option value="@type" selected="@(type == Model.Type)">@type</option>
+            }
+        </select>
+        <select class="select" name="status" aria-label="Room status">
+            <option value="all">All statuses</option>
+            @foreach (var state in statuses)
+            {
+                <option value="@state" selected="@(state == Model.Status)">@state</option>
+            }
+        </select>
+        <button class="btn pill-btn">Apply</button>
+    </div>
+    <span class="muted">@rooms.Count of @Model.Rooms.Count rooms</span>
+</form>
+<div class="rooms-grid">
+    @foreach (var room in rooms)
+    {
+        var state = states[room.Id];
+        var stay = inHouse[room.Id].FirstOrDefault();
+        <a class="room-tile glass-card" asp-action="Details" asp-route-id="@room.Id">
+            <div class="flex between">
+                <div>
+                    <div class="eyebrow">FLOOR @room.Floor</div>
+                    <div class="room-num">@room.Number</div>
+                </div>
+                <span class="badge @BillingRules.BadgeClass(state)">@state</span>
+            </div>
+            <div class="room-tile-type">@room.RoomType.Name · Up to @room.RoomType.Capacity guests</div>
+            <div class="room-tile-body">
+                @if (stay is not null)
+                {
+                    <div class="guest-cell">
+                        <span class="avatar">@BillingRules.Initials(stay.Customer.Name)</span>
+                        <div><strong>@stay.Customer.Name</strong><div class="subline">Until @stay.CheckOut.ToString("dd MMM")</div></div>
+                    </div>
+                }
+                else
+                {
+                    <span>@(state == "Available" ? "Ready for a warm welcome" : state == "Cleaning" ? "With housekeeping" : state == "Maintenance" ? "Temporarily unavailable" : "Removed from new bookings")</span>
+                }
+            </div>
+            <div class="room-tile-footer">
+                <span class="room-price"><strong>@BillingRules.Money(room.RoomType.NightlyRateCents)</strong> / night</span>
+                <span class="text-green">View →</span>
+            </div>
+        </a>
+    }
+</div>
+@if (rooms.Count == 0)
+{
+    <div class="card empty glass-card">
+        <h2>No rooms match these filters.</h2>
+        <p>Try another floor, type or status.</p>
+    </div>
+}

@@ -1,0 +1,54 @@
+@model DashboardPage
+@{ Layout = "~/Views/Shared/Booking and Reservations_Layout.cshtml";
+   ViewData["Title"] = "Overview";
+   var activeRooms = Model.Rooms.Where(r => r.IsActive && r.RoomType.IsActive).ToList();
+   var occupied = activeRooms.Count(r => HotelService.RoomState(r, Model.Reservations) == "Occupied");
+   var arrivals = Model.Reservations.Where(r => r.CheckIn == Model.Today && r.Status == ReservationStatus.Confirmed).ToList();
+   var departures = Model.Reservations.Where(r => r.CheckOut == Model.Today && r.Status == ReservationStatus.CheckedIn).ToList();
+   var todayRows = Model.Tab == "arrivals" ? arrivals : Model.Tab == "departures" ? departures : Model.Reservations.Where(r => r.Status == ReservationStatus.CheckedIn).ToList();
+   var days = Model.Period == "month" ? 30 : 7;
+   var amounts = Enumerable.Range(0, days).Select(i => { var day = Model.Today.AddDays(i-days+1); return Model.Reservations.Where(r => r.Status is not (ReservationStatus.Cancelled or ReservationStatus.NoShow) && r.CheckIn <= day && (r.ActualCheckOut ?? r.CheckOut) > day).Sum(r => r.NightlyRateCents); }).ToArray();
+   long peak = Math.Max(1, amounts.Max());
+   int occupancy = activeRooms.Count == 0 ? 0 : (int)Math.Round(100.0 * occupied / activeRooms.Count);
+   var states = new[] { "Occupied", "Available", "Cleaning", "Maintenance" }; }
+@section PageActions {
+    <a class="btn primary pill-btn dark" asp-controller="Reservations" asp-action="Create">＋ New reservation</a>
+}
+<div class="stat-grid" aria-label="Today's overview">
+    <div class="stat summary glass-card">
+        <span class="stat-icon"><svg aria-hidden="true"><use href="@Url.Content("~/images/manage-booking/staff-icons.svg")#occupancy" /></svg></span>
+        <div class="stat-content">
+            <p class="stat-value">@occupancy<small>%</small></p>
+            <p class="stat-top">Room occupancy</p>
+            <p class="stat-bottom">@occupied of @activeRooms.Count active rooms occupied</p>
+        </div>
+    </div>
+    <div class="stat summary glass-card">
+        <span class="stat-icon"><svg aria-hidden="true"><use href="@Url.Content("~/images/manage-booking/staff-icons.svg")#arrival" /></svg></span>
+        <div class="stat-content">
+            <p class="stat-value">@arrivals.Count</p>
+            <p class="stat-top">Expected arrivals</p>
+            <p class="stat-bottom">Confirmed guests arriving today</p>
+        </div>
+    </div>
+    <div class="stat summary glass-card">
+        <span class="stat-icon"><svg aria-hidden="true"><use href="@Url.Content("~/images/manage-booking/staff-icons.svg")#departure" /></svg></span>
+        <div class="stat-content">
+            <p class="stat-value">@departures.Count</p>
+            <p class="stat-top">Expected departures</p>
+            <p class="stat-bottom">In-house guests leaving today</p>
+        </div>
+    </div>
+    <div class="stat summary glass-card">
+        <span class="stat-icon"><svg aria-hidden="true"><use href="@Url.Content("~/images/manage-booking/staff-icons.svg")#wallet" /></svg></span>
+        <div class="stat-content">
+            <p class="stat-value money-stat">@BillingRules.Money(amounts.Last())</p>
+            <p class="stat-top">Booked room revenue</p>
+            <p class="stat-bottom">Tonight's rooms · before adjustments</p>
+        </div>
+    </div>
+</div>
+<div class="dashboard-middle"><section class="card glass-card"><div class="card-header"><div><h2>Room revenue</h2><p class="subtitle">Booked room charges allocated by night</p></div><div class="segments"><a class="segment tab @(Model.Period == "week" ? "active" : "")" asp-route-period="week" asp-route-tab="@Model.Tab">7 days</a><a class="segment tab @(Model.Period == "month" ? "active" : "")" asp-route-period="month" asp-route-tab="@Model.Tab">30 days</a></div></div><div class="revenue-summary"><strong>@BillingRules.Money(amounts.Sum())</strong><small>through @Model.Today.ToString("dd MMM")</small></div>
+<div class="revenue-chart" role="img" aria-label="Room charges for the last @days days; total @BillingRules.Money(amounts.Sum())"><div class="chart-bars">@for (int i = 0; i < days; i++) { var day = Model.Today.AddDays(i-days+1); var height = Math.Max(2, 100.0*amounts[i]/peak).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);<div class="chart-column"><span class="revenue-bar" style="height:@(height)%" title="@day.ToString("dd MMM"): @BillingRules.Money(amounts[i])"></span>@if (days == 7 || i % 5 == 0 || i == days-1) { <span class="bar-label">@day.ToString("dd")</span> }</div> }</div><div class="chart-caption">@Model.Today.AddDays(1-days).ToString("MMM yyyy")<span>Excludes cancellations, no-shows and adjustments</span></div></div></section>
+<section class="card room-overview-card glass-card"><div class="card-header"><div><h2>Room availability</h2><p class="subtitle">Current front-desk status</p></div><a class="text-button" asp-controller="Rooms" asp-action="Index">View all →</a></div><div class="room-overview"><div class="occupancy-ring" style="--occupied:@(occupancy)%"><div><strong>@activeRooms.Count</strong><span>Active rooms</span></div></div><div class="room-legend">@foreach (var state in states) { <div class="legend-row"><span><i class="legend-dot state-@state.ToLowerInvariant()"></i>@state</span><strong>@activeRooms.Count(r => HotelService.RoomState(r, Model.Reservations) == state)</strong></div> }</div></div><div class="room-foot"><span>Availability depends on selected stay dates.</span></div></section></div>
+<section class="card table-card glass-card"><div class="card-header"><div><h2>At the front desk</h2><p class="subtitle">Keep every arrival and departure running smoothly.</p></div><a asp-controller="Reservations" asp-action="Index" class="text-button">All reservations →</a></div><div class="table-tabs tabs">@foreach (var tab in new[] { ("arrivals", "Arrivals", arrivals.Count), ("departures", "Departures", departures.Count), ("inhouse", "In house", Model.Reservations.Count(r => r.Status == ReservationStatus.CheckedIn)) }) { <a class="table-tab tab @(Model.Tab == tab.Item1 ? "active" : "")" asp-route-tab="@tab.Item1" asp-route-period="@Model.Period">@tab.Item2 <span class="pill-count tab-count">@tab.Item3</span></a> }</div><partial name="~/Views/Reservations/_ReservationsTable.cshtml" model="todayRows.Take(5)"/><div class="table-footer"><span>Showing up to 5 of @todayRows.Count reservations</span><a class="text-button" asp-controller="Reservations" asp-action="Index">Manage reservations →</a></div></section>

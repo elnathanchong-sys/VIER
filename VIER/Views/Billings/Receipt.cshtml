@@ -1,0 +1,13 @@
+@model PaymentEntry
+@{
+   bool print = ViewData["Print"] is true;
+   Layout = print ? "~/Views/Billings/_BookingPrint.cshtml" : "~/Views/Shared/Booking and Reservations_Layout.cshtml";
+   ViewData["Title"] = Model.Kind == TransactionKind.Refund ? "Refund receipt" : "Payment receipt"; var i = Model.Invoice; }
+@section PageActions {
+    @if (print) { <button class="btn primary pill-btn dark" type="button" data-print>Print / save PDF</button><a class="btn pill-btn" asp-action="Receipt" asp-route-id="@Model.Id">Back</a> } else { <a class="btn pill-btn" asp-action="Receipt" asp-route-id="@Model.Id" asp-route-print="true" target="_blank" rel="noopener">Print / PDF ↗</a>
+    <a class="btn pill-btn" asp-action="Invoice" asp-route-id="@i.Id">View invoice</a> }
+}
+@section PageContext {
+    <p class="staff-context">@Model.Code</p>
+}
+<article class="card invoice-document receipt-document glass-card"><div class="document-heading"><div class="document-brand">Vier<span>.</span><p>@Model.Kind.ToString().ToUpperInvariant() RECEIPT</p></div><div class="document-code"><h2>@Model.Code</h2><p>@BillingRules.Date(Model.RecordedOn)</p></div></div><div class="receipt-amount"><span class="eyebrow">@(Model.Kind == TransactionKind.Refund ? "AMOUNT RETURNED" : "AMOUNT RECEIVED")</span><strong>@BillingRules.Money(Model.AmountCents)</strong></div><dl class="amount-list"><div><dt>Guest</dt><dd>@i.Customer.Name</dd></div><div><dt>Email</dt><dd>@i.Customer.Email</dd></div><div><dt>Invoice</dt><dd>@i.Code</dd></div><div><dt>Reservation</dt><dd>@i.Reservation.Code</dd></div><div><dt>Method</dt><dd>@BillingRules.MethodLabel(Model.Method)</dd></div><div><dt>Reference</dt><dd>@(string.IsNullOrEmpty(Model.Reference) ? "—" : Model.Reference)</dd></div>@if (Model.OriginalPaymentId is int original) { <div><dt>Original payment</dt><dd>@($"PAY-{original:0000}")</dd></div> }</dl>@if (!string.IsNullOrWhiteSpace(Model.Notes)) { <h3>Notes</h3><p class="notes-text">@Model.Notes</p> }@if (Model.IsImported) { <div class="notice info">Imported sample payment. The original demonstration data recorded a paid flag without a transaction date or method.</div> }<p class="document-note">Recorded by Vier. This receipt describes a recorded transaction; it does not initiate a payment or refund.</p></article>

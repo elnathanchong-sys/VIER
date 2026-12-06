@@ -1,0 +1,7 @@
+@model List<ActivityEntry>
+@{ Layout = "~/Views/Shared/Booking and Reservations_Layout.cshtml";
+   ViewData["Title"] = "Activity"; }
+@section PageActions {
+    <a class="btn pill-btn" asp-action="Index">Back to overview</a>
+}
+<div class="card padded glass-card">@foreach (var a in Model) { <article class="activity-row"><span class="activity-bullet"></span><div><h3>@a.Title</h3><p>@a.Detail</p><small class="muted">@a.Actor · @a.RecordedAtUtc.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</small></div></article> }@if (Model.Count == 0) { <p class="empty">No activity yet.</p> }</div>

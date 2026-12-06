@@ -1,0 +1,61 @@
+@model CustomerDetailPage
+@{
+    Layout = "~/Views/Shared/Booking and Reservations_Layout.cshtml";
+    var guest = Model.Customer;
+    ViewData["Title"] = guest.Name;
+    var invoices = Model.Reservations.Where(r => r.Invoice != null)
+        .Select(r => new { Stay = r, Invoice = r.Invoice, Totals = BillingRules.Calculate(r.Invoice) }).ToList();
+}
+@section PageActions {
+    <a class="btn pill-btn" asp-action="Index">All customers</a>
+    <a class="btn pill-btn" asp-action="Edit" asp-route-email="@guest.Email">Edit profile</a>
+    @if (guest.IsActive)
+    {
+        <a class="btn primary pill-btn dark" asp-controller="Reservations" asp-action="Create" asp-route-customerEmail="@guest.Email">＋ Book a stay</a>
+    }
+}
+@section TitleBadge {
+    @if (guest.IsVip) { <span class="badge vip">VIP</span> }
+}
+@section PageContext {
+    <p class="staff-context">@guest.Email · @(guest.IsActive ? "Active profile" : "Inactive profile")</p>
+}
+<div class="detail-columns">
+    <section class="card padded glass-card">
+        <h2>Guest details</h2>
+        <dl class="info-grid">
+            <div><dt>Email</dt><dd>@guest.Email</dd></div>
+            <div><dt>Phone</dt><dd>@(string.IsNullOrEmpty(guest.Phone) ? "—" : guest.Phone)</dd></div>
+            <div><dt>Country</dt><dd>@(string.IsNullOrEmpty(guest.Country) ? "—" : guest.Country)</dd></div>
+            <div><dt>Reservations</dt><dd>@Model.Reservations.Count</dd></div>
+        </dl>
+        <h3>Preferences &amp; notes</h3>
+        <p class="notes-text">@(string.IsNullOrWhiteSpace(guest.Notes) ? "No notes yet." : guest.Notes)</p>
+    </section>
+    <section class="card padded glass-card">
+        <h2>Payment overview</h2>
+        <dl class="amount-list">
+            <div><dt>Net payments received</dt><dd>@BillingRules.Money(invoices.Sum(i => i.Totals.NetPaidCents))</dd></div>
+            <div><dt>Outstanding balance</dt><dd>@BillingRules.Money(invoices.Sum(i => i.Totals.BalanceCents))</dd></div>
+            <div><dt>Refunds due</dt><dd>@BillingRules.Money(invoices.Sum(i => i.Totals.RefundDueCents))</dd></div>
+        </dl>
+        <a class="text-button" asp-controller="Billing" asp-action="Index" asp-route-search="@guest.Email">View invoices →</a>
+    </section>
+</div>
+<section class="card table-card space-top glass-card">
+    <div class="card-header"><h2>Reservation history</h2><span class="muted">@Model.Reservations.Count stay(s)</span></div>
+    <partial name="~/Views/Reservations/_ReservationsTable.cshtml" model="Model.Reservations" />
+    @if (invoices.Count > 0)
+    {
+        <details class="space-top">
+            <summary>Invoices (@invoices.Count)</summary>
+            @foreach (var item in invoices)
+            {
+                <a class="result-row" asp-controller="Billing" asp-action="Invoice" asp-route-id="@item.Invoice.Id">
+                    <strong>@item.Invoice.Code · @item.Stay.Code</strong>
+                    <span>@BillingRules.Money(item.Totals.TotalCents) · @item.Totals.Status</span>
+                </a>
+            }
+        </details>
+    }
+</section>

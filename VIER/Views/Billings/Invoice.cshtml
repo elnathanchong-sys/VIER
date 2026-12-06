@@ -1,0 +1,15 @@
+@model Invoice
+@{
+   bool print = ViewData["Print"] is true;
+   Layout = print ? "~/Views/Billings/_BookingPrint.cshtml" : "~/Views/Shared/Booking and Reservations_Layout.cshtml";
+   ViewData["Title"] = Model.Code; var t = BillingRules.Calculate(Model); }
+@section PageActions {
+    @if (print) { <button type="button" class="btn primary pill-btn dark" data-print>Print / save PDF</button><a class="btn pill-btn" asp-action="Invoice" asp-route-id="@Model.Id">Back</a> } else { <a class="btn pill-btn" asp-action="Invoice" asp-route-id="@Model.Id" asp-route-print="true" target="_blank" rel="noopener">Print / PDF ↗</a>
+    <a class="btn pill-btn" asp-controller="Reservations" asp-action="Details" asp-route-id="@Model.ReservationId">Reservation</a> }
+}
+@section PageContext {
+    <p class="staff-context">@Model.Customer.Name · @Model.Reservation.Code</p>
+}
+@if (!print) { <div class="action-strip">@if (t.BalanceCents > 0) { <a class="btn primary pill-btn dark" asp-action="Payment" asp-route-invoiceId="@Model.Id">Record payment</a> }@if (t.RefundDueCents > 0) { <a class="btn primary pill-btn dark" asp-action="Payment" asp-route-invoiceId="@Model.Id" asp-route-refund="true">Record refund</a> }@if (!Model.IsCancelled && HotelService.IsOpen(Model.Reservation.Status)) { <a class="btn pill-btn" asp-action="Adjustment" asp-route-invoiceId="@Model.Id">＋ Charge / discount</a> }<a class="text-button" asp-action="Index">All invoices →</a></div> }
+<div class="card glass-card"><partial name="~/Views/Billings/_InvoiceDocument.cshtml" model="Model"/></div>
+@if (!print) { <section class="card table-card space-top glass-card"><div class="card-header"><h2>Payment history</h2><span class="muted">@Model.Transactions.Count transaction(s)</span></div><div class="table-wrap"><table class="glass-table"><thead><tr><th>Transaction</th><th>Date</th><th>Method</th><th>Reference</th><th>Amount</th><th></th></tr></thead><tbody>@foreach (var entry in Model.Transactions.OrderByDescending(p => p.Id)) { <tr><td><strong>@entry.Code</strong><div class="subline">@entry.Kind @(entry.IsImported ? "· Imported" : "")</div></td><td>@BillingRules.Date(entry.RecordedOn)</td><td>@BillingRules.MethodLabel(entry.Method)</td><td>@(string.IsNullOrEmpty(entry.Reference) ? "—" : entry.Reference)</td><td>@(entry.Kind == TransactionKind.Refund ? "−" : "")@BillingRules.Money(entry.AmountCents)</td><td><a class="table-action pill-btn small" asp-action="Receipt" asp-route-id="@entry.Id">Receipt →</a></td></tr> }@if (Model.Transactions.Count == 0) { <tr><td colspan="6" class="empty">No payments recorded yet.</td></tr> }</tbody></table></div></section><section class="card padded space-top glass-card"><h2>Invoice history</h2>@foreach (var e in Model.History.OrderByDescending(e => e.Id)) { <article class="activity-row"><span class="activity-bullet"></span><div><p>@e.Description</p><small class="muted">@BillingRules.Date(e.RecordedOn)</small></div></article> }</section> }

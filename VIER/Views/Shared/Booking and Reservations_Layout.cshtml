@@ -1,0 +1,118 @@
+@inject HotelClock Clock
+@{
+    Layout = null;
+    var name = User.Identity?.Name ?? "Front desk";
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "FrontDesk";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "Index";
+    var title = ViewData["Title"]?.ToString() ?? controller;
+    var icons = Url.Content("~/images/manage-booking/staff-icons.svg");
+    var pages = new[]
+    {
+        (Group: "Operation summary", Controller: "FrontDesk", Action: "Index", Label: "Overview", Icon: "overview"),
+        (Group: "Operation summary", Controller: "FrontDesk", Action: "Activity", Label: "Activity", Icon: "history"),
+        (Group: "Front desk", Controller: "Reservations", Action: "Index", Label: "Reservations", Icon: "calendar"),
+        (Group: "Front desk", Controller: "Customers", Action: "Index", Label: "Customers", Icon: "guests"),
+        (Group: "Front desk", Controller: "Billing", Action: "Index", Label: "Payment & billing", Icon: "wallet"),
+        (Group: "Room & inventory", Controller: "Rooms", Action: "Index", Label: "Rooms & inventory", Icon: "door"),
+    };
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@title | Manage Booking · VIER</title>
+    <link rel="icon" href="~/images/manage-booking/vier-wordmark.png" />
+    <script src="~/js/manage-booking/staff.js" asp-append-version="true"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@@400;500;600&amp;family=PT+Serif:ital,wght@@0,400;0,700;1,400&amp;display=swap"
+          media="print" onload="this.media='all'" />
+    <link rel="stylesheet" href="~/css/darklight.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/staff.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/manage-booking/hotel-staff.css" asp-append-version="true" />
+</head>
+<body class="staff-body reservations-module">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="mobile-scrim" data-close-menu aria-hidden="true"></div>
+    <aside class="sidebar" id="staff-sidebar" aria-label="Manage Booking">
+        <div class="sidebar-top">
+            <a class="sidebar-logo" asp-controller="FrontDesk" asp-action="Index" aria-label="Vier overview">
+                <img class="logo-full" src="~/images/manage-booking/vier-wordmark.png" alt="" width="70" height="46" />
+            </a>
+            <button type="button" class="sidebar-toggle" aria-controls="staff-nav" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar">
+                <svg aria-hidden="true"><use href="@(icons)#chevrons" /></svg>
+            </button>
+        </div>
+        <nav id="staff-nav" class="sidebar-nav" aria-label="Booking and Reservations">
+            @foreach (var group in pages.GroupBy(p => p.Group))
+            {
+                <p class="side-label">@group.Key</p>
+                @foreach (var item in group)
+                {
+                    bool current = controller == item.Controller && (controller != "FrontDesk" || action == item.Action);
+                    <a class="side-link @(current ? "active" : null)" aria-current="@(current ? "page" : null)"
+                       aria-label="@item.Label" title="@item.Label" asp-controller="@item.Controller" asp-action="@item.Action">
+                        <svg aria-hidden="true"><use href="@(icons)#@item.Icon" /></svg><span>@item.Label</span>
+                    </a>
+                }
+            }
+        </nav>
+        <div class="sidebar-bottom">
+            <form class="search-box sidebar-search" asp-controller="Search" asp-action="Index" method="get" role="search" aria-label="Search the hotel">
+                <button type="submit" aria-label="Search"><svg aria-hidden="true"><use href="@(icons)#search" /></svg></button>
+                <label class="sr-only" for="global-q">Search guests, bookings or rooms</label>
+                <input type="search" id="global-q" name="q" maxlength="120" placeholder="Search the hotel…" />
+            </form>
+            <a class="side-link search-shortcut @(controller == "Search" ? "active" : null)" asp-controller="Search" asp-action="Index"
+               title="Search the hotel" aria-label="Search the hotel" aria-current="@(controller == "Search" ? "page" : null)">
+                <svg aria-hidden="true"><use href="@(icons)#search" /></svg><span>Search</span>
+            </a>
+            <button type="button" class="side-link theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode">
+                <svg class="theme-moon" aria-hidden="true"><use href="@(icons)#moon" /></svg>
+                <svg class="theme-sun" aria-hidden="true"><use href="@(icons)#sun" /></svg>
+                <span class="theme-toggle-label">Dark mode</span>
+            </button>
+            <a class="side-link" asp-controller="Home" asp-action="Index" title="Back to website" aria-label="Back to website">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M3 11 12 3l9 8M5 10v11h5v-7h4v7h5V10"/></svg><span>Back to website</span>
+            </a>
+            <div class="session" title="@name">
+                <span class="session-avatar" aria-hidden="true">@BillingRules.Initials(name)</span>
+                <div class="session-info"><p class="session-name">@name</p><p class="session-role">Front desk</p></div>
+                <form asp-controller="TestLogin" asp-action="Logout" method="post">
+                    <button type="submit" class="booking-sign-out" title="Sign out" aria-label="Sign out">
+                        <svg aria-hidden="true"><use href="@(icons)#departure" /></svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </aside>
+    <div class="staff-main">
+        <header class="staff-topbar">
+            <div class="header-title">
+                <button type="button" class="sidebar-toggle mobile-menu" aria-controls="staff-sidebar" aria-expanded="false" aria-label="Open navigation">
+                    <svg aria-hidden="true"><use href="@(icons)#menu" /></svg>
+                </button>
+                <div>
+                    <h1 class="staff-title">@title @await RenderSectionAsync("TitleBadge", required: false)</h1>
+                    <p class="staff-date">@(Clock.IsDemo ? "Demo hotel date · " : "")<time datetime="@Clock.Today.ToString("yyyy-MM-dd")">@Clock.Today.ToString("dddd, d MMMM yyyy", CultureInfo.GetCultureInfo("en-MY"))</time></p>
+                    @await RenderSectionAsync("PageContext", required: false)
+                </div>
+            </div>
+            @if (IsSectionDefined("PageActions"))
+            {
+                <div class="page-buttons">@await RenderSectionAsync("PageActions")</div>
+            }
+        </header>
+        <main id="main" class="staff-content" tabindex="-1">
+            @if (TempData["Info"] is string success) { <div class="alert alert-info" role="status">@success</div> }
+            @if (TempData["Error"] is string error) { <div class="alert alert-error" role="alert">@error</div> }
+            @if (TempData["Warning"] is string warning) { <div class="alert alert-warning" role="alert">@warning</div> }
+            @RenderBody()
+        </main>
+    </div>
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

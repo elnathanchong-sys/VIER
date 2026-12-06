@@ -1,0 +1,21 @@
+@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · Vier</title>
+    <link rel="stylesheet" href="~/css/manage-booking/base.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/manage-booking/site.css" asp-append-version="true" />
+</head>
+<body class="print-page">
+    <main class="print-main">
+        <div class="page-heading no-print">
+            <div><h1>@ViewData["Title"]</h1>@await RenderSectionAsync("PageContext", required: false)</div>
+            <div class="page-buttons">@await RenderSectionAsync("PageActions", required: false)</div>
+        </div>
+        @RenderBody()
+    </main>
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
+</body>
+</html>

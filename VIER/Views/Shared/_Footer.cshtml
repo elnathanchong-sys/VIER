@@ -23,7 +23,14 @@
 
         <div class="footer-links">
             <h3>@hp.T("Support")</h3>
-            <a href="/Payment/Manage">@hp.T("ManageBooking")</a>
+            @if (User.IsInRole("Admin") && User.HasClaim(c => c.Type == System.Security.Claims.ClaimTypes.NameIdentifier))
+            {
+                <a asp-controller="FrontDesk" asp-action="Index">@hp.T("ManageBooking")</a>
+            }
+            else if (User.Identity?.IsAuthenticated != true || User.IsInRole("Guest"))
+            {
+                <a asp-controller="Booking" asp-action="Mine">@hp.T("ManageBooking")</a>
+            }
             <a href="/Problem/Report">@hp.T("ReportProblem")</a>
             <a href="/Order/MyStay">@hp.T("TrackRequest")</a>
             @* TEMPORARY: test login *@

@@ -12,8 +12,8 @@ using VIER.Models;
 namespace VIER.Migrations
 {
     [DbContext(typeof(DB))]
-    [Migration("20261201161954_AddRoomsAndBookings")]
-    partial class AddRoomsAndBookings
+    [Migration("20261204020239_AddRoomsAndBookings.Designer")]
+    partial class AddRoomsAndBookingsDesigner
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -90,6 +90,65 @@ namespace VIER.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Banner");
+                });
+
+            modelBuilder.Entity("VIER.Models.GuestNotice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("About")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("AboutId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Codes")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Dates")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("GuestEmail")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Link")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("Refund")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<bool>("Seen")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GuestEmail", "Seen");
+
+                    b.ToTable("GuestNotices");
                 });
 
             modelBuilder.Entity("VIER.Models.HousekeepingTask", b =>
@@ -951,6 +1010,17 @@ namespace VIER.Migrations
                     b.HasBaseType("VIER.Models.User");
 
                     b.HasDiscriminator().HasValue("Technician");
+                });
+
+            modelBuilder.Entity("VIER.Models.GuestNotice", b =>
+                {
+                    b.HasOne("VIER.Models.Guest", "Guest")
+                        .WithMany()
+                        .HasForeignKey("GuestEmail")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Guest");
                 });
 
             modelBuilder.Entity("VIER.Models.HousekeepingTask", b =>

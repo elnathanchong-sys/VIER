@@ -12,8 +12,8 @@ using VIER.Models;
 namespace VIER.Migrations
 {
     [DbContext(typeof(DB))]
-    [Migration("20261203132913_AddGuestNotices")]
-    partial class AddGuestNotices
+    [Migration("20261204021034_VIER_DB")]
+    partial class VIER_DB
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

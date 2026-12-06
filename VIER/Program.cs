@@ -1,6 +1,7 @@
 global using VIER;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using VIER.Models;
+using VIER.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,6 +36,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<Helper>();
+builder.Services.AddScoped<HotelClock>();
+builder.Services.AddScoped<HotelService>();
 
 // real bookings (Reservation table) for services, My Stay, Report a problem and the daily cleaning
 builder.Services.AddScoped<IBookingLookup, DbBookingLookup>();

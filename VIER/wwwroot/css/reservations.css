@@ -1,0 +1,139 @@
+/* The staff layout supplies the theme, cards, tabs, fields and tables. */
+.reservations-module {
+    --desk-gap: 18px;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+.reservations-module :is(.desk-heading, .page-buttons, .card-header, .toolbar, .toolbar-right,
+    .table-footer, .pagination, .availability-row, .form-actions, .button-stack, .action-strip,
+    .inline-form, .segments, .between, .guest-cell, .document-heading, .chart-caption, .activity-row) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.reservations-module :is(.desk-heading, .toolbar, .card-header, .table-footer, .availability-row,
+    .between, .document-heading, .chart-caption) { justify-content: space-between; }
+.reservations-module :is(.desk-heading, .toolbar, .card-header, .availability-row, .action-strip,
+    .stat-grid, .dashboard-middle, .document-heading, .notice) { margin-bottom: var(--desk-gap); }
+.reservations-module :is(.space-top, .table-footer, .form-actions, .page-note, .room-foot,
+    .document-note, .activity-row + .activity-row) { margin-top: var(--desk-gap); }
+.reservations-module :is(.staff-context, .card-header p, .availability-row p, .guest-cell p,
+    .stat p, .document-heading p, .activity-row p, .notice p) { margin: 0; }
+.reservations-module :is(.staff-context, .subline, .subtitle, .stat-bottom, .page-note, .hint,
+    .table-footer, .room-foot, .document-note, .chart-caption, dt) { font-size: 14px; color: var(--muted); }
+.reservations-module .desk-nav .search-box { margin-left: auto; width: 225px; }
+.reservations-module .search-box button { background: transparent; border: 0; cursor: pointer; }
+.reservations-module .search-box:focus-within { outline: 2px solid var(--gold); }
+.reservations-module .select, .reservations-module .toolbar > :is(select, input) {
+    padding: 9px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    background: var(--field);
+    color: var(--text);
+}
+
+.reservations-module :is(.stat-grid, .dashboard-middle, .detail-columns, .info-grid, .form-grid, .search-columns) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--desk-gap);
+}
+.reservations-module .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.reservations-module .search-columns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.reservations-module .dashboard-middle { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.reservations-module .stat { position: relative; padding: 18px; }
+.reservations-module .stat-icon { position: absolute; right: 16px; color: var(--gold); font-size: 22px; }
+.reservations-module :is(.stat-value, .revenue-summary strong, .receipt-amount strong) {
+    display: block;
+    font: 500 1.7rem var(--font-title);
+}
+.reservations-module .money-stat { font-size: 1.35rem; }
+.reservations-module .revenue-summary { margin: 14px 0; }
+.reservations-module .chart-bars { display: flex; height: 175px; align-items: stretch; gap: 4px; margin-bottom: 32px; }
+.reservations-module .chart-column { flex: 1; position: relative; display: flex; align-items: end; }
+.reservations-module .revenue-bar { width: 100%; border-radius: 6px 6px 0 0; background: var(--gold); }
+.reservations-module .bar-label { position: absolute; top: 100%; left: 0; font-size: 13px; }
+.reservations-module .occupancy-ring {
+    width: 142px;
+    aspect-ratio: 1;
+    margin: 16px auto;
+    padding: 12px;
+    background: conic-gradient(var(--gold) var(--occupied), var(--card) 0);
+    border-radius: 50%;
+}
+.reservations-module .occupancy-ring > div {
+    height: 100%;
+    border-radius: inherit;
+    display: grid;
+    align-content: center;
+    text-align: center;
+    background: var(--surface);
+}
+.reservations-module .occupancy-ring strong { font-size: 1.6rem; }
+.reservations-module .legend-row, .reservations-module .amount-list > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 6px 0;
+}
+.reservations-module .table-wrap { overflow-x: auto; }
+.reservations-module .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(130px, 1fr)); gap: 8px; }
+.reservations-module .calendar-day { padding: 10px; background: var(--surface); border-radius: 12px; }
+.reservations-module .calendar-day.today { box-shadow: inset 0 0 0 2px var(--gold); }
+.reservations-module .calendar-day-head strong { display: block; font-size: 1.5rem; }
+.reservations-module :is(.calendar-booking, .result-row) {
+    display: grid;
+    gap: 3px;
+    margin-top: 8px;
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--card);
+    text-decoration: none;
+    font-size: 14px;
+}
+.reservations-module :is(.calendar-booking, .result-row):hover { background: var(--accent); color: var(--accent-text); }
+.reservations-module :is(.badge.amber, .badge.vip) { background: var(--amber-bg); color: var(--amber); }
+.reservations-module .badge.green { background: var(--green-bg); color: var(--green); }
+.reservations-module :is(.badge.blue, .notice) { background: var(--blue-bg); color: var(--blue); }
+.reservations-module .badge.red { background: var(--red-bg); color: var(--red); }
+.reservations-module :is(.validation-summary-errors, .field-validation-error, .refund-line) { color: var(--red); }
+.reservations-module :is(.empty, .notice) { padding: 14px; border-radius: 12px; }
+.reservations-module .form-card { max-width: 860px; margin-inline: auto; }
+.reservations-module .form-field { min-width: 0; }
+.reservations-module .field input[type="checkbox"] { width: auto; }
+.reservations-module .form-actions { justify-content: flex-end; }
+.reservations-module .left-actions { justify-content: flex-start; }
+.reservations-module .notes-text { white-space: pre-wrap; }
+.reservations-module dd { margin: 0; }
+.reservations-module .amount-list dd { flex-shrink: 0; }
+.reservations-module .amount-list .total { border-top: 1px solid var(--border); font-weight: bold; }
+.reservations-module .invoice-document { max-width: 800px; margin-inline: auto; }
+.reservations-module .document-brand { font: 40px var(--font-logo); }
+.reservations-module .document-brand p { font: 14px var(--font-title); letter-spacing: .1em; }
+.reservations-module .document-code { text-align: right; }
+
+/* Print just the front-desk document, including when the staff theme is dark. */
+@media print {
+    .staff-body:has(.reservations-module .invoice-document) {
+        min-width: 0;
+        background: white;
+        color: black;
+        --muted: #444;
+    }
+    .staff-body:has(.reservations-module .invoice-document) :is(.sidebar, .staff-topbar, .toast-area),
+    .reservations-module:has(.invoice-document) > :not(.invoice-document, :has(.invoice-document)) {
+        display: none;
+    }
+    .staff-body .staff-main:has(.reservations-module .invoice-document),
+    .reservations-module :is(.invoice-document, .card:has(.invoice-document)) {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+        background: white;
+        backdrop-filter: none;
+    }
+    .reservations-module .amount-list > div { break-inside: avoid; }
+}

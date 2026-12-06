@@ -1,0 +1,29 @@
+@model CustomerForm
+@{ Layout = "~/Views/Shared/Booking and Reservations_Layout.cshtml"; var editing = Model.OriginalEmail != null; ViewData["Title"] = editing ? "Edit customer" : "Add customer"; }
+@section PageActions {
+    <a class="btn pill-btn" asp-action="Index">Back to customers</a>
+}
+<form asp-action="Save" method="post" class="card padded form-card glass-card">
+    <input asp-for="OriginalEmail" type="hidden" />
+    <input asp-for="Version" type="hidden" />
+    <div asp-validation-summary="All" class="validation"></div>
+    <div class="form-grid">
+        <div class="form-field field"><label asp-for="Name">Full name</label><input asp-for="Name" maxlength="100" required /></div>
+        <div class="form-field field"><label asp-for="Email">Email address</label><input asp-for="Email" maxlength="100" readonly="@editing" required /></div>
+        <div class="form-field field"><label asp-for="Phone">Phone number</label><input asp-for="Phone" type="tel" maxlength="20" required /></div>
+        <div class="form-field field"><label asp-for="Country">Country</label><input asp-for="Country" maxlength="60" /></div>
+    </div>
+    <p class="hint">The email identifies the shared VIER guest account. Saving a profile does not send login credentials.</p>
+    <div class="form-field field">
+        <label asp-for="Notes">Guest notes</label>
+        <textarea asp-for="Notes" rows="4" maxlength="1000" placeholder="Preferences or useful front-desk notes"></textarea>
+    </div>
+    <div class="checkbox-row"><input asp-for="IsVip" /><label asp-for="IsVip">Mark as a VIP guest</label></div>
+    <p class="hint">A VIP flag helps staff recognise guests who need special attention. It does not apply an automatic discount.</p>
+    <div class="checkbox-row"><input asp-for="IsActive" /><label asp-for="IsActive">Active profile</label></div>
+    <p class="hint">Inactive profiles remain in history and cannot receive new reservations.</p>
+    <div class="form-actions">
+        <a class="btn pill-btn" asp-action="Index">Cancel</a>
+        <button class="btn primary pill-btn dark">Save customer</button>
+    </div>
+</form>

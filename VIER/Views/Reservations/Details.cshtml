@@ -1,0 +1,32 @@
+@model Reservation
+@inject HotelClock Clock
+@{ Layout = "~/Views/Shared/Booking and Reservations_Layout.cshtml";
+   ViewData["Title"] = Model.Code; var t = Model.Invoice is null ? null : BillingRules.Calculate(Model.Invoice); var status = BillingRules.StatusLabel(Model.Status); }
+@section PageActions {
+    <a class="btn pill-btn" asp-action="Index">All reservations</a>@if (t != null && Model.Status == ReservationStatus.Confirmed) { <a class="btn pill-btn" asp-action="Edit" asp-route-id="@Model.Id">Edit reservation</a> }
+}
+@section TitleBadge {
+    <span class="badge @BillingRules.BadgeClass(status)">@status</span>
+}
+@section PageContext {
+    <p class="staff-context">Created @BillingRules.Date(Model.CreatedOn) · @Model.Channel @if (Model.BookingRef is not null) { <span>· @Model.BookingRef</span> }</p>
+}
+<div class="detail-columns"><section class="card padded glass-card"><div class="guest-cell big-guest"><span class="avatar">@BillingRules.Initials(Model.Customer.Name)</span><div><h2><a asp-controller="Customers" asp-action="Details" asp-route-email="@Model.CustomerEmail">@Model.Customer.Name</a> @if (Model.Customer.IsVip) { <span class="badge vip">VIP</span> }</h2><p class="muted">@Model.Customer.Email</p></div></div>
+<dl class="info-grid"><div><dt>Check-in</dt><dd>@BillingRules.Date(Model.CheckIn)</dd></div><div><dt>Check-out</dt><dd>@BillingRules.Date(Model.CheckOut)</dd></div><div><dt>Room</dt><dd><a asp-controller="Rooms" asp-action="Details" asp-route-id="@Model.RoomId">@Model.Room.Number · @Model.Room.RoomType.Name ↗</a></dd></div><div><dt>Stay</dt><dd>@Model.Nights night(s) · @Model.Adults adult(s) · @Model.Children child(ren)</dd></div><div><dt>Nightly rate</dt><dd>@BillingRules.Money(Model.NightlyRateCents)</dd></div><div><dt>Actual check-out</dt><dd>@(Model.ActualCheckOut is null ? "—" : BillingRules.Date(Model.ActualCheckOut))</dd></div></dl>
+<h3>Stay notes</h3><p class="notes-text">@(string.IsNullOrWhiteSpace(Model.Notes) ? "No special requests recorded." : Model.Notes)</p>
+<div class="form-actions left-actions">
+@if (t != null && Model.Status == ReservationStatus.Confirmed) { @if (Model.CheckIn <= Clock.Today && Model.CheckOut > Clock.Today) { <form asp-action="CheckIn" method="post"><input type="hidden" name="id" value="@Model.Id"/><button class="btn primary pill-btn dark">Check in guest</button></form> }<form asp-action="Cancel" method="post" data-confirm="Cancel this reservation? Its invoice will be credited in full. Record any refund separately."><input type="hidden" name="id" value="@Model.Id"/><button type="submit" class="btn danger pill-btn">Cancel reservation</button></form> }
+@if (t != null && Model.Status == ReservationStatus.CheckedIn) { @if (t.BalanceCents == 0 && t.RefundDueCents == 0) { <form asp-action="CheckOut" method="post" data-confirm="Complete check-out and send this room to housekeeping?"><input type="hidden" name="id" value="@Model.Id"/><button type="submit" class="btn primary pill-btn dark">Check out guest</button></form> } else { <p class="notice info">Settle the invoice and any refund before check-out.</p> } }
+</div>@if (Model.Status == ReservationStatus.Cancelled) { <div class="notice info">This reservation is cancelled. Its invoice and payment history are retained.</div> }</section>
+@if (t is null || Model.Invoice is null)
+{
+    <section class="card padded glass-card">
+        <h2>Missing invoice</h2>
+        <p>Review the billing record before changing this reservation.</p>
+    </section>
+}
+else
+{
+<section class="card padded glass-card"><div class="flex between"><h2>Billing summary</h2><span class="badge @BillingRules.BadgeClass(t.Status)">@t.Status</span></div><dl class="amount-list"><div><dt>Invoice</dt><dd>@Model.Invoice.Code</dd></div><div><dt>Room charge</dt><dd>@BillingRules.Money(t.RoomCents)</dd></div><div><dt>Charges / discounts</dt><dd>@BillingRules.Money(t.AdjustmentCents)</dd></div>@if (t.CreditCents > 0) { <div><dt>Cancellation credit</dt><dd>−@BillingRules.Money(t.CreditCents)</dd></div> }<div class="total"><dt>Invoice total</dt><dd>@BillingRules.Money(t.TotalCents)</dd></div><div><dt>Net received</dt><dd>@BillingRules.Money(t.NetPaidCents)</dd></div><div class="total"><dt>Balance due</dt><dd>@BillingRules.Money(t.BalanceCents)</dd></div>@if (t.RefundDueCents > 0) { <div class="refund-line"><dt>Refund due</dt><dd>@BillingRules.Money(t.RefundDueCents)</dd></div> }</dl><div class="button-stack"><a class="btn pill-btn" asp-controller="Billing" asp-action="Invoice" asp-route-id="@Model.Invoice.Id">View invoice & history</a>@if (t.BalanceCents > 0) { <a class="btn primary pill-btn dark" asp-controller="Billing" asp-action="Payment" asp-route-invoiceId="@Model.Invoice.Id" asp-route-returnTo="checkout">Record payment</a> }@if (t.RefundDueCents > 0) { <a class="btn primary pill-btn dark" asp-controller="Billing" asp-action="Payment" asp-route-invoiceId="@Model.Invoice.Id" asp-route-refund="true" asp-route-returnTo="checkout">Record refund</a> }</div></section>
+}
+</div>

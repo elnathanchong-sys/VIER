@@ -9,6 +9,9 @@
 
   <ItemGroup>
     <Content Remove="_ViewStart.cshtml" />
+    <!-- The front desk uses VIER's existing DB, entities and guest accounts. -->
+    <Compile Remove="Models\Entities.cs;Data\HotelDbContext.cs;Data\HotelDatabase.cs;Data\SeedData.cs" />
+    <Content Remove="Data\seed-data.json" />
   </ItemGroup>
 
   <ItemGroup>
@@ -16,7 +19,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Data\" />
     <Folder Include="wwwroot\uploads\" />
   </ItemGroup>
 

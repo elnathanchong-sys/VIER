@@ -1,0 +1,52 @@
+@model RoomDetailPage
+@{ Layout = "~/Views/Shared/Booking and Reservations_Layout.cshtml";
+   ViewData["Title"] = "Room " + Model.Room.Number; var r = Model.Room; var state = HotelService.RoomState(r, Model.Reservations); var active = Model.Reservations.Where(b => HotelService.IsOpen(b.Status)).ToList(); }
+@section PageActions {
+    <a class="btn pill-btn" asp-action="Index">Room availability</a>
+    @if (r.IsActive && r.RoomType.IsActive && r.OperationalStatus != OperationalStatus.Maintenance)
+    {
+        <a class="btn primary pill-btn dark" asp-controller="Reservations" asp-action="Create" asp-route-roomId="@r.Id">＋ Book room</a>
+    }
+}
+@section TitleBadge {
+    <span class="badge @BillingRules.BadgeClass(state)">@state</span>
+}
+@section PageContext {
+    <p class="staff-context">Floor @r.Floor · @r.RoomType.Name · Up to @r.RoomType.Capacity guests</p>
+}
+<div class="detail-columns">
+    <section class="card padded glass-card">
+        <h2>Room details</h2>
+        <dl class="info-grid">
+            <div><dt>Room type</dt><dd>@r.RoomType.Name</dd></div>
+            <div><dt>Nightly rate</dt><dd>@BillingRules.Money(r.RoomType.NightlyRateCents)</dd></div>
+            <div><dt>Capacity</dt><dd>@r.RoomType.Capacity guests</dd></div>
+            <div><dt>Current status</dt><dd>@state</dd></div>
+        </dl>
+    </section>
+    <section class="card padded glass-card">
+        <h2>Room availability</h2>
+        @if (active.FirstOrDefault(b => b.Status == ReservationStatus.CheckedIn) is { } stay)
+        {
+            <a class="guest-cell" asp-controller="Reservations" asp-action="Details" asp-route-id="@stay.Id">
+                <span class="avatar">@BillingRules.Initials(stay.Customer.Name)</span>
+                <span><strong>@stay.Customer.Name</strong><span class="subline block">Until @BillingRules.Date(stay.CheckOut)</span></span>
+            </a>
+        }
+        @if (state is "Inactive" or "Maintenance")
+        {
+            <p class="notice info">This room is currently unavailable for new reservations.</p>
+        }
+        else
+        {
+            <p class="hint">Choose dates in a new reservation to check availability for the stay.</p>
+        }
+    </section>
+</div>
+<section class="card table-card space-top glass-card">
+    <div class="card-header">
+        <h2>Current &amp; upcoming reservations</h2>
+        <span class="muted">@active.Count stay(s)</span>
+    </div>
+    <partial name="~/Views/Reservations/_ReservationsTable.cshtml" model="active" />
+</section>

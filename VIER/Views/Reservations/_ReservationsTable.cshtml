@@ -1,0 +1,63 @@
+@model IEnumerable<Reservation>
+<div class="table-wrap">
+    <table class="glass-table">
+        <thead>
+            <tr>
+                <th>Reservation / guest</th>
+                <th>Room</th>
+                <th>Stay</th>
+                <th>Status</th>
+                <th>Billing</th>
+                <th><span class="sr-only">Action</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var reservation in Model)
+            {
+                var status = BillingRules.StatusLabel(reservation.Status);
+                <tr>
+                    <td>
+                        <a class="guest-cell" asp-controller="Customers" asp-action="Details" asp-route-email="@reservation.CustomerEmail">
+                            <span class="avatar">@BillingRules.Initials(reservation.Customer.Name)</span>
+                            <span>
+                                <strong>@reservation.Customer.Name</strong>
+                                <span class="subline block">
+                                    @reservation.Code @reservation.BookingRef
+                                    @if (reservation.Customer.IsVip) { <span class="badge vip">VIP</span> }
+                                </span>
+                            </span>
+                        </a>
+                    </td>
+                    <td>
+                        <a asp-controller="Rooms" asp-action="Details" asp-route-id="@reservation.RoomId"><strong>@reservation.Room.Number</strong></a>
+                        <div class="subline">@reservation.Room.RoomType.Name</div>
+                    </td>
+                    <td class="reservation-stay">
+                        @reservation.CheckIn.ToString("dd MMM") → @BillingRules.Date(reservation.ActualCheckOut ?? reservation.CheckOut)
+                        <div class="subline">@reservation.Nights night(s) · @reservation.Guests guest(s)</div>
+                    </td>
+                    <td><span class="badge @BillingRules.BadgeClass(status)">@status</span></td>
+                    <td>
+                    @if (reservation.Invoice is { } invoice)
+                    {
+                        var totals = BillingRules.Calculate(invoice);
+                        <a asp-controller="Billing" asp-action="Invoice" asp-route-id="@invoice.Id">
+                            <span class="badge @BillingRules.BadgeClass(totals.Status)">@totals.Status</span>
+                            <span class="subline block">@BillingRules.Money(totals.TotalCents)</span>
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="badge amber">Missing invoice</span>
+                    }
+                    </td>
+                    <td><a class="table-action pill-btn small" asp-controller="Reservations" asp-action="Details" asp-route-id="@reservation.Id">View →</a></td>
+                </tr>
+            }
+            @if (!Model.Any())
+            {
+                <tr><td colspan="6" class="empty">No reservations to show.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
