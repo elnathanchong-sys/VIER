@@ -18,8 +18,8 @@ builder.Services.AddSqlServer<DB>($@"
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
-        options.LoginPath = "/TestLogin/Login";
-        options.AccessDeniedPath = "/TestLogin/AccessDenied";
+        options.LoginPath = "/Login";
+        options.AccessDeniedPath = "/AccessDenied";
     });
 
 builder.Services.AddHttpContextAccessor();
