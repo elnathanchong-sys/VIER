@@ -7,7 +7,7 @@
         .Select(r => new { Stay = r, Invoice = r.Invoice, Totals = BillingRules.Calculate(r.Invoice) }).ToList();
 }
 @section PageActions {
-    <a class="btn pill-btn" asp-action="Index">All customers</a>
+    <a class="btn pill-btn" asp-action="Index">All guests</a>
     <a class="btn pill-btn" asp-action="Edit" asp-route-email="@guest.Email">Edit profile</a>
     @if (guest.IsActive)
     {

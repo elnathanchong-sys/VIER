@@ -69,7 +69,7 @@ public sealed class HotelService(DB db, HotelClock clock, Helper helper)
         else
         {
             customer = await db.Customers.SingleOrDefaultAsync(x => x.Email == form.OriginalEmail)
-                ?? throw new BusinessRuleException("Customer not found.");
+                ?? throw new BusinessRuleException("Guest not found.");
             CheckVersion(customer.Version, form.Version);
             Require(customer.Email == email, "The account email cannot be changed here.");
         }
@@ -80,7 +80,7 @@ public sealed class HotelService(DB db, HotelClock clock, Helper helper)
         customer.IsVip = form.IsVip;
         customer.IsActive = form.IsActive;
         customer.Version = Guid.NewGuid();
-        Audit(creating ? "Customer added" : "Customer updated", customer.Name, actor);
+        Audit(creating ? "Guest added" : "Guest updated", customer.Name, actor);
         return customer;
     });
 
@@ -135,7 +135,7 @@ public sealed class HotelService(DB db, HotelClock clock, Helper helper)
     {
         Require(form.CheckIn >= clock.Today && form.CheckOut > form.CheckIn && form.CheckOut.DayNumber - form.CheckIn.DayNumber <= 365, "Choose an arrival on or after the hotel date and a stay of 1–365 nights.");
         var customer = await db.Customers.SingleOrDefaultAsync(x => x.Email == form.CustomerEmail && x.IsActive)
-            ?? throw new BusinessRuleException("Choose an active customer.");
+            ?? throw new BusinessRuleException("Choose an active guest.");
         var room = await AvailableRoomQuery(form.CheckIn, form.CheckOut, form.Id).SingleOrDefaultAsync(x => x.Id == form.RoomId)
             ?? throw new BusinessRuleException("This room is unavailable. Check availability again.");
         Require(form.Guests >= 1 && form.Guests <= room.RoomType.Capacity, $"Room {room.Number} accommodates 1–{room.RoomType.Capacity} guests.");

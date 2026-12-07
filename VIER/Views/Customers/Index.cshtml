@@ -1,11 +1,11 @@
 @model CustomerListPage
-@{ Layout = "~/Views/Shared/Booking and Reservations_Layout.cshtml"; ViewData["Title"] = "Customers"; var pages = Math.Max(1, (Model.Total + 7) / 8); }
+@{ Layout = "~/Views/Shared/Booking and Reservations_Layout.cshtml"; ViewData["Title"] = "Guests"; var pages = Math.Max(1, (Model.Total + 7) / 8); }
 @section PageActions {
-    <a class="btn primary pill-btn dark" asp-action="Create">＋ Add customer</a>
+    <a class="btn primary pill-btn dark" asp-action="Create">＋ Add guest</a>
 }
 <div class="stat-grid compact-stats">
     <div class="stat glass-card">
-        <div class="stat-top">Matching customers</div>
+        <div class="stat-top">Matching guests</div>
         <div class="stat-value">@Model.Total</div>
         <div class="stat-bottom">Based on the current filter</div>
     </div>
@@ -23,13 +23,13 @@
 <section class="card glass-card">
     <form method="get" class="toolbar">
         <div class="search-field search-box">
-            <label class="sr-only" for="customer-search">Search customers</label>
+            <label class="sr-only" for="customer-search">Search guests</label>
             <input id="customer-search" name="search" value="@Model.Search" placeholder="Search name, email, phone or country…" />
         </div>
         <div class="toolbar-right">
-            <label class="sr-only" for="category">Customer category</label>
+            <label class="sr-only" for="category">Guest category</label>
             <select class="select" id="category" name="category">
-                <option value="all">All customers</option>
+                <option value="all">All guests</option>
                 <option value="vip" selected="@(Model.Category == "vip")">VIP guests</option>
                 <option value="returning" selected="@(Model.Category == "returning")">Returning guests</option>
                 <option value="inactive" selected="@(Model.Category == "inactive")">Inactive profiles</option>
@@ -57,12 +57,12 @@
                     <td><a class="table-action pill-btn small" asp-action="Details" asp-route-email="@c.Email">View →</a></td>
                 </tr>
             }
-            @if (Model.Total == 0) { <tr><td colspan="6" class="empty">No customers match your filters.</td></tr> }
+            @if (Model.Total == 0) { <tr><td colspan="6" class="empty">No guests match your filters.</td></tr> }
             </tbody>
         </table>
     </div>
     <div class="table-footer">
-        <span>@Model.Total customers · Page @Model.Page of @pages</span>
+        <span>@Model.Total guests · Page @Model.Page of @pages</span>
         <div class="pagination">
             @if (Model.Page > 1)
             {

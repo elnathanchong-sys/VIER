@@ -88,12 +88,12 @@ public sealed class BillingController(HotelService hotel, HotelClock clock) : Ho
         var rows = new List<string[]>();
         if (tab == "transactions")
         {
-            rows.Add(["Transaction", "Invoice", "Customer", "Kind", "Amount MYR", "Method", "Date", "Reference", "Original payment"]);
+            rows.Add(["Transaction", "Invoice", "Guest", "Kind", "Amount MYR", "Method", "Date", "Reference", "Original payment"]);
             rows.AddRange(FilterTransactions(all, search, kind).Select(t => new[] { t.Code, t.Invoice.Code, t.Invoice.Customer.Name, t.Kind.ToString(), Amount(t.AmountCents), BillingRules.MethodLabel(t.Method), t.RecordedOn?.ToString("yyyy-MM-dd") ?? "Not recorded", t.Reference, t.OriginalPaymentId?.ToString() ?? "" }));
         }
         else
         {
-            rows.Add(["Invoice", "Reservation", "Customer", "Total MYR", "Net received MYR", "Balance MYR", "Refund due MYR", "Status"]);
+            rows.Add(["Invoice", "Reservation", "Guest", "Total MYR", "Net received MYR", "Balance MYR", "Refund due MYR", "Status"]);
             rows.AddRange(FilterInvoices(all, search, status).Select(i => { var t = BillingRules.Calculate(i); return new[] { i.Code, i.Reservation.Code, i.Customer.Name, Amount(t.TotalCents), Amount(t.NetPaidCents), Amount(t.BalanceCents), Amount(t.RefundDueCents), t.Status }; }));
         }
         return File(Csv.Write(rows), "text/csv; charset=utf-8", $"vier-{(tab == "transactions" ? "transactions" : "invoices")}-{clock.Today:yyyy-MM-dd}.csv");

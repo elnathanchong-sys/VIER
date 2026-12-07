@@ -59,7 +59,7 @@ public sealed class CustomersController(HotelService hotel) : HotelController
     [HttpPost] public async Task<IActionResult> Save(CustomerForm form)
     {
         if (!ModelState.IsValid) return View("Form", form);
-        try { var customer = await hotel.SaveCustomer(form, Actor); TempData["Info"] = "Customer profile saved."; return RedirectToAction(nameof(Details), new { email = customer.Email }); }
+        try { var customer = await hotel.SaveCustomer(form, Actor); TempData["Info"] = "Guest profile saved."; return RedirectToAction(nameof(Details), new { email = customer.Email }); }
         catch (Exception error) when (error is BusinessRuleException or DbUpdateConcurrencyException) { AddError(error); return View("Form", form); }
     }
 }

@@ -1,7 +1,7 @@
 @model CustomerForm
-@{ Layout = "~/Views/Shared/Booking and Reservations_Layout.cshtml"; var editing = Model.OriginalEmail != null; ViewData["Title"] = editing ? "Edit customer" : "Add customer"; }
+@{ Layout = "~/Views/Shared/Booking and Reservations_Layout.cshtml"; var editing = Model.OriginalEmail != null; ViewData["Title"] = editing ? "Edit guest" : "Add guest"; }
 @section PageActions {
-    <a class="btn pill-btn" asp-action="Index">Back to customers</a>
+    <a class="btn pill-btn" asp-action="Index">Back to guests</a>
 }
 <form asp-action="Save" method="post" class="card padded form-card glass-card">
     <input asp-for="OriginalEmail" type="hidden" />
@@ -24,6 +24,6 @@
     <p class="hint">Inactive profiles remain in history and cannot receive new reservations.</p>
     <div class="form-actions">
         <a class="btn pill-btn" asp-action="Index">Cancel</a>
-        <button class="btn primary pill-btn dark">Save customer</button>
+        <button class="btn primary pill-btn dark">Save guest</button>
     </div>
 </form>
