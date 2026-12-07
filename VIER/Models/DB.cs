@@ -6,16 +6,12 @@ namespace VIER.Models;
 
 #nullable disable warnings
 
-public class DB(DbContextOptions<DB> options) : DbContext(options)
+public class DB(DbContextOptions options) : DbContext(options)
 {
-    // Set to false when you want dbo.User to record accounts again
-    public static bool BlockAccountWrites { get; set; } = false;
-
     public DbSet<User> User { get; set; }
     public DbSet<Guest> Guest { get; set; }
     public DbSet<Admin> Admin { get; set; }
     public DbSet<Manager> Manager { get; set; }
-    public DbSet<Supervisor> Supervisor { get; set; }
     public DbSet<Housekeeper> Housekeeper { get; set; }
     public DbSet<Technician> Technician { get; set; }
 
@@ -23,36 +19,8 @@ public class DB(DbContextOptions<DB> options) : DbContext(options)
     public DbSet<HousekeepingTask> HousekeepingTask { get; set; }
     public DbSet<MaintenanceRequest> MaintenanceRequest { get; set; }
 
-    // Lost & Found
-    public DbSet<LostItem> LostItem { get; set; }
-
     // Website
     public DbSet<Banner> Banner { get; set; }
-
-    public override int SaveChanges()
-    {
-        DiscardAccountChanges();
-        return base.SaveChanges();
-    }
-
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-    {
-        DiscardAccountChanges();
-        return base.SaveChangesAsync(cancellationToken);
-    }
-
-    private void DiscardAccountChanges()
-    {
-        if (!BlockAccountWrites) return;
-
-        foreach (var entry in ChangeTracker.Entries<User>())
-        {
-            if (entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
-            {
-                entry.State = EntityState.Detached;
-            }
-        }
-    }
 }
 
 // temporary user table for testing
@@ -69,21 +37,6 @@ public class User
     public string Phone { get; set; }
     [MaxLength(100)]
     public string Role => GetType().Name;
-
-    // Profile fields
-    public DateTime? DateOfBirth { get; set; }
-    [MaxLength(20)]
-    public string? Gender { get; set; }
-    [MaxLength(100)]
-    public string? Country { get; set; }
-    public DateTime DateCreated { get; set; } = DateTime.Now;
-
-    // Blacklist fields
-    public bool IsBlacklisted { get; set; } = false;
-    public bool IsBlacklistedForever { get; set; } = false;
-    public DateTime? BlacklistedUntil { get; set; }
-    [MaxLength(1000)]
-    public string? BlacklistReason { get; set; }
 }
 
 // all of these are saved in the same User table,
@@ -97,10 +50,6 @@ public class Admin : User
 }
 
 public class Manager : User
-{
-}
-
-public class Supervisor : User
 {
 }
 
@@ -199,23 +148,6 @@ public class MaintenanceRequest
 
     // ticket number shown on screen, e.g. MR-0012
     public string TicketNo => "MR-" + Id.ToString("D4");
-}
-
-// lost and found item
-public class LostItem
-{
-    // Column
-    [Key]
-    public int Id { get; set; }
-    [MaxLength(100)]
-    public string ItemName { get; set; }
-    [MaxLength(100)]
-    public string Location { get; set; }
-    [MaxLength(500)]
-    public string? Description { get; set; }
-    [MaxLength(150)]
-    public string? ImageFile { get; set; }
-    public DateTime DateFound { get; set; } = DateTime.Now;
 }
 
 // homepage carousel photo (the manager uploads these)

@@ -1,16 +1,15 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using System;
+using System.ComponentModel.DataAnnotations;
 
-namespace VIER.Models
+namespace Testing1.Models
 {
     public class RegisterViewModel
     {
         [Required]
-        [MaxLength(100)]
         [Display(Name = "Full Name")]
         public string Name { get; set; } = string.Empty;
 
         [Required]
-        [MaxLength(100)]
         [EmailAddress(ErrorMessage = "Wrong format.")]
         [RegularExpression(@"^[^\s@]+@[^\s@]+\.[^\s@]+$", ErrorMessage = "Wrong format.")]
         [Display(Name = "Email")]
@@ -33,13 +32,12 @@ namespace VIER.Models
         public string Gender { get; set; } = string.Empty;
 
         [Required]
-        [MaxLength(100)]
         [Display(Name = "Country")]
         public string Country { get; set; } = string.Empty;
 
         [Required]
         [Display(Name = "Country Code")]
-        public string CountryCode { get; set; } = "+60";
+        public string CountryCode { get; set; } = "+1";
 
         [Required]
         [RegularExpression(@"^\d{7,15}$")]

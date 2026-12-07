@@ -5,11 +5,11 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using VIER.Data;
+using Testing1.Data;
 
 #nullable disable
 
-namespace VIER.Migrations
+namespace Testing1.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
     [Migration("20261122092352_RemoveUserExtraColumns")]
@@ -25,7 +25,7 @@ namespace VIER.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("VIER.Models.User", b =>
+            modelBuilder.Entity("Testing1.Models.User", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()

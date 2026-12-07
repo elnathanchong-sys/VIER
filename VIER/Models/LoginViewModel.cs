@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace VIER.Models
+namespace Testing1.Models
 {
     public class LoginViewModel
     {

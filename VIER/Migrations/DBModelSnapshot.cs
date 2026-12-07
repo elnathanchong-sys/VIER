@@ -126,40 +126,6 @@ namespace VIER.Migrations
                     b.ToTable("HousekeepingTask");
                 });
 
-            modelBuilder.Entity("VIER.Models.LostItem", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("DateFound")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<string>("ImageFile")
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<string>("ItemName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<string>("Location")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("LostItem");
-                });
-
             modelBuilder.Entity("VIER.Models.MaintenanceRequest", b =>
                 {
                     b.Property<int>("Id")
@@ -245,42 +211,15 @@ namespace VIER.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<string>("BlacklistReason")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
-
-                    b.Property<DateTime?>("BlacklistedUntil")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Country")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<DateTime>("DateCreated")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("DateOfBirth")
-                        .HasColumnType("datetime2");
-
                     b.Property<string>("Discriminator")
                         .IsRequired()
                         .HasMaxLength(13)
                         .HasColumnType("nvarchar(13)");
 
-                    b.Property<string>("Gender")
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
                     b.Property<string>("HashedPassword")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
-
-                    b.Property<bool>("IsBlacklisted")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsBlacklistedForever")
-                        .HasColumnType("bit");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -327,13 +266,6 @@ namespace VIER.Migrations
                     b.HasBaseType("VIER.Models.User");
 
                     b.HasDiscriminator().HasValue("Manager");
-                });
-
-            modelBuilder.Entity("VIER.Models.Supervisor", b =>
-                {
-                    b.HasBaseType("VIER.Models.User");
-
-                    b.HasDiscriminator().HasValue("Supervisor");
                 });
 
             modelBuilder.Entity("VIER.Models.Technician", b =>

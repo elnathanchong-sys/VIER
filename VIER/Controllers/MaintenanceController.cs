@@ -39,7 +39,7 @@ public class MaintenanceController(DB db) : Controller
         // one open request per room + category
         if (ModelState.GetValidationState("NewRequest.RoomNumber") == ModelValidationState.Valid &&
             ModelState.GetValidationState("NewRequest.Category") == ModelValidationState.Valid &&
-            TaskDispatcher.RoomHasOpenRequest(db, model.RoomNumber.Trim().ToUpper(), model.Category!))
+            TaskDispatcher.RoomHasOpenRequest(db, model.RoomNumber.Trim().ToUpper(), model.Category))
         {
             ModelState.AddModelError("NewRequest.RoomNumber", $"Room {model.RoomNumber.ToUpper()} already has an open {model.Category} request.");
         }
@@ -54,7 +54,7 @@ public class MaintenanceController(DB db) : Controller
         }
 
         // save + auto assign
-        var request = TaskDispatcher.CreateMaintenanceRequest(db, model.RoomNumber, model.Category!, model.Priority!, model.Description, CurrentEmail());
+        var request = TaskDispatcher.CreateMaintenanceRequest(db, model.RoomNumber, model.Category, model.Priority, model.Description, CurrentEmail());
 
         if (request == null)
         {

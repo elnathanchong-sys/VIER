@@ -1,249 +1,18 @@
-﻿@model VIER.Models.LoginViewModel
+﻿@model Testing1.Models.LoginViewModel
 
 @{
-    ViewBag.Title = "Sign In";
-    Layout = "_Layout";
-
+    ViewData["Title"] = "Log in";
     ViewData.ModelState.TryGetValue(nameof(Model.Email), out var emailState);
     var emailServerError = emailState?.Errors.FirstOrDefault()?.ErrorMessage ?? string.Empty;
-
     ViewData.ModelState.TryGetValue(nameof(Model.Password), out var passwordState);
     var passwordServerError = passwordState?.Errors.FirstOrDefault()?.ErrorMessage ?? string.Empty;
-
     var userPasswordHashesJson = ViewBag.UserPasswordHashesJson as string ?? "{}";
     var blacklistedEmailsJson = ViewBag.BlacklistedEmailsJson as string ?? "{}";
 }
 
-@section Styles {
-    <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
-    <style>
-        /* ===================== VIER LOGIN EDITORIAL THEME ===================== */
-        .auth-hero-band {
-            background-color: #A55114;
-            color: #ffffff;
-            padding: 112px 24px 44px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            border-bottom: 1px solid rgba(198, 164, 103, 0.35);
-        }
-
-            .auth-hero-band .label {
-                font-size: 12px;
-                text-transform: uppercase;
-                letter-spacing: 0.22em;
-                color: #f7e3b5;
-                margin: 0 0 8px;
-                font-weight: 700;
-            }
-
-            .auth-hero-band .big-title {
-                font-family: 'PT Serif', Georgia, serif;
-                font-size: clamp(28px, 3.2vw, 40px);
-                font-weight: 400;
-                color: #ffffff;
-                margin: 0;
-                line-height: 1.2;
-            }
-
-        .auth-section {
-            background-color: var(--bg, #faf8f5);
-            color: var(--text, #1c1917);
-            padding: 64px 24px 96px;
-            display: flex;
-            justify-content: center;
-        }
-
-        .auth-card {
-            background-color: var(--card, #ffffff);
-            border: 1px solid var(--border-strong, rgba(28, 25, 23, 0.22));
-            padding: 48px 44px;
-            width: 100%;
-            max-width: 540px;
-            box-shadow: var(--shadow, 0 16px 40px rgba(20, 19, 17, 0.08));
-        }
-
-        .auth-card-header {
-            text-align: center;
-            margin-bottom: 32px;
-            padding-bottom: 22px;
-            border-bottom: 1px solid var(--border, rgba(28, 25, 23, 0.14));
-        }
-
-            .auth-card-header h2 {
-                font-family: 'PT Serif', Georgia, serif;
-                font-size: 28px;
-                font-weight: 400;
-                margin: 0 0 6px;
-                color: var(--text, #1c1917);
-            }
-
-            .auth-card-header p {
-                margin: 0;
-                font-size: 14px;
-                color: var(--muted, #686058);
-            }
-
-        .vier-field {
-            margin-bottom: 20px;
-            text-align: left;
-        }
-
-        .vier-label-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            margin-bottom: 8px;
-        }
-
-        .vier-label {
-            display: block;
-            font-size: 11.5px;
-            text-transform: uppercase;
-            letter-spacing: 0.15em;
-            color: var(--muted, #686058);
-            font-weight: 700;
-            margin-bottom: 8px;
-        }
-
-        .vier-label-row .vier-label {
-            margin-bottom: 0;
-        }
-
-        .vier-input {
-            width: 100%;
-            padding: 12px 14px;
-            font-family: 'PT Serif', Georgia, serif;
-            font-size: 15px;
-            color: var(--text, #1c1917);
-            background-color: var(--surface, #f2ede5);
-            border: 1px solid var(--border-strong, rgba(28, 25, 23, 0.26));
-            border-radius: 0;
-            transition: border-color 0.2s ease, background-color 0.2s ease;
-        }
-
-            .vier-input:focus {
-                outline: none;
-                border-color: var(--gold, #c6a467);
-                background-color: var(--card, #ffffff);
-            }
-
-        .vier-error {
-            color: #b42318;
-            font-size: 13px;
-            display: block;
-            margin-top: 6px;
-        }
-
-        [data-theme="dark"] .vier-error {
-            color: #f87171;
-        }
-
-        .forgot-password-link {
-            font-size: 13px;
-            color: var(--gold, #c6a467);
-            text-decoration: underline;
-            font-weight: 700;
-            transition: opacity 0.2s ease, color 0.2s ease;
-        }
-
-            .forgot-password-link:hover {
-                opacity: 0.85;
-            }
-
-            .forgot-password-link.disabled-link {
-                color: var(--muted, #686058);
-                opacity: 0.45;
-                pointer-events: none;
-                cursor: not-allowed;
-                text-decoration: none;
-            }
-
-        .vier-submit-btn {
-            width: 100%;
-            margin-top: 8px;
-            padding: 15px 28px;
-            font-family: 'PT Serif', Georgia, serif;
-            font-size: 13px;
-            text-transform: uppercase;
-            letter-spacing: 0.16em;
-            background-color: var(--text, #1c1917);
-            color: var(--bg, #faf8f5);
-            border: 1px solid var(--text, #1c1917);
-            cursor: pointer;
-            transition: all 0.25s ease;
-        }
-
-            .vier-submit-btn:hover:not(:disabled) {
-                background-color: var(--gold, #c6a467);
-                border-color: var(--gold, #c6a467);
-                color: #141311;
-            }
-
-            .vier-submit-btn:disabled {
-                opacity: 0.42;
-                cursor: not-allowed;
-            }
-
-        .auth-footer-prompt {
-            margin-top: 24px;
-            padding-top: 20px;
-            border-top: 1px solid var(--border, rgba(28, 25, 23, 0.14));
-            text-align: center;
-            font-size: 14px;
-            color: var(--muted, #686058);
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-            .auth-footer-prompt p {
-                margin: 0;
-            }
-
-            .auth-footer-prompt a {
-                color: var(--gold, #c6a467);
-                text-decoration: underline;
-                font-weight: 700;
-            }
-
-        .staff-login-disabled {
-            color: var(--gold, #c6a467);
-            text-decoration: underline;
-            font-weight: 700;
-            pointer-events: none;
-            cursor: default;
-            user-select: none;
-        }
-
-        @@media (max-width: 640px) {
-            .auth-hero-band {
-                padding: 98px 20px 36px;
-            }
-
-            .auth-card {
-                padding: 32px 22px;
-            }
-        }
-    </style>
-}
-
-<!-- ===================== editorial banner ===================== -->
-<section class="auth-hero-band">
-    <p class="label">VIER Membership</p>
-    <h1 class="big-title">Sign In To Your Account</h1>
-</section>
-
-<!-- ===================== sign-in form ===================== -->
-<section class="auth-section">
-    <div class="auth-card">
-        <div class="auth-card-header">
-            <h2>Welcome Back :)</h2>
-            <p>Enter your registered email and password below.</p>
-        </div>
+<div class="login-wrapper">
+    <div class="login-card">
+        <h2 class="login-heading">Welcome back!</h2>
 
         <form asp-controller="Account"
               asp-action="Login"
@@ -252,126 +21,189 @@
               data-user-hashes="@userPasswordHashesJson"
               data-blacklisted-emails="@blacklistedEmailsJson"
               data-check-password-url="@Url.Action("CheckOtherAccountPassword", "Account")">
-            <div asp-validation-summary="ModelOnly" class="vier-error mb-3"></div>
-
-            <div class="vier-field">
-                <label asp-for="Email" class="vier-label"></label>
-                <input asp-for="Email" class="vier-input" id="Email" />
-                <span id="emailError" class="vier-error">@emailServerError</span>
+            <div class="mb-3 text-start">
+                <label asp-for="Email" class="form-label fw-bold"></label>
+                <input asp-for="Email" class="form-control" id="Email" />
+                <span id="emailError" class="text-danger small d-block mt-2">@emailServerError</span>
             </div>
 
-            <div class="vier-field">
-                <div class="vier-label-row">
-                    <label for="PasswordDisplay" class="vier-label">Password</label>
-                    <a asp-controller="Account"
-                       asp-action="ForgotPassword"
-                       id="forgotPasswordLink"
-                       class="forgot-password-link">Forgot password?</a>
-                </div>
-                <input type="text" class="vier-input" id="PasswordDisplay" autocomplete="off" />
+            <div class="mb-3 text-start">
+                <label for="PasswordDisplay" class="form-label fw-bold">Password</label>
+                <input type="text" class="form-control" id="PasswordDisplay" autocomplete="off" />
                 <input asp-for="Password" type="hidden" id="Password" />
-                <span id="passwordError" class="vier-error">@passwordServerError</span>
+                <span id="passwordError" class="text-danger small d-block mt-2">@passwordServerError</span>
             </div>
 
-            <button type="submit" id="btnLogin" class="vier-submit-btn" disabled>Sign in</button>
+            <div class="mb-4 text-center">
+                <a asp-controller="Account"
+                   asp-action="ForgotPassword"
+                   id="forgotPasswordLink"
+                   class="forgot-password-link small fw-semibold">Forgot password?</a>
+            </div>
+
+            <button type="submit" id="btnLogin" class="btn btn-login w-100 py-2" disabled>Log in</button>
         </form>
-
-        <div class="auth-footer-prompt">
-            <p>First time at VIER? <a href="/Register">Register</a></p>
-            <p><a asp-controller="Account" asp-action="StaffLogin">Log in for staff</a></p>
-        </div>
     </div>
-</section>
+</div>
 
-@section Scripts {
-    <script>
-        async function verifyAspNetIdentityHash(hashedPasswordBase64, plainPassword) {
-            if (!window.crypto || !window.crypto.subtle || !hashedPasswordBase64) {
-                return null;
-            }
+<style>
+    body {
+        background-color: #B890e0 !important;
+    }
 
-            const binaryStr = atob(hashedPasswordBase64);
-            const bytes = new Uint8Array(binaryStr.length);
-            for (let i = 0; i < binaryStr.length; i++) {
-                bytes[i] = binaryStr.charCodeAt(i);
-            }
+    .login-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 85vh;
+        padding: 2rem 1rem;
+    }
 
-            if (bytes[0] !== 0x01 || bytes.length < 13) {
-                return null;
-            }
+    .login-card {
+        background-color: #ffffff;
+        border: 2px solid #000000;
+        border-radius: 8px;
+        padding: 2.5rem;
+        width: 100%;
+        max-width: 540px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
 
-            const view = new DataView(bytes.buffer);
-            const prf = view.getUint32(1, false);
-            const iterations = view.getUint32(5, false);
-            const saltLength = view.getUint32(9, false);
+    .login-heading {
+        font-family: Arial, Helvetica, sans-serif;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 1.5rem;
+        text-align: center;
+    }
 
-            const hashAlgorithms = { 0: "SHA-1", 1: "SHA-256", 2: "SHA-512" };
-            const hashAlgorithm = hashAlgorithms[prf];
-            if (!hashAlgorithm || bytes.length < 13 + saltLength) {
-                return null;
-            }
+    .forgot-password-link {
+        color: #0D4921;
+        text-decoration: none;
+    }
 
-            const salt = bytes.slice(13, 13 + saltLength);
-            const expectedSubkey = bytes.slice(13 + saltLength);
-
-            const keyMaterial = await window.crypto.subtle.importKey(
-                "raw",
-                new TextEncoder().encode(plainPassword),
-                "PBKDF2",
-                false,
-                ["deriveBits"]
-            );
-
-            const derivedBuffer = await window.crypto.subtle.deriveBits(
-                {
-                    name: "PBKDF2",
-                    salt: salt,
-                    iterations: iterations,
-                    hash: hashAlgorithm
-                },
-                keyMaterial,
-                expectedSubkey.length * 8
-            );
-
-            const derivedSubkey = new Uint8Array(derivedBuffer);
-            if (derivedSubkey.length !== expectedSubkey.length) {
-                return false;
-            }
-
-            let diff = 0;
-            for (let i = 0; i < expectedSubkey.length; i++) {
-                diff |= derivedSubkey[i] ^ expectedSubkey[i];
-            }
-            return diff === 0;
+        .forgot-password-link:hover {
+            color: #093518;
+            text-decoration: underline;
         }
 
-        document.addEventListener("DOMContentLoaded", function() {
-            const form = document.getElementById("loginForm");
-            const userHashesByEmail = JSON.parse(form.dataset.userHashes || "{}");
-            const blacklistedEmails = JSON.parse(form.dataset.blacklistedEmails || "{}");
+        .forgot-password-link.disabled-link {
+            color: #6c757d;
+            opacity: 0.65;
+            pointer-events: none;
+            cursor: not-allowed;
+            text-decoration: none;
+        }
+
+    .btn-login {
+        background-color: #0D4921;
+        color: #FFFFFF !important;
+        border: 2px solid #000000;
+        font-weight: 600;
+    }
+
+        .btn-login:hover {
+            background-color: #093518;
+            color: #FFFFFF !important;
+            border-color: #000000;
+        }
+
+        .btn-login:disabled {
+            background-color: #6c757d;
+            border-color: #000000;
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+</style>
+
+<script>
+    async function verifyAspNetIdentityHash(hashedPasswordBase64, plainPassword) {
+        if (!window.crypto || !window.crypto.subtle || !hashedPasswordBase64) {
+            return null;
+        }
+
+        const binaryStr = atob(hashedPasswordBase64);
+        const bytes = new Uint8Array(binaryStr.length);
+        for (let i = 0; i < binaryStr.length; i++) {
+            bytes[i] = binaryStr.charCodeAt(i);
+        }
+
+        if (bytes[0] !== 0x01 || bytes.length < 13) {
+            return null;
+        }
+
+        const view = new DataView(bytes.buffer);
+        const prf = view.getUint32(1, false);
+        const iterations = view.getUint32(5, false);
+        const saltLength = view.getUint32(9, false);
+
+        const hashAlgorithms = { 0: "SHA-1", 1: "SHA-256", 2: "SHA-512" };
+        const hashAlgorithm = hashAlgorithms[prf];
+        if (!hashAlgorithm || bytes.length < 13 + saltLength) {
+            return null;
+        }
+
+        const salt = bytes.slice(13, 13 + saltLength);
+        const expectedSubkey = bytes.slice(13 + saltLength);
+
+        const keyMaterial = await window.crypto.subtle.importKey(
+            "raw",
+            new TextEncoder().encode(plainPassword),
+            "PBKDF2",
+            false,
+            ["deriveBits"]
+        );
+
+        const derivedBuffer = await window.crypto.subtle.deriveBits(
+            {
+                name: "PBKDF2",
+                salt: salt,
+                iterations: iterations,
+                hash: hashAlgorithm
+            },
+            keyMaterial,
+            expectedSubkey.length * 8
+        );
+
+        const derivedSubkey = new Uint8Array(derivedBuffer);
+        if (derivedSubkey.length !== expectedSubkey.length) {
+            return false;
+        }
+
+        let diff = 0;
+        for (let i = 0; i < expectedSubkey.length; i++) {
+            diff |= derivedSubkey[i] ^ expectedSubkey[i];
+        }
+        return diff === 0;
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const form = document.getElementById("loginForm");
+        const userHashesByEmail = JSON.parse(form.dataset.userHashes || "{}");
+        const blacklistedEmails = JSON.parse(form.dataset.blacklistedEmails || "{}");
             const checkPasswordUrl = form.dataset.checkPasswordUrl;
 
-            const btnLogin = document.getElementById("btnLogin");
-            const forgotPasswordLink = document.getElementById("forgotPasswordLink");
-            const emailInput = document.getElementById("Email");
-            const passwordDisplay = document.getElementById("PasswordDisplay");
-            const passwordInput = document.getElementById("Password");
+        const btnLogin = document.getElementById("btnLogin");
+        const forgotPasswordLink = document.getElementById("forgotPasswordLink");
+        const emailInput = document.getElementById("Email");
+        const passwordDisplay = document.getElementById("PasswordDisplay");
+        const passwordInput = document.getElementById("Password");
             const emailErrorSpan = document.getElementById("emailError");
-            const passwordErrorSpan = document.getElementById("passwordError");
+        const passwordErrorSpan = document.getElementById("passwordError");
 
-            const passwordOwnerCache = new Map();
-            const serverErrorMessage = passwordErrorSpan.innerText.trim();
-            let isPasswordTaken = serverErrorMessage === "This password is already used by another account.";
+        const passwordOwnerCache = new Map();
+        const serverErrorMessage = passwordErrorSpan.innerText.trim();
+        let isPasswordTaken = serverErrorMessage === "This password is already used by another account.";
             let isCheckingPassword = false;
-            let latestCheckId = 0;
+        let latestCheckId = 0;
 
             const emailRegex = /^[^\s\x40]+\x40[^\s\x40]+\.[^\s\x40]+$/;
-            const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).{8,16}$/;
+        const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).{8,16}$/;
 
-            forgotPasswordLink.addEventListener("click", function(e) {
-                if (forgotPasswordLink.classList.contains("disabled-link")) {
+              forgotPasswordLink.addEventListener("click", function (e) {
+            if (forgotPasswordLink.classList.contains("disabled-link")) {
                     e.preventDefault();
-                }
+            }
             });
 
             async function findPasswordOwnerEmail(passwordValue) {
@@ -380,176 +212,176 @@
                 }
 
                 const entries = Object.entries(userHashesByEmail);
-                if (entries.length > 0 && window.crypto && window.crypto.subtle) {
-                    const results = await Promise.all(
-                        entries.map(async ([ownerEmail, hash]) => ({
-                            ownerEmail,
-                            matched: await verifyAspNetIdentityHash(hash, passwordValue)
+            if (entries.length > 0 && window.crypto && window.crypto.subtle) {
+                const results = await Promise.all(
+                    entries.map(async ([ownerEmail, hash]) => ({
+                        ownerEmail,
+                        matched: await verifyAspNetIdentityHash(hash, passwordValue)
                         }))
-                    );
+                );
 
-                    const match = results.find(r => r.matched === true);
-                    if (match) {
-                        passwordOwnerCache.set(passwordValue, match.ownerEmail);
+                 const match = results.find(r => r.matched === true);
+                if (match) {
+                    passwordOwnerCache.set(passwordValue, match.ownerEmail);
                         return match.ownerEmail;
-                    }
+                }
 
                     if (results.every(r => r.matched === false)) {
-                        passwordOwnerCache.set(passwordValue, null);
-                        return null;
-                    }
+                    passwordOwnerCache.set(passwordValue, null);
+                    return null;
                 }
+            }
 
                 return undefined;
             }
 
             async function checkPasswordAvailability(emailValue, passwordValue) {
-                const normalizedEmail = emailValue.toLowerCase();
-                const checkId = ++latestCheckId;
-                isCheckingPassword = true;
-                validateForm();
+            const normalizedEmail = emailValue.toLowerCase();
+               const checkId = ++latestCheckId;
+                       isCheckingPassword = true;
+                      validateForm();
 
                 try {
                     const ownerEmail = await findPasswordOwnerEmail(passwordValue);
 
-                    if (ownerEmail !== undefined) {
-                        if (checkId === latestCheckId &&
-                            emailInput.value.trim() === emailValue &&
-                            passwordInput.value === passwordValue) {
-                            isPasswordTaken = ownerEmail !== null && ownerEmail !== normalizedEmail;
-                            isCheckingPassword = false;
-                            validateForm();
-                        }
-                        return;
-                    }
-
-                    // Fallback if Web Crypto is unavailable
-                    const response = await fetch(checkPasswordUrl, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ email: emailValue, password: passwordValue })
-                    });
-                    const data = await response.json();
-
+                 if (ownerEmail !== undefined) {
                     if (checkId === latestCheckId &&
-                        emailInput.value.trim() === emailValue &&
+                            emailInput.value.trim() === emailValue &&
                         passwordInput.value === passwordValue) {
-                        isPasswordTaken = data.exists === true;
+                        isPasswordTaken = ownerEmail !== null && ownerEmail !== normalizedEmail;
                         isCheckingPassword = false;
                         validateForm();
                     }
-                } catch {
-                    if (checkId === latestCheckId) {
-                        isPasswordTaken = false;
-                        isCheckingPassword = false;
-                        validateForm();
-                    }
+                    return;
                 }
-            }
 
-            function triggerPasswordCheck() {
-                const email = emailInput.value.trim();
-                const password = passwordInput.value;
+                // Fallback if Web Crypto is unavailable
+                  const response = await fetch(checkPasswordUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email: emailValue, password: passwordValue })
+                    });
+                const data = await response.json();
 
-                isPasswordTaken = false;
-                if (passwordRegex.test(password)) {
-                    checkPasswordAvailability(email, password);
-                } else {
-                    latestCheckId++;
+                if (checkId === latestCheckId &&
+                    emailInput.value.trim() === emailValue &&
+                    passwordInput.value === passwordValue) {
+                    isPasswordTaken = data.exists === true;
                     isCheckingPassword = false;
                     validateForm();
                 }
+                } catch {
+                if (checkId === latestCheckId) {
+                    isPasswordTaken = false;
+                    isCheckingPassword = false;
+                        validateForm();
+                }
+            }
             }
 
-            function setupLastCharMask(displayEl, hiddenEl, onPasswordChanged) {
-                function formatMasked(str, revealLast) {
-                    if (!str) return "";
-                    if (!revealLast) return "*".repeat(str.length);
+        function triggerPasswordCheck() {
+              const email = emailInput.value.trim();
+              const password = passwordInput.value;
+
+            isPasswordTaken = false;
+                if (passwordRegex.test(password)) {
+                checkPasswordAvailability(email, password);
+            } else {
+                latestCheckId++;
+                isCheckingPassword = false;
+                validateForm();
+            }
+            }
+
+             function setupLastCharMask(displayEl, hiddenEl, onPasswordChanged) {
+            function formatMasked(str, revealLast) {
+                if (!str) return "";
+                if (!revealLast) return "*".repeat(str.length);
                     return "*".repeat(str.length - 1) + str.slice(-1);
                 }
 
-                displayEl.addEventListener("input", function() {
+             displayEl.addEventListener("input", function () {
                     const rawDisplay = displayEl.value;
-                    const prevReal = hiddenEl.value;
-                    const cursorPos = displayEl.selectionStart;
-                    const diff = rawDisplay.length - prevReal.length;
+                 const prevReal = hiddenEl.value;
+                  const cursorPos = displayEl.selectionStart;
+                const diff = rawDisplay.length - prevReal.length;
 
-                    let newReal = prevReal;
+                let newReal = prevReal;
 
-                    if (diff > 0) {
-                        const insertStart = cursorPos - diff;
+                   if (diff > 0) {
+                    const insertStart = cursorPos - diff;
                         const insertedText = rawDisplay.slice(insertStart, cursorPos);
-                        newReal = prevReal.slice(0, insertStart) + insertedText + prevReal.slice(insertStart);
+                    newReal = prevReal.slice(0, insertStart) + insertedText + prevReal.slice(insertStart);
                     } else if (diff < 0) {
-                        newReal = prevReal.slice(0, cursorPos) + prevReal.slice(cursorPos - diff);
-                    } else if (cursorPos > 0) {
+                    newReal = prevReal.slice(0, cursorPos) + prevReal.slice(cursorPos - diff);
+                } else if (cursorPos > 0) {
                         const replacedChar = rawDisplay[cursorPos - 1];
-                        newReal = prevReal.slice(0, cursorPos - 1) + replacedChar + prevReal.slice(cursorPos);
+                    newReal = prevReal.slice(0, cursorPos - 1) + replacedChar + prevReal.slice(cursorPos);
                     }
 
                     hiddenEl.value = newReal;
 
-                    displayEl.value = formatMasked(newReal, true);
+                displayEl.value = formatMasked(newReal, true);
                     displayEl.setSelectionRange(cursorPos, cursorPos);
 
-                    if (onPasswordChanged) {
-                        onPasswordChanged(newReal);
-                    }
-
-                    validateForm();
-                });
-
-                displayEl.addEventListener("blur", function() {
-                    displayEl.value = formatMasked(hiddenEl.value, false);
-                });
-            }
-
-            setupLastCharMask(passwordDisplay, passwordInput, triggerPasswordCheck);
-
-            if (passwordInput.value) {
-                passwordDisplay.value = "*".repeat(passwordInput.value.length);
-            }
-
-            function setForgotPasswordDisabled(disabled) {
-                if (disabled) {
-                    forgotPasswordLink.classList.add("disabled-link");
-                    forgotPasswordLink.setAttribute("aria-disabled", "true");
-                    forgotPasswordLink.setAttribute("tabindex", "-1");
-                } else {
-                    forgotPasswordLink.classList.remove("disabled-link");
-                    forgotPasswordLink.removeAttribute("aria-disabled");
-                    forgotPasswordLink.removeAttribute("tabindex");
+                if (onPasswordChanged) {
+                    onPasswordChanged(newReal);
                 }
+
+                validateForm();
+                });
+
+            displayEl.addEventListener("blur", function () {
+                displayEl.value = formatMasked(hiddenEl.value, false);
+                });
+        }
+
+           setupLastCharMask(passwordDisplay, passwordInput, triggerPasswordCheck);
+
+         if (passwordInput.value) {
+            passwordDisplay.value = "*".repeat(passwordInput.value.length);
             }
 
-            function validateForm() {
-                const email = emailInput.value.trim();
-                const normalizedEmail = email.toLowerCase();
-                const password = passwordInput.value;
+               function setForgotPasswordDisabled(disabled) {
+              if (disabled) {
+                  forgotPasswordLink.classList.add("disabled-link");
+                forgotPasswordLink.setAttribute("aria-disabled", "true");
+                forgotPasswordLink.setAttribute("tabindex", "-1");
+            } else {
+                forgotPasswordLink.classList.remove("disabled-link");
+                forgotPasswordLink.removeAttribute("aria-disabled");
+                    forgotPasswordLink.removeAttribute("tabindex");
+            }
+            }
 
-                let isEmailValid = false;
-                let isEmailBlacklisted = false;
-                if (email.length > 0) {
-                    if (!emailRegex.test(email)) {
-                        emailErrorSpan.innerText = "Wrong format.";
+                   function validateForm() {
+            const email = emailInput.value.trim();
+               const normalizedEmail = email.toLowerCase();
+            const password = passwordInput.value;
+
+               let isEmailValid = false;
+               let isEmailBlacklisted = false;
+            if (email.length > 0) {
+                if (!emailRegex.test(email)) {
+                    emailErrorSpan.innerText = "Wrong format.";
+                    isEmailValid = false;
+                } else if (Object.prototype.hasOwnProperty.call(blacklistedEmails, normalizedEmail)) {
+                    emailErrorSpan.innerText = blacklistedEmails[normalizedEmail];
+                    isEmailBlacklisted = true;
                         isEmailValid = false;
-                    } else if (Object.prototype.hasOwnProperty.call(blacklistedEmails, normalizedEmail)) {
-                        emailErrorSpan.innerText = blacklistedEmails[normalizedEmail];
-                        isEmailBlacklisted = true;
-                        isEmailValid = false;
-                    } else {
-                        emailErrorSpan.innerText = "";
-                        isEmailValid = true;
-                    }
                 } else {
                     emailErrorSpan.innerText = "";
+                    isEmailValid = true;
                 }
+             } else {
+                emailErrorSpan.innerText = "";
+            }
 
                 setForgotPasswordDisabled(isEmailBlacklisted);
 
-                let isPasswordValid = false;
-                if (password.length > 0) {
-                    if (!passwordRegex.test(password)) {
+            let isPasswordValid = false;
+            if (password.length > 0) {
+                if (!passwordRegex.test(password)) {
                         passwordErrorSpan.innerText = "Wrong format.";
                         isPasswordValid = false;
                     } else if (isPasswordTaken) {
@@ -579,5 +411,8 @@
             emailInput.addEventListener("change", triggerPasswordCheck);
             triggerPasswordCheck();
         });
-    </script>
+</script>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
 }

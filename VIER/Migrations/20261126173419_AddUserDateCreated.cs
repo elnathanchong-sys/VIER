@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace VIER.Migrations
+namespace Testing1.Migrations
 {
     /// <inheritdoc />
     public partial class AddUserDateCreated : Migration

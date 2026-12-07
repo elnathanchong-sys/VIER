@@ -1,317 +1,21 @@
 ﻿@{
-    ViewBag.Title = "Email Verification";
-    Layout = "_Layout";
-    var verifyEmail = TempData.Peek("VerifyEmail")?.ToString();
+    ViewData["Title"] = "Email Verification";
 }
 
-@section Styles {
-    <link rel="stylesheet" href="/css/home.css" asp-append-version="true" />
-    <style>
-        /* ===================== VIER EMAIL VERIFY EDITORIAL THEME ===================== */
-        .verify-hero-band {
-            background-color: #A55114;
-            color: #ffffff;
-            padding: 112px 24px 44px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            border-bottom: 1px solid rgba(198, 164, 103, 0.35);
-        }
-
-            .verify-hero-band .label {
-                font-size: 12px;
-                text-transform: uppercase;
-                letter-spacing: 0.22em;
-                color: #f7e3b5;
-                margin: 0 0 8px;
-                font-weight: 700;
-            }
-
-            .verify-hero-band .big-title {
-                font-family: 'PT Serif', Georgia, serif;
-                font-size: clamp(28px, 3.2vw, 40px);
-                font-weight: 400;
-                color: #ffffff;
-                margin: 0;
-                line-height: 1.2;
-            }
-
-        .verify-section {
-            background-color: var(--bg, #faf8f5);
-            color: var(--text, #1c1917);
-            padding: 64px 24px 96px;
-            display: flex;
-            justify-content: center;
-        }
-
-        .verify-card {
-            background-color: var(--card, #ffffff);
-            border: 1px solid var(--border-strong, rgba(28, 25, 23, 0.22));
-            padding: 48px 44px;
-            width: 100%;
-            max-width: 560px;
-            box-shadow: var(--shadow, 0 16px 40px rgba(20, 19, 17, 0.08));
-            text-align: center;
-        }
-
-        .verify-card-header {
-            margin-bottom: 28px;
-            padding-bottom: 20px;
-            border-bottom: 1px solid var(--border, rgba(28, 25, 23, 0.14));
-        }
-
-            .verify-card-header h2 {
-                font-family: 'PT Serif', Georgia, serif;
-                font-size: 26px;
-                font-weight: 400;
-                margin: 0 0 8px;
-                color: var(--text, #1c1917);
-            }
-
-        .verify-instruction {
-            margin: 0;
-            font-size: 14.5px;
-            color: var(--muted, #686058);
-            line-height: 1.6;
-        }
-
-        .verify-target-email {
-            display: inline-block;
-            margin-top: 10px;
-            padding: 5px 12px;
-            font-size: 13px;
-            letter-spacing: 0.03em;
-            color: var(--text, #1c1917);
-            background-color: var(--surface, #f2ede5);
-            border: 1px solid var(--border, rgba(28, 25, 23, 0.14));
-        }
-
-        .otp-box-group {
-            display: flex;
-            justify-content: center;
-            gap: 12px;
-            margin: 12px 0 8px;
-        }
-
-        .otp-box {
-            width: 52px;
-            height: 60px;
-            text-align: center;
-            font-family: 'PT Serif', Georgia, serif;
-            font-size: 24px;
-            font-weight: 700;
-            color: var(--text, #1c1917);
-            background-color: var(--surface, #f2ede5);
-            border: 1px solid var(--border-strong, rgba(28, 25, 23, 0.28));
-            border-radius: 0;
-            outline: none;
-            transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
-        }
-
-            .otp-box.has-value {
-                border-color: var(--gold, #c6a467);
-                background-color: var(--card, #ffffff);
-            }
-
-            .otp-box:focus {
-                border-color: var(--gold, #c6a467);
-                background-color: var(--card, #ffffff);
-                box-shadow: 0 0 0 3px rgba(198, 164, 103, 0.2);
-            }
-
-            .otp-box.is-invalid {
-                border-color: #b42318;
-            }
-
-        [data-theme="dark"] .otp-box.is-invalid {
-            border-color: #f87171;
-        }
-
-        .vier-error {
-            color: #b42318;
-            font-size: 13.5px;
-            text-align: center;
-            margin-top: 14px;
-        }
-
-        [data-theme="dark"] .vier-error {
-            color: #f87171;
-        }
-
-        .vier-status-note {
-            color: var(--gold, #c6a467);
-            font-size: 13px;
-            text-align: center;
-            margin-top: 12px;
-        }
-
-        .verify-actions {
-            margin-top: 24px;
-        }
-
-        .vier-submit-btn {
-            width: 100%;
-            padding: 15px 28px;
-            font-family: 'PT Serif', Georgia, serif;
-            font-size: 13px;
-            text-transform: uppercase;
-            letter-spacing: 0.16em;
-            background-color: var(--text, #1c1917);
-            color: var(--bg, #faf8f5);
-            border: 1px solid var(--text, #1c1917);
-            cursor: pointer;
-            transition: all 0.25s ease;
-        }
-
-            .vier-submit-btn:hover:not(:disabled) {
-                background-color: var(--gold, #c6a467);
-                border-color: var(--gold, #c6a467);
-                color: #141311;
-            }
-
-            .vier-submit-btn:disabled {
-                opacity: 0.42;
-                cursor: not-allowed;
-            }
-
-        .resend-wrap {
-            margin-top: 26px;
-            padding-top: 22px;
-            border-top: 1px solid var(--border, rgba(28, 25, 23, 0.14));
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .resend-hint {
-            margin: 0;
-            font-size: 13px;
-            color: var(--muted, #686058);
-        }
-
-        .btn-resend {
-            background: transparent;
-            border: 1px solid var(--border-strong, rgba(28, 25, 23, 0.28));
-            padding: 11px 22px;
-            font-family: 'PT Serif', Georgia, serif;
-            font-size: 12px;
-            text-transform: uppercase;
-            letter-spacing: 0.15em;
-            color: var(--text, #1c1917);
-            cursor: pointer;
-            transition: all 0.25s ease;
-        }
-
-            .btn-resend:hover:not(:disabled) {
-                border-color: var(--gold, #c6a467);
-                color: var(--gold, #c6a467);
-            }
-
-            .btn-resend:disabled {
-                opacity: 0.45;
-                cursor: not-allowed;
-            }
-
-        /* ===================== EDITORIAL SUCCESS MODAL ===================== */
-        .vier-modal-overlay {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background-color: rgba(15, 14, 13, 0.78);
-            backdrop-filter: blur(6px);
-            justify-content: center;
-            align-items: center;
-            z-index: 2000;
-            padding: 24px;
-        }
-
-        .vier-modal-box {
-            background-color: var(--card, #ffffff);
-            color: var(--text, #1c1917);
-            border: 1px solid var(--border-strong, rgba(28, 25, 23, 0.28));
-            padding: 36px 34px;
-            width: 100%;
-            max-width: 440px;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-            text-align: left;
-        }
-
-            .vier-modal-box .label {
-                font-size: 11.5px;
-                text-transform: uppercase;
-                letter-spacing: 0.2em;
-                color: var(--gold, #c6a467);
-                margin: 0 0 8px;
-                font-weight: 700;
-            }
-
-            .vier-modal-box h3 {
-                font-family: 'PT Serif', Georgia, serif;
-                font-size: 28px;
-                font-weight: 400;
-                margin: 0 0 14px;
-            }
-
-        .vier-modal-text {
-            font-size: 15px;
-            line-height: 1.65;
-            color: var(--muted, #686058);
-            margin: 0 0 24px;
-        }
-
-        @@media (max-width: 640px) {
-            .verify-hero-band {
-                padding: 98px 20px 36px;
-            }
-
-            .verify-card {
-                padding: 32px 20px;
-            }
-
-            .otp-box-group {
-                gap: 8px;
-            }
-
-            .otp-box {
-                width: 44px;
-                height: 52px;
-                font-size: 20px;
-            }
-        }
-    </style>
-}
-
-<!-- ===================== editorial banner ===================== -->
-<section class="verify-hero-band">
-    <p class="label">VIER Membership</p>
-    <h1 class="big-title">Verify Your Email</h1>
-</section>
-
-<!-- ===================== verification form ===================== -->
-<section class="verify-section">
-    <div class="verify-card">
-        <div class="verify-card-header">
-            <h2>Enter Security Code</h2>
-            <p class="verify-instruction">Enter the 6-digit code sent to your inbox.</p>
-            @if (!string.IsNullOrWhiteSpace(verifyEmail))
-            {
-                <span class="verify-target-email">@verifyEmail</span>
-            }
-        </div>
+<div class="login-wrapper">
+    <div class="login-card">
+        <p class="verify-instruction">Enter the 6-number code that was sent to your email.</p>
 
         <form asp-controller="Account"
               asp-action="EmailVerify"
               id="verifyCodeForm"
               method="post"
               autocomplete="off"
-              data-welcome-url="@Url.Action("Index", "Home")">
+              data-welcome-url="@Url.Action("Welcome", "Account")">
             <input type="hidden" id="VerificationCode" name="VerificationCode" />
 
             <div class="otp-box-group" id="otpBoxGroup">
-                <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 1" autofocus />
+                <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 1" />
                 <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 2" />
                 <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 3" />
                 <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 4" />
@@ -319,231 +23,307 @@
                 <input type="text" inputmode="numeric" maxlength="1" class="otp-box" aria-label="Digit 6" />
             </div>
 
-            <div id="codeError" class="vier-error" style="display: none;"></div>
-            <div id="resendNotice" class="vier-status-note" style="display: none;"></div>
+            <div id="codeError" class="text-danger small text-center mt-3" style="display: none;"></div>
 
-            <div class="verify-actions">
-                <button type="submit" id="btnVerifySubmit" class="vier-submit-btn" disabled>Verify Email</button>
-            </div>
-
-            <div class="resend-wrap">
-                <p class="resend-hint">Didn't receive the message? Check your spam folder or request a new code.</p>
+            <div class="text-center mt-4">
                 <button type="button" id="btnResendEmail" class="btn-resend" disabled>
                     Resend email (<span id="resendTimer">60</span>s)
                 </button>
             </div>
         </form>
     </div>
-</section>
+</div>
 
-<!-- ===================== verification success modal ===================== -->
-<div id="verifySuccessModal" class="vier-modal-overlay" style="display: none;" role="dialog" aria-modal="true">
-    <div class="vier-modal-box">
-        <p class="label">Email Confirmed</p>
-        <h3>Registration Complete</h3>
-        <p class="vier-modal-text">Welcome to VIER Kota Kinabalu.</p>
-        <button type="button" class="vier-submit-btn" onclick="exitToIndex()">Continue</button>
+<div id="verifySuccessModal" class="custom-modal-overlay" style="display: none;">
+    <div class="custom-modal-card verify-success-card">
+        <h2 class="custom-modal-heading">Aya!</h2>
+        <p class="custom-modal-text">You can now conclude the registration process.</p>
+        <button type="button" class="btn custom-modal-btn" onclick="exitToWelcome()">Exit</button>
     </div>
 </div>
 
-@section Scripts {
-    <script>
-        const COOLDOWN_STORAGE_KEY = "emailVerifyCooldownEnd";
+<style>
+    body {
+        background-color: #00B5f7 !important;
+    }
 
-        function exitToIndex() {
-            sessionStorage.removeItem(COOLDOWN_STORAGE_KEY);
-            document.getElementById("verifySuccessModal").style.display = "none";
-            const welcomeUrl = document.getElementById("verifyCodeForm").dataset.welcomeUrl;
-            window.location.href = welcomeUrl;
+    .login-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 85vh;
+        padding: 2rem 1rem;
+    }
+
+    .login-card {
+        background-color: #ffffff;
+        border: 2px solid #000000;
+        border-radius: 8px;
+        padding: 2.5rem;
+        width: 100%;
+        max-width: 540px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .verify-instruction {
+        font-family: Arial, Helvetica, sans-serif;
+        font-weight: 700;
+        font-size: 1.05rem;
+        color: #2c3e50;
+        text-align: center;
+        margin-bottom: 1.75rem;
+    }
+
+    .otp-box-group {
+        display: flex;
+        justify-content: center;
+        gap: 0.65rem;
+    }
+
+    .otp-box {
+        width: 48px;
+        height: 54px;
+        text-align: center;
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: #000000;
+        background-color: #ffffff;
+        border: 2px solid #000000;
+        border-radius: 6px;
+        outline: none;
+        transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    }
+
+        .otp-box:focus {
+            border-color: #0D4921;
+            box-shadow: 0 0 0 0.2rem rgba(13, 73, 33, 0.25);
         }
 
-        document.addEventListener("DOMContentLoaded", function() {
-            const verifyForm = document.getElementById("verifyCodeForm");
-            const otpBoxes = Array.from(document.querySelectorAll(".otp-box"));
-            const hiddenCodeInput = document.getElementById("VerificationCode");
-            const codeErrorDiv = document.getElementById("codeError");
-            const resendNoticeDiv = document.getElementById("resendNotice");
-            const btnVerifySubmit = document.getElementById("btnVerifySubmit");
-            const btnResend = document.getElementById("btnResendEmail");
-            let isSubmitting = false;
+    .btn-resend {
+        background: none;
+        border: none;
+        padding: 0;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #0D4921;
+        text-decoration: underline;
+        cursor: pointer;
+    }
 
-            function updateBoxStyles() {
-                otpBoxes.forEach(box => {
-                    box.classList.toggle("has-value", box.value !== "");
+        .btn-resend:hover:not(:disabled) {
+            color: #093518;
+        }
+
+        .btn-resend:disabled {
+            color: #6c757d;
+            cursor: not-allowed;
+            opacity: 0.75;
+        }
+
+    .custom-modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background-color: rgba(0, 0, 0, 0.5);
+        justify-content: center;
+        align-items: center;
+        z-index: 2000;
+    }
+
+    .custom-modal-card {
+        background-color: #CF0000;
+        color: #FFFFFF;
+        border: 2px solid #000000;
+        border-radius: 8px;
+        padding: 2rem;
+        width: 90%;
+        max-width: 440px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        text-align: center;
+    }
+
+    .verify-success-card {
+        background-color: #84DBB8;
+        color: #000000;
+    }
+
+    .custom-modal-heading {
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 1.25rem;
+        text-align: center;
+    }
+
+    .custom-modal-text {
+        text-align: center;
+        margin-bottom: 1.5rem;
+        font-size: 1rem;
+        line-height: 1.5;
+    }
+
+    .custom-modal-btn {
+        background-color: #FFFFFF;
+        color: #000000 !important;
+        border: 2px solid #000000;
+        font-weight: 700;
+        padding: 0.4rem 2rem;
+    }
+
+        .custom-modal-btn:hover {
+            background-color: #f0f0f0;
+            color: #000000 !important;
+        }
+</style>
+
+<script>
+    const COOLDOWN_STORAGE_KEY = "emailVerifyCooldownEnd";
+
+    function exitToWelcome() {
+        sessionStorage.removeItem(COOLDOWN_STORAGE_KEY);
+        document.getElementById("verifySuccessModal").style.display = "none";
+        const welcomeUrl = document.getElementById("verifyCodeForm").dataset.welcomeUrl;
+        window.location.href = welcomeUrl;
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const verifyForm = document.getElementById("verifyCodeForm");
+        const otpBoxes = Array.from(document.querySelectorAll(".otp-box"));
+        const hiddenCodeInput = document.getElementById("VerificationCode");
+        const codeErrorDiv = document.getElementById("codeError");
+        const btnResend = document.getElementById("btnResendEmail");
+        let isSubmitting = false;
+
+        async function submitVerificationCode() {
+            if (isSubmitting) return;
+            isSubmitting = true;
+
+            try {
+                const formData = new FormData(verifyForm);
+                const response = await fetch(verifyForm.action, {
+                    method: "POST",
+                    body: formData
                 });
-            }
+                const result = await response.json();
 
-            function setBoxesInvalid(invalid) {
-                otpBoxes.forEach(box => {
-                    box.classList.toggle("is-invalid", invalid);
-                });
-            }
-
-            async function submitVerificationCode() {
-                const code = otpBoxes.map(box => box.value).join("");
-                if (isSubmitting || code.length !== 6) return;
-
-                isSubmitting = true;
-                hiddenCodeInput.value = code;
-                btnVerifySubmit.disabled = true;
-                btnVerifySubmit.textContent = "Verifying...";
-                otpBoxes.forEach(box => box.disabled = true);
-
-                try {
-                    const formData = new FormData(verifyForm);
-                    const response = await fetch(verifyForm.action, {
-                        method: "POST",
-                        body: formData
-                    });
-                    const result = await response.json();
-
-                    if (result.success) {
-                        codeErrorDiv.style.display = "none";
-                        codeErrorDiv.textContent = "";
-                        setBoxesInvalid(false);
-                        document.getElementById("verifySuccessModal").style.display = "flex";
-                    } else {
-                        codeErrorDiv.textContent = result.message || "Invalid 6-digit code. Please try again.";
-                        codeErrorDiv.style.display = "block";
-                        resendNoticeDiv.style.display = "none";
-                        setBoxesInvalid(true);
-                        otpBoxes.forEach(box => {
-                            box.disabled = false;
-                            box.value = "";
-                        });
-                        hiddenCodeInput.value = "";
-                        updateBoxStyles();
-                        btnVerifySubmit.textContent = "Verify Email";
-                        btnVerifySubmit.disabled = true;
-                        otpBoxes[0].focus();
-                    }
-                } catch {
-                    codeErrorDiv.textContent = "Unable to verify code. Please try again.";
+                if (result.success) {
+                    codeErrorDiv.style.display = "none";
+                    codeErrorDiv.textContent = "";
+                    document.getElementById("verifySuccessModal").style.display = "flex";
+                } else {
+                    codeErrorDiv.textContent = result.message || "Invalid 6-digit code. Please try again.";
                     codeErrorDiv.style.display = "block";
-                    otpBoxes.forEach(box => box.disabled = false);
-                    btnVerifySubmit.textContent = "Verify Email";
-                    btnVerifySubmit.disabled = false;
-                } finally {
-                    isSubmitting = false;
+                    otpBoxes.forEach(box => box.value = "");
+                    hiddenCodeInput.value = "";
+                    otpBoxes[0].focus();
                 }
+            } catch {
+                codeErrorDiv.textContent = "Unable to verify code. Please try again.";
+                codeErrorDiv.style.display = "block";
+            } finally {
+                isSubmitting = false;
             }
+        }
 
-            function syncHiddenCode() {
-                const code = otpBoxes.map(box => box.value).join("");
-                hiddenCodeInput.value = code;
-                updateBoxStyles();
-                btnVerifySubmit.disabled = code.length !== 6 || isSubmitting;
-            }
-
-            verifyForm.addEventListener("submit", function(e) {
-                e.preventDefault();
+        function syncHiddenCode() {
+            const code = otpBoxes.map(box => box.value).join("");
+            hiddenCodeInput.value = code;
+            if (code.length === 6) {
                 submitVerificationCode();
+            }
+        }
+
+        otpBoxes.forEach((box, index) => {
+            box.addEventListener("input", function () {
+                const digit = box.value.replace(/\D/g, "").slice(0, 1);
+                box.value = digit;
+                if (digit) {
+                    codeErrorDiv.style.display = "none";
+                }
+                syncHiddenCode();
+
+                if (digit && index < otpBoxes.length - 1) {
+                    otpBoxes[index + 1].focus();
+                }
             });
 
-            otpBoxes.forEach((box, index) => {
-                box.addEventListener("input", function() {
-                    const digit = box.value.replace(/\D/g, "").slice(0, 1);
-                    box.value = digit;
-                    if (digit) {
-                        codeErrorDiv.style.display = "none";
-                        setBoxesInvalid(false);
-                    }
+            box.addEventListener("keydown", function (e) {
+                if (e.key === "Backspace" && !box.value && index > 0) {
+                    otpBoxes[index - 1].focus();
+                    otpBoxes[index - 1].value = "";
                     syncHiddenCode();
-
-                    if (digit && index < otpBoxes.length - 1) {
-                        otpBoxes[index + 1].focus();
-                    }
-                });
-
-                box.addEventListener("keydown", function(e) {
-                    if (e.key === "Backspace" && !box.value && index > 0) {
-                        otpBoxes[index - 1].focus();
-                        otpBoxes[index - 1].value = "";
-                        syncHiddenCode();
-                    } else if (e.key === "ArrowLeft" && index > 0) {
-                        otpBoxes[index - 1].focus();
-                    } else if (e.key === "ArrowRight" && index < otpBoxes.length - 1) {
-                        otpBoxes[index + 1].focus();
-                    }
-                });
-
-                box.addEventListener("paste", function(e) {
-                    e.preventDefault();
-                    const pastedDigits = (e.clipboardData || window.clipboardData)
-                        .getData("text")
-                        .replace(/\D/g, "")
-                        .slice(0, otpBoxes.length);
-
-                    pastedDigits.split("").forEach((char, i) => {
-                        otpBoxes[i].value = char;
-                    });
-
-                    if (pastedDigits.length > 0) {
-                        codeErrorDiv.style.display = "none";
-                        setBoxesInvalid(false);
-                    }
-
-                    syncHiddenCode();
-
-                    const nextFocusIndex = Math.min(pastedDigits.length, otpBoxes.length - 1);
-                    otpBoxes[nextFocusIndex].focus();
-                });
+                } else if (e.key === "ArrowLeft" && index > 0) {
+                    otpBoxes[index - 1].focus();
+                } else if (e.key === "ArrowRight" && index < otpBoxes.length - 1) {
+                    otpBoxes[index + 1].focus();
+                }
             });
 
-            let cooldownInterval = null;
+            box.addEventListener("paste", function (e) {
+                e.preventDefault();
+                const pastedDigits = (e.clipboardData || window.clipboardData)
+                    .getData("text")
+                    .replace(/\D/g, "")
+                    .slice(0, otpBoxes.length);
 
-            function runCooldownUntil(endTimeMs) {
-                if (cooldownInterval) {
-                    clearInterval(cooldownInterval);
-                }
+                pastedDigits.split("").forEach((char, i) => {
+                    otpBoxes[i].value = char;
+                });
 
-                function updateTimer() {
-                    const remaining = Math.ceil((endTimeMs - Date.now()) / 1000);
-                    if (remaining > 0) {
-                        btnResend.disabled = true;
-                        btnResend.innerHTML = `Resend email (${remaining}s)`;
-                    } else {
-                        clearInterval(cooldownInterval);
-                        cooldownInterval = null;
-                        sessionStorage.removeItem(COOLDOWN_STORAGE_KEY);
-                        btnResend.disabled = false;
-                        btnResend.textContent = "Resend email";
-                    }
-                }
+                syncHiddenCode();
 
-                updateTimer();
-                cooldownInterval = setInterval(updateTimer, 1000);
-            }
-
-            function startResendCooldown(seconds) {
-                const endTimeMs = Date.now() + seconds * 1000;
-                sessionStorage.setItem(COOLDOWN_STORAGE_KEY, endTimeMs.toString());
-                runCooldownUntil(endTimeMs);
-            }
-
-            const savedEndTime = parseInt(sessionStorage.getItem(COOLDOWN_STORAGE_KEY) || "0", 10);
-            if (savedEndTime > Date.now()) {
-                runCooldownUntil(savedEndTime);
-            } else {
-                startResendCooldown(60);
-            }
-
-            btnResend.addEventListener("click", async function() {
-                if (btnResend.disabled) return;
-                startResendCooldown(60);
-                codeErrorDiv.style.display = "none";
-                setBoxesInvalid(false);
-
-                try {
-                    const response = await fetch("/Account/ResendVerificationCode", { method: "POST" });
-                    if (response.ok) {
-                        resendNoticeDiv.textContent = "A new 6-digit verification code has been sent.";
-                        resendNoticeDiv.style.display = "block";
-                    }
-                } catch {
-                    // Cooldown already active; user can retry when timer finishes
-                }
+                const nextFocusIndex = Math.min(pastedDigits.length, otpBoxes.length - 1);
+                otpBoxes[nextFocusIndex].focus();
             });
         });
-    </script>
-}
+
+        let cooldownInterval = null;
+
+        function runCooldownUntil(endTimeMs) {
+            if (cooldownInterval) {
+                clearInterval(cooldownInterval);
+            }
+
+            function updateTimer() {
+                const remaining = Math.ceil((endTimeMs - Date.now()) / 1000);
+                if (remaining > 0) {
+                    btnResend.disabled = true;
+                    btnResend.innerHTML = `Resend email (${remaining}s)`;
+                } else {
+                    clearInterval(cooldownInterval);
+                    cooldownInterval = null;
+                    sessionStorage.removeItem(COOLDOWN_STORAGE_KEY);
+                    btnResend.disabled = false;
+                    btnResend.textContent = "Resend email";
+                }
+            }
+
+            updateTimer();
+            cooldownInterval = setInterval(updateTimer, 1000);
+        }
+
+        function startResendCooldown(seconds) {
+            const endTimeMs = Date.now() + seconds * 1000;
+            sessionStorage.setItem(COOLDOWN_STORAGE_KEY, endTimeMs.toString());
+            runCooldownUntil(endTimeMs);
+        }
+
+        const savedEndTime = parseInt(sessionStorage.getItem(COOLDOWN_STORAGE_KEY) || "0", 10);
+        if (savedEndTime > Date.now()) {
+            runCooldownUntil(savedEndTime);
+        } else {
+            startResendCooldown(60);
+        }
+
+        btnResend.addEventListener("click", async function () {
+            if (btnResend.disabled) return;
+            startResendCooldown(60);
+            codeErrorDiv.style.display = "none";
+            await fetch("/Account/ResendVerificationCode", { method: "POST" });
+        });
+    });
+</script>

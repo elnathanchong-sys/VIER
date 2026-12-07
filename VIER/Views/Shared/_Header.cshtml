@@ -1,10 +1,8 @@
 @inject Helper hp
 @{
     // which page are we on (for the underline in the menu)
-    string headerController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
-    string headerAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
-    string requestPath = Context.Request.Path.Value ?? "";
-    string pageTitle = ViewBag.Title as string ?? "";
+    string controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
 
     // after changing language/currency go back to this same page
     string returnUrl = Context.Request.Path + Context.Request.QueryString;
@@ -14,212 +12,13 @@
 
     // home page sets this so the header is see-through on top of the pictures
     bool overlay = ViewBag.HeaderOverlay == true;
-
-    // Keep neutral header (Register / Sign in) on Staff sign-in & activation pages
-    bool isStaffAuthPage =
-        ViewBag.NeutralHeader == true ||
-        pageTitle.Equals("Staff Sign In", StringComparison.OrdinalIgnoreCase) ||
-        pageTitle.Equals("Create Your Staff Account", StringComparison.OrdinalIgnoreCase) ||
-        (headerController.Equals("Account", StringComparison.OrdinalIgnoreCase) &&
-         headerAction.Contains("Staff", StringComparison.OrdinalIgnoreCase)) ||
-        requestPath.StartsWith("/StaffLogin", StringComparison.OrdinalIgnoreCase) ||
-        requestPath.StartsWith("/StaffSignIn", StringComparison.OrdinalIgnoreCase) ||
-        requestPath.StartsWith("/StaffRegister", StringComparison.OrdinalIgnoreCase) ||
-        requestPath.StartsWith("/Account/Staff", StringComparison.OrdinalIgnoreCase);
-
-    // Keep neutral header at all times when a staff account is signed in
-    string[] staffRoles = ["Admin", "SuperAdmin", "Super Admin", "Manager", "Supervisor", "Housekeeper", "Technician"];
-    bool isStaffAccount =
-        User.Identity != null &&
-        User.Identity.IsAuthenticated &&
-        (staffRoles.Any(role => User.IsInRole(role)) || !User.IsInRole("Guest"));
-
-    bool showAuthenticatedHeader =
-        !isStaffAuthPage &&
-        !isStaffAccount &&
-        User.Identity != null &&
-        User.Identity.IsAuthenticated;
 }
-
-<style>
-    /* Header modals (Sign-out confirmation & Lost Item Checklist) */
-    .header-signout-modal-overlay {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background-color: rgba(12, 11, 10, 0.68);
-        backdrop-filter: blur(2px);
-        justify-content: center;
-        align-items: center;
-        z-index: 5000;
-        padding: 16px;
-    }
-
-    .header-signout-modal-card {
-        background-color: var(--dark-bg, #141311);
-        color: var(--dark-text, #f5f0e8);
-        border: 1px solid rgba(198, 164, 103, 0.45);
-        padding: 28px 30px;
-        width: 100%;
-        max-width: 460px;
-        max-height: 88vh;
-        overflow-y: auto;
-        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
-        text-align: center;
-    }
-
-    .header-signout-modal-heading {
-        font-family: 'PT Serif', Georgia, serif;
-        font-size: 24px;
-        font-weight: 400;
-        color: var(--gold, #c6a467);
-        margin: 0 0 16px;
-    }
-
-    .header-lost-items-datetime {
-        font-family: 'PT Serif', Georgia, serif;
-        font-size: 14px;
-        color: rgba(245, 240, 232, 0.78);
-        margin: 0 0 22px;
-    }
-
-    .header-signout-modal-text {
-        font-family: 'PT Serif', Georgia, serif;
-        font-size: 15px;
-        line-height: 1.6;
-        color: var(--dark-text, #f5f0e8);
-        margin: 0 0 24px;
-    }
-
-    .header-signout-modal-actions {
-        display: flex;
-        justify-content: center;
-        gap: 12px;
-    }
-
-    .header-signout-modal-btn {
-        padding: 9px 24px;
-        border: 1px solid rgba(198, 164, 103, 0.55);
-        background: transparent;
-        color: var(--dark-text, #f5f0e8);
-        font-family: 'PT Serif', Georgia, serif;
-        font-size: 13px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.1em;
-        cursor: pointer;
-        transition: all 0.18s ease;
-    }
-
-        .header-signout-modal-btn.primary {
-            background-color: var(--gold, #c6a467);
-            color: #141311;
-            border-color: var(--gold, #c6a467);
-        }
-
-        .header-signout-modal-btn:hover:not(:disabled) {
-            opacity: 0.88;
-        }
-
-        .header-signout-modal-btn:disabled {
-            opacity: 0.45;
-            cursor: not-allowed;
-        }
-
-    .site-header .header-link,
-    .site-header .header-link:hover,
-    .site-header .header-link:focus,
-    .site-header .header-link:active {
-        color: inherit !important;
-        opacity: 1 !important;
-    }
-
-    .site-header button.header-link {
-        background: transparent;
-        border: none;
-        padding: 0;
-        font: inherit;
-        cursor: pointer;
-    }
-
-    /* Lost Item header button & #149603 flashing rectangle */
-    .site-header button.header-lost-items-btn {
-        padding: 3px 8px;
-        border-radius: 2px;
-        transition: background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
-    }
-
-        .site-header button.header-lost-items-btn.flash-active {
-            background-color: #149603 !important;
-            color: #ffffff !important;
-            box-shadow: 0 0 8px rgba(20, 150, 3, 0.55);
-        }
-
-    .site-header button.header-lost-items-btn {
-        padding: 3px 8px;
-        border-radius: 2px;
-        transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-        .site-header button.header-lost-items-btn.is-flashing {
-            animation: lostItemAlertFlash 1.1s infinite ease-in-out;
-        }
-
-    /* Recorded lost items inside Lost Item Checklist modal */
-    .header-lost-items-list {
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-        margin: 0 0 24px;
-        text-align: center;
-    }
-
-    .header-lost-item-card {
-        border: 1px solid rgba(198, 164, 103, 0.35);
-        background-color: rgba(255, 255, 255, 0.04);
-        padding: 16px;
-    }
-
-    .header-lost-item-picture {
-        display: block;
-        width: 100%;
-        max-height: 220px;
-        object-fit: contain;
-        margin: 0 auto 12px;
-        border: 1px solid rgba(198, 164, 103, 0.28);
-        background-color: rgba(0, 0, 0, 0.25);
-    }
-
-    .header-lost-item-name {
-        font-family: 'PT Serif', Georgia, serif;
-        font-size: 18px;
-        font-weight: 700;
-        color: var(--gold, #c6a467);
-        margin: 0 0 6px;
-    }
-
-    .header-lost-item-meta {
-        font-family: 'PT Serif', Georgia, serif;
-        font-size: 13.5px;
-        color: rgba(245, 240, 232, 0.85);
-        margin: 0 0 8px;
-    }
-
-    .header-lost-item-desc {
-        font-family: 'PT Serif', Georgia, serif;
-        font-size: 14.5px;
-        line-height: 1.55;
-        color: var(--dark-text, #f5f0e8);
-        margin: 0;
-        overflow-wrap: anywhere;
-    }
-</style>
 
 <header class="site-header @(overlay ? "overlay" : "")">
 
     <div class="header-top">
 
-        <!-- left side: language + currency + lost items -->
+        <!-- left side: language + currency -->
         <div class="header-left">
 
             <div class="dropdown">
@@ -261,28 +60,26 @@
                 </div>
             </div>
 
-            <button type="button" id="headerLostItemsBtn" class="header-link header-lost-items-btn" onclick="openHeaderLostItemsModal()">Lost Items</button>
-
         </div>
 
         <!-- middle: logo -->
-        <a href="/" class="logo">Vier</a>
+        <a href="/Home/Index" class="logo">Vier</a>
 
         <!-- right side: manage booking, dark mode, login -->
         <div class="header-right">
 
             <a href="/Payment/Manage" class="header-link">@hp.T("ManageBooking")</a>
 
-            <button type="button" class="theme-toggle" aria-label="Toggle color theme">
+            <button type="button" class="theme-toggle">
                 <i class="bx bx-moon"></i>
             </button>
 
-            @if (showAuthenticatedHeader)
+            @if (User.Identity != null && User.Identity.IsAuthenticated)
             {
                 <div class="dropdown">
                     <button type="button" class="dropdown-btn">
                         <i class="bx bx-user-circle"></i>
-                        <span id="headerUserName">@User.Identity!.Name</span>
+                        @User.Identity.Name
                         <i class="bx bx-chevron-down"></i>
                     </button>
                     <div class="dropdown-menu">
@@ -295,19 +92,18 @@
                         {
                             <a href="/Staff/Index">Staff area</a>
                         }
-                        <a href="/EditProfile">Edit profile</a>
-                        <form id="headerSignOutForm" asp-controller="Account" asp-action="Logout" method="post">
+                        <form asp-controller="TestLogin" asp-action="Logout" method="post">
                             @Html.AntiForgeryToken()
-                            <button type="button" onclick="openHeaderSignOutModal()">@hp.T("SignOut")</button>
+                            <button type="submit">@hp.T("SignOut")</button>
                         </form>
                     </div>
                 </div>
             }
             else
             {
-                <a href="/Register" class="header-link">@hp.T("Register")</a>
+                <a href="/Account/Register" class="header-link">@hp.T("Join")</a>
                 <span class="header-line">|</span>
-                <a href="/Login" class="header-link">
+                <a href="/TestLogin/Login" class="header-link">
                     @hp.T("SignIn")
                     <i class="bx bx-user-circle user-icon"></i>
                 </a>
@@ -318,311 +114,10 @@
 
     <!-- menu -->
     <nav class="main-nav">
-        <a href="/Booking/Select" class="@(headerController == "Booking" ? "active" : "")">@hp.T("Rooms")</a>
-        <a href="/#dining">@hp.T("Dining")</a>
-        <a href="/#offers">@hp.T("Offers")</a>
-        <a href="/About" class="@(headerController == "About" ? "active" : "")">@hp.T("About")</a>
+        <a href="/Booking/Select" class="@(controller == "Booking" ? "active" : "")">@hp.T("Rooms")</a>
+        <a href="/Home/Index#dining">@hp.T("Dining")</a>
+        <a href="/Home/Index#offers">@hp.T("Offers")</a>
+        <a href="/About" class="@(controller == "About" ? "active" : "")">@hp.T("About")</a>
     </nav>
 
 </header>
-
-<!-- lost item checklist modal -->
-<div id="headerLostItemsModal" class="header-signout-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="headerLostItemsModalHeading">
-    <div class="header-signout-modal-card">
-        <h3 id="headerLostItemsModalHeading" class="header-signout-modal-heading" style="margin-bottom: 8px;">Lost Item Checklist</h3>
-        <p id="headerLostItemsDateTime" class="header-lost-items-datetime"></p>
-        <p class="header-signout-modal-text">Accidentally forgot to bring your items after checking out? Don't worry! You can call our hotel management for enquiries, including making an appointment to retrieve lost item at any time.</p>
-        <div id="headerLostItemsList" class="header-lost-items-list" style="display: none;"></div>
-        <div class="header-signout-modal-actions">
-            <button type="button" class="header-signout-modal-btn primary" onclick="closeHeaderLostItemsModal()">Close</button>
-        </div>
-    </div>
-</div>
-
-<script>
-    (function() {
-        const systemDarkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
-
-        function getSavedTheme() {
-            try {
-                return localStorage.getItem("theme") || localStorage.getItem("vier-theme");
-            } catch {
-                return null;
-            }
-        }
-
-        function getSystemTheme() {
-            return systemDarkQuery && systemDarkQuery.matches ? "dark" : "light";
-        }
-
-        function applyTheme(theme) {
-            document.documentElement.setAttribute("data-theme", theme);
-            const icon = document.querySelector(".theme-toggle i");
-            if (icon) {
-                icon.className = theme === "dark" ? "bx bx-sun" : "bx bx-moon";
-            }
-        }
-
-        // Apply immediately so the default matches the system theme before paint
-        const initialTheme = getSavedTheme() || getSystemTheme();
-        applyTheme(initialTheme);
-
-        // Re-sync after page scripts run if no explicit user preference was saved
-        document.addEventListener("DOMContentLoaded", function() {
-            if (!getSavedTheme()) {
-                applyTheme(getSystemTheme());
-            }
-        });
-
-        // Update automatically if the OS/browser theme changes while no manual override is saved
-        if (systemDarkQuery) {
-            const onSystemThemeChange = function(e) {
-                if (!getSavedTheme()) {
-                    applyTheme(e.matches ? "dark" : "light");
-                }
-            };
-
-            if (typeof systemDarkQuery.addEventListener === "function") {
-                systemDarkQuery.addEventListener("change", onSystemThemeChange);
-            } else if (typeof systemDarkQuery.addListener === "function") {
-                systemDarkQuery.addListener(onSystemThemeChange);
-            }
-        }
-    })();
-
-    const HEADER_LOST_ITEMS_SEEN_KEY = "vier_lost_items_seen_max_id";
-    let headerLostItemsCache = [];
-    let headerLatestLostItemId = 0;
-
-    function getSeenLostItemMaxId() {
-        try {
-            const raw = localStorage.getItem(HEADER_LOST_ITEMS_SEEN_KEY);
-            return raw ? parseInt(raw, 10) || 0 : 0;
-        } catch {
-            return 0;
-        }
-    }
-
-    function setSeenLostItemMaxId(maxId) {
-        try {
-            localStorage.setItem(HEADER_LOST_ITEMS_SEEN_KEY, String(maxId));
-        } catch { }
-    }
-
-    let headerLostItemsFlashTimer = null;
-
-    function setHeaderLostItemsFlashing(shouldFlash) {
-        const btn = document.getElementById("headerLostItemsBtn");
-        if (!btn) return;
-
-        if (shouldFlash) {
-            if (headerLostItemsFlashTimer) return;
-            btn.classList.add("flash-active");
-            headerLostItemsFlashTimer = setInterval(() => {
-                btn.classList.toggle("flash-active");
-            }, 550);
-        } else {
-            if (headerLostItemsFlashTimer) {
-                clearInterval(headerLostItemsFlashTimer);
-                headerLostItemsFlashTimer = null;
-            }
-            btn.classList.remove("flash-active");
-        }
-    }
-
-    function renderHeaderLostItemsList(items) {
-        const listEl = document.getElementById("headerLostItemsList");
-        if (!listEl) return;
-
-        listEl.innerHTML = "";
-        if (!items || items.length === 0) {
-            listEl.style.display = "none";
-            return;
-        }
-
-        items.forEach(item => {
-            const card = document.createElement("div");
-            card.className = "header-lost-item-card";
-
-            if (item.pictureUrl) {
-                const img = document.createElement("img");
-                img.className = "header-lost-item-picture";
-                img.src = item.pictureUrl;
-                img.alt = item.itemName || "Lost item picture";
-                card.appendChild(img);
-            }
-
-            const nameEl = document.createElement("p");
-            nameEl.className = "header-lost-item-name";
-            nameEl.textContent = item.itemName || "";
-            card.appendChild(nameEl);
-
-            const metaEl = document.createElement("p");
-            metaEl.className = "header-lost-item-meta";
-            metaEl.textContent = `Found at ${item.location || ""} on ${item.dateFound || ""}`;
-            card.appendChild(metaEl);
-
-            const descEl = document.createElement("p");
-            descEl.className = "header-lost-item-desc";
-            descEl.textContent = item.description || "";
-            card.appendChild(descEl);
-
-            listEl.appendChild(card);
-        });
-
-        listEl.style.display = "flex";
-    }
-
-    async function refreshHeaderLostItemsFeed() {
-        try {
-            const response = await fetch("/Admin/GetLostItemsFeed", { cache: "no-store" });
-            if (!response.ok) return;
-
-            const data = await response.json();
-            const items = Array.isArray(data?.items) ? data.items : [];
-            headerLostItemsCache = items;
-            renderHeaderLostItemsList(items);
-
-            const maxId = items.reduce((max, item) => Math.max(max, item.id || 0), 0);
-            headerLatestLostItemId = maxId;
-
-            if (maxId > getSeenLostItemMaxId()) {
-                setHeaderLostItemsFlashing(true);
-            }
-        } catch { }
-    }
-
-    function formatHeaderCurrentDateTime() {
-        const now = new Date();
-        const day = now.getDate();
-        const month = now.getMonth() + 1;
-        const year = now.getFullYear();
-
-        const rawHours = now.getHours();
-        const hours12 = rawHours % 12 === 0 ? 12 : rawHours % 12;
-        const minutes = String(now.getMinutes()).padStart(2, "0");
-        const period = rawHours >= 12 ? "p.m." : "a.m.";
-
-        return `${day}/${month}/${year} ${hours12}:${minutes} ${period}`;
-    }
-
-    async function openHeaderLostItemsModal() {
-        document.querySelectorAll(".site-header .dropdown.open").forEach(d => d.classList.remove("open"));
-
-        // Stop flashing immediately once clicked and mark current records as seen
-        setHeaderLostItemsFlashing(false);
-        if (headerLatestLostItemId > 0) {
-            setSeenLostItemMaxId(headerLatestLostItemId);
-        }
-
-        const dateTimeEl = document.getElementById("headerLostItemsDateTime");
-        if (dateTimeEl) {
-            dateTimeEl.textContent = formatHeaderCurrentDateTime();
-        }
-
-        const modal = document.getElementById("headerLostItemsModal");
-        if (modal) {
-            modal.style.display = "flex";
-        }
-
-        await refreshHeaderLostItemsFeed();
-        if (headerLatestLostItemId > 0) {
-            setSeenLostItemMaxId(headerLatestLostItemId);
-            setHeaderLostItemsFlashing(false);
-        }
-    }
-
-    function closeHeaderLostItemsModal() {
-        const modal = document.getElementById("headerLostItemsModal");
-        if (modal) {
-            modal.style.display = "none";
-        }
-    }
-
-    window.addEventListener("storage", function(e) {
-        if (e.key === "vier_lost_item_added_signal" && e.newValue) {
-            setHeaderLostItemsFlashing(true);
-            refreshHeaderLostItemsFeed();
-        }
-    });
-
-    document.addEventListener("DOMContentLoaded", function() {
-        refreshHeaderLostItemsFeed();
-        setInterval(refreshHeaderLostItemsFeed, 5000);
-
-        const lostItemsOverlay = document.getElementById("headerLostItemsModal");
-        if (lostItemsOverlay) {
-            lostItemsOverlay.addEventListener("click", function(e) {
-                if (e.target === lostItemsOverlay) {
-                    closeHeaderLostItemsModal();
-                }
-            });
-        }
-
-        document.addEventListener("keydown", function(e) {
-            if (e.key === "Escape") {
-                closeHeaderLostItemsModal();
-            }
-        });
-    });
-</script>
-
-@if (showAuthenticatedHeader)
-{
-    <!-- sign out confirmation modal -->
-    <div id="headerSignOutConfirmModal" class="header-signout-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="headerSignOutModalHeading">
-        <div class="header-signout-modal-card">
-            <h3 id="headerSignOutModalHeading" class="header-signout-modal-heading">Sign Out</h3>
-            <p class="header-signout-modal-text">Are you sure that you want to sign out?</p>
-            <div class="header-signout-modal-actions">
-                <button type="button" id="btnHeaderConfirmSignOut" class="header-signout-modal-btn primary" onclick="confirmHeaderSignOut()">Yes</button>
-                <button type="button" class="header-signout-modal-btn" onclick="closeHeaderSignOutModal()">No</button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-        function openHeaderSignOutModal() {
-            document.querySelectorAll(".site-header .dropdown.open").forEach(d => d.classList.remove("open"));
-            const modal = document.getElementById("headerSignOutConfirmModal");
-            if (modal) {
-                modal.style.display = "flex";
-            }
-        }
-
-        function closeHeaderSignOutModal() {
-            const modal = document.getElementById("headerSignOutConfirmModal");
-            if (modal) {
-                modal.style.display = "none";
-            }
-        }
-
-        function confirmHeaderSignOut() {
-            const btnYes = document.getElementById("btnHeaderConfirmSignOut");
-            if (btnYes) {
-                btnYes.disabled = true;
-            }
-            const form = document.getElementById("headerSignOutForm");
-            if (form) {
-                form.submit();
-            }
-        }
-
-        document.addEventListener("DOMContentLoaded", function() {
-            const overlay = document.getElementById("headerSignOutConfirmModal");
-            if (overlay) {
-                overlay.addEventListener("click", function(e) {
-                    if (e.target === overlay) {
-                        closeHeaderSignOutModal();
-                    }
-                });
-            }
-
-            document.addEventListener("keydown", function(e) {
-                if (e.key === "Escape") {
-                    closeHeaderSignOutModal();
-                }
-            });
-        });
-    </script>
-}
