@@ -1,8 +1,43 @@
 @{
-    ViewBag.Title = "Staff";
+    ViewBag.Title = "Staff Portal";
+    Layout = "_StaffLayout";
 }
 
-<div class="container" style="padding:60px 0 80px">
-    <h1>Staff Section</h1>
-    <p>Welcome, @(User.Identity?.Name).</p>
+@section Styles {
+    <link rel="stylesheet" href="/css/housekeeping.css" asp-append-version="true" />
+    <link rel="stylesheet" href="/css/maintenance.css" asp-append-version="true" />
+}
+
+<!-- ===================== quick dispatch guide ===================== -->
+<div class="glass-card hk-section">
+    <div class="section-head">
+        <div>
+            <h2>Dispatching &amp; Workflow Rules</h2>
+            <p class="section-sub">Automated assignment rules enforced across Housekeeping and Maintenance.</p>
+        </div>
+    </div>
+
+    <div class="summary-row" style="margin-bottom: 0;">
+        <div class="glass-card summary">
+            <i class="bx bx-door-open"></i>
+            <div>
+                <p class="summary-num">@TaskDispatcher.MaxRooms Rooms</p>
+                <p class="summary-label">Max active rooms per housekeeper</p>
+            </div>
+        </div>
+        <div class="glass-card summary">
+            <i class="bx bx-wrench"></i>
+            <div>
+                <p class="summary-num">@TaskDispatcher.MaxJobs Jobs</p>
+                <p class="summary-label">Max active jobs per technician</p>
+            </div>
+        </div>
+        <div class="glass-card summary">
+            <i class="bx bx-time-five"></i>
+            <div>
+                <p class="summary-num">Auto-Queue</p>
+                <p class="summary-label">Dispatches immediately when staff free up</p>
+            </div>
+        </div>
+    </div>
 </div>

@@ -5,11 +5,11 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-using Testing1.Data;
+using VIER.Data;
 
 #nullable disable
 
-namespace Testing1.Migrations
+namespace VIER.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
     [Migration("20261126070838_AddUserRole")]
@@ -25,7 +25,7 @@ namespace Testing1.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("Testing1.Models.User", b =>
+            modelBuilder.Entity("VIER.Models.User", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()

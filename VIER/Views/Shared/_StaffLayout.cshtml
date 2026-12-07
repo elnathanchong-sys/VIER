@@ -1,3 +1,4 @@
+@using System.Security.Claims
 @{
     // which page are we on (to highlight it in the sidebar)
     string controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
@@ -8,10 +9,12 @@
     string initial = name.Substring(0, 1).ToUpper();
 
     string role = "";
-    if (User.IsInRole("Admin")) role = "Admin";
+    if (User.IsInRole("Admin") || User.IsInRole("SuperAdmin")) role = "Admin";
     else if (User.IsInRole("Manager")) role = "Manager";
+    else if (User.IsInRole("Supervisor")) role = "Supervisor";
     else if (User.IsInRole("Housekeeper")) role = "Housekeeper";
     else if (User.IsInRole("Technician")) role = "Technician";
+    else role = User.FindFirst(ClaimTypes.Role)?.Value ?? "Staff";
 
     bool isManager = role == "Admin" || role == "Manager";
 }
@@ -20,7 +23,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=1280" />
-    <title>@ViewBag.Title | VIER Staff</title>
+    <title>@ViewBag.Title | VIER</title>
 
     @* load these first so the page does not flash the wrong theme / sidebar size *@
     <script src="/js/darklight.js"></script>
@@ -28,7 +31,7 @@
 
     @*Google Fonts*@
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous">
     <link href="https://fonts.googleapis.com/css2?family=Monsieur+La+Doulaise&family=PT+Serif:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
 
     @*Icons*@
@@ -38,6 +41,102 @@
     <link rel="stylesheet" href="/css/components.css" asp-append-version="true" />
     <link rel="stylesheet" href="/css/staff.css" asp-append-version="true" />
     <link rel="stylesheet" href="/css/flash.css" asp-append-version="true" />
+    <style>
+        .staff-topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .staff-role-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            border: 1px solid rgba(198, 164, 103, 0.45);
+            background: rgba(198, 164, 103, 0.1);
+            color: var(--gold, #c6a467);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.16em;
+            font-weight: 700;
+            margin-left: auto;
+        }
+
+        /* Sign-out confirmation modal */
+        .staff-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background-color: rgba(12, 11, 10, 0.68);
+            backdrop-filter: blur(2px);
+            justify-content: center;
+            align-items: center;
+            z-index: 5000;
+            padding: 16px;
+        }
+
+        .staff-modal-card {
+            background-color: var(--dark-bg, #141311);
+            color: var(--dark-text, #f5f0e8);
+            border: 1px solid rgba(198, 164, 103, 0.45);
+            padding: 28px 30px;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        .staff-modal-heading {
+            font-family: 'PT Serif', Georgia, serif;
+            font-size: 24px;
+            font-weight: 400;
+            color: var(--gold, #c6a467);
+            margin: 0 0 16px;
+        }
+
+        .staff-modal-text {
+            font-size: 15px;
+            line-height: 1.6;
+            margin: 0 0 24px;
+        }
+
+        .staff-modal-actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .staff-modal-btn {
+            padding: 9px 24px;
+            border: 1px solid rgba(198, 164, 103, 0.55);
+            background: transparent;
+            color: var(--dark-text, #f5f0e8);
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+            .staff-modal-btn.primary {
+                background-color: var(--gold, #c6a467);
+                color: #141311;
+                border-color: var(--gold, #c6a467);
+            }
+
+            .staff-modal-btn:hover:not(:disabled) {
+                opacity: 0.88;
+            }
+
+            .staff-modal-btn:disabled {
+                opacity: 0.45;
+                cursor: not-allowed;
+            }
+    </style>
     @RenderSection("Styles", required: false)
 </head>
 <body class="staff-body">
@@ -47,7 +146,7 @@
 
         <!-- logo + collapse button -->
         <div class="sidebar-top">
-            <a href="/Staff/Index" class="sidebar-logo">
+            <a href="/Staff" class="sidebar-logo">
                 <span class="logo-full">Vier</span>
                 <span class="logo-small">V</span>
             </a>
@@ -56,41 +155,69 @@
             </button>
         </div>
 
+        <!-- current staff session (placed above Dashboard) -->
+        <div class="session" style="margin: 12px 12px 4px; border-top: none; padding-top: 8px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
+            <div class="session-avatar">@initial</div>
+            <div class="session-info">
+                <p class="session-name">@name</p>
+                <p class="session-role">@role</p>
+            </div>
+        </div>
+
         <!-- pages -->
         <nav class="sidebar-nav">
 
             @if (isManager)
             {
-                <p class="side-label">Overview</p>
                 <a href="/Dashboard/Index" title="Dashboard" class="side-link @(controller == "Dashboard" ? "active" : "")">
                     <i class="bx bx-grid-alt"></i><span>Dashboard</span>
                 </a>
-
-                <p class="side-label">Housekeeping &amp; Maintenance</p>
                 <a href="/Housekeeping/Index" title="Cleaning Board" class="side-link @(controller == "Housekeeping" && action == "Index" ? "active" : "")">
                     <i class="bx bx-spray-can"></i><span>Cleaning Board</span>
                 </a>
                 <a href="/Maintenance/Index" title="Maintenance Board" class="side-link @(controller == "Maintenance" && action == "Index" ? "active" : "")">
                     <i class="bx bx-wrench"></i><span>Maintenance Board</span>
                 </a>
-
-                <p class="side-label">Payment &amp; Billing</p>
                 <a href="/PaymentAdmin/Index" title="Payments" class="side-link @(controller == "PaymentAdmin" && action == "Index" ? "active" : "")">
                     <i class="bx bx-credit-card"></i><span>Payments</span>
                 </a>
                 <a href="/PaymentAdmin/Report" title="Sales Report" class="side-link @(controller == "PaymentAdmin" && action == "Report" ? "active" : "")">
                     <i class="bx bx-bar-chart-alt-2"></i><span>Sales Report</span>
                 </a>
-
-                <p class="side-label">Website</p>
                 <a href="/Banner/Index" title="Homepage Banners" class="side-link @(controller == "Banner" ? "active" : "")">
                     <i class="bx bx-images"></i><span>Homepage Banners</span>
+                </a>
+
+                @if (role == "Admin")
+                {
+                    <a href="/AccountRepo" title="Account Repository" class="side-link @(action == "AccountRepo" ? "active" : "")">
+                        <i class="bx bx-shield-quarter"></i><span>Account Repository</span>
+                    </a>
+                }
+
+                <a href="/LostItems" title="Lost Items" class="side-link @(action == "LostItems" ? "active" : "")">
+                    <i class="bx bx-package"></i><span>Lost Items</span>
+                </a>
+            }
+
+            @if (role == "Supervisor")
+            {
+                <a href="/Dashboard/Index" title="Dashboard" class="side-link @(controller == "Dashboard" ? "active" : "")">
+                    <i class="bx bx-grid-alt"></i><span>Dashboard</span>
+                </a>
+                <a href="/Housekeeping/Index" title="Cleaning Board" class="side-link @(controller == "Housekeeping" && action == "Index" ? "active" : "")">
+                    <i class="bx bx-spray-can"></i><span>Cleaning Board</span>
+                </a>
+                <a href="/Maintenance/Index" title="Maintenance Board" class="side-link @(controller == "Maintenance" && action == "Index" ? "active" : "")">
+                    <i class="bx bx-wrench"></i><span>Maintenance Board</span>
+                </a>
+                <a href="/LostItems" title="Lost Items" class="side-link @(action == "LostItems" ? "active" : "")">
+                    <i class="bx bx-package"></i><span>Lost Items</span>
                 </a>
             }
 
             @if (role == "Housekeeper")
             {
-                <p class="side-label">My Work</p>
                 <a href="/Housekeeping/MyTasks" title="My Tasks" class="side-link @(action == "MyTasks" ? "active" : "")">
                     <i class="bx bx-task"></i><span>My Tasks</span>
                 </a>
@@ -98,7 +225,6 @@
 
             @if (role == "Technician")
             {
-                <p class="side-label">My Work</p>
                 <a href="/Maintenance/MyJobs" title="My Jobs" class="side-link @(action == "MyJobs" ? "active" : "")">
                     <i class="bx bx-wrench"></i><span>My Jobs</span>
                 </a>
@@ -106,28 +232,16 @@
 
         </nav>
 
-        <!-- bottom: current session, theme, sign out -->
+        <!-- bottom: theme, sign out -->
         <div class="sidebar-bottom">
-
-            <a href="/Home/Index" title="Back to website" class="side-link">
-                <i class="bx bx-globe"></i><span>Back to website</span>
-            </a>
 
             <button type="button" class="side-link theme-toggle" title="Dark / light mode">
                 <i class="bx bx-moon"></i><span class="theme-toggle-label">Dark mode</span>
             </button>
 
-            <div class="session">
-                <div class="session-avatar">@initial</div>
-                <div class="session-info">
-                    <p class="session-name">@name</p>
-                    <p class="session-role">@role</p>
-                </div>
-            </div>
-
-            <form asp-controller="TestLogin" asp-action="Logout" method="post">
+            <form id="staffSignOutForm" asp-controller="Account" asp-action="Logout" method="post">
                 @Html.AntiForgeryToken()
-                <button type="submit" title="Sign out" class="side-link sign-out">
+                <button type="button" title="Sign out" class="side-link sign-out" onclick="openSignOutModal()">
                     <i class="bx bx-log-out"></i><span>Sign out</span>
                 </button>
             </form>
@@ -143,6 +257,10 @@
                 <h1 class="staff-title">@ViewBag.Title</h1>
                 <p class="staff-date">@DateTime.Today.ToString("dddd, d MMMM yyyy")</p>
             </div>
+            <div class="staff-role-pill">
+                <i class="bx bx-id-card"></i>
+                <span>Role: @role</span>
+            </div>
         </div>
 
         @* Flash Messages *@
@@ -154,9 +272,64 @@
 
     </div>
 
+    <!-- sign out confirmation modal -->
+    <div id="signOutConfirmModal" class="staff-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="signOutModalHeading">
+        <div class="staff-modal-card">
+            <h3 id="signOutModalHeading" class="staff-modal-heading">Sign Out</h3>
+            <p class="staff-modal-text">Are you sure that you want to sign out?</p>
+            <div class="staff-modal-actions">
+                <button type="button" id="btnConfirmSignOut" class="staff-modal-btn primary" onclick="confirmSignOut()">Yes</button>
+                <button type="button" class="staff-modal-btn" onclick="closeSignOutModal()">No</button>
+            </div>
+        </div>
+    </div>
+
     <script src="/js/jquery.min.js"></script>
     <script src="/js/app.js" asp-append-version="true"></script>
     <script src="/js/flash.js" asp-append-version="true"></script>
+    <script>
+        function openSignOutModal() {
+            const modal = document.getElementById("signOutConfirmModal");
+            if (modal) {
+                modal.style.display = "flex";
+            }
+        }
+
+        function closeSignOutModal() {
+            const modal = document.getElementById("signOutConfirmModal");
+            if (modal) {
+                modal.style.display = "none";
+            }
+        }
+
+        function confirmSignOut() {
+            const btnYes = document.getElementById("btnConfirmSignOut");
+            if (btnYes) {
+                btnYes.disabled = true;
+            }
+            const form = document.getElementById("staffSignOutForm");
+            if (form) {
+                form.submit();
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            const overlay = document.getElementById("signOutConfirmModal");
+            if (overlay) {
+                overlay.addEventListener("click", function(e) {
+                    if (e.target === overlay) {
+                        closeSignOutModal();
+                    }
+                });
+            }
+
+            document.addEventListener("keydown", function(e) {
+                if (e.key === "Escape") {
+                    closeSignOutModal();
+                }
+            });
+        });
+    </script>
     @RenderSection("Scripts", required: false)
 </body>
 </html>
