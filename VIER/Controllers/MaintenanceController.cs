@@ -13,7 +13,7 @@ public class MaintenanceController(DB db, IBookingLookup bookings) : Controller
 
     // GET: /Maintenance/Index
     [Authorize(Roles = "Admin,Supervisor")]
-    public IActionResult Index(string? search, string? status)
+    public IActionResult Index(string? search, string? status, string? priority)
     {
         // make today's daily cleans for occupied rooms if nobody has yet today
         TaskDispatcher.CreateDailyCleans(db, bookings);
@@ -21,7 +21,7 @@ public class MaintenanceController(DB db, IBookingLookup bookings) : Controller
         // Figure 2.16: raise late requests to High, then give out the queue
         ViewBag.Raised = TaskDispatcher.EscalateMaintenance(db);
 
-        var vm = BuildBoard(search, status);
+        var vm = BuildBoard(search, status, priority);
         return View(vm);
     }
 
@@ -29,7 +29,7 @@ public class MaintenanceController(DB db, IBookingLookup bookings) : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin,Supervisor")]
-    public IActionResult Create([Bind(Prefix = "NewRequest")] MaintenanceCreateVM model)
+    public IActionResult Create([Bind(Prefix = "NewRequest")] MaintenanceCreateVM model, string? search, string? status, string? priority)
     {
         // only allow the values from our lists
         if (model.Category != null && !TaskDispatcher.MaintenanceCategories.Contains(model.Category))
@@ -60,7 +60,8 @@ public class MaintenanceController(DB db, IBookingLookup bookings) : Controller
         if (!ModelState.IsValid)
         {
             // show the board again with the pop-up open and the errors inside
-            var vm = BuildBoard(null, null);
+            // (same search and filters as before)
+            var vm = BuildBoard(search, status, priority);
             vm.NewRequest = model;
             ViewBag.ShowCreate = true;
             return View("Index", vm);
@@ -90,28 +91,28 @@ public class MaintenanceController(DB db, IBookingLookup bookings) : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin,Supervisor")]
-    public IActionResult Cancel(int id, string? reason, string? rowVersion)
+    public IActionResult Cancel(int id, string? reason, string? rowVersion, string? search, string? status, string? priority)
     {
         var request = db.MaintenanceRequest.Find(id);
 
         if (request == null)
         {
             TempData["Error"] = "Request not found.";
-            return RedirectToAction("Index");
+            return RedirectToAction("Index", new { search, status, priority });
         }
 
         // only requests that have not started can be cancelled
         if (request.Status != "Queued" && request.Status != "Assigned")
         {
             TempData["Error"] = $"{request.TicketNo} is already {request.Status.ToLower()} and cannot be cancelled.";
-            return RedirectToAction("Index");
+            return RedirectToAction("Index", new { search, status, priority });
         }
 
         reason = reason?.Trim();
         if (string.IsNullOrEmpty(reason) || reason.Length < 5 || reason.Length > 200)
         {
             TempData["Error"] = "Please give a reason of 5 to 200 characters.";
-            return RedirectToAction("Index");
+            return RedirectToAction("Index", new { search, status, priority });
         }
 
         // the record is kept, only the status changes
@@ -122,7 +123,7 @@ public class MaintenanceController(DB db, IBookingLookup bookings) : Controller
         if (!SaveWithCheck(request, rowVersion))
         {
             TempData["Error"] = "This request was changed by someone else. Please check it again.";
-            return RedirectToAction("Index");
+            return RedirectToAction("Index", new { search, status, priority });
         }
 
         // a technician slot may be free now
@@ -132,7 +133,7 @@ public class MaintenanceController(DB db, IBookingLookup bookings) : Controller
         TaskDispatcher.RefreshRoomStatus(db, request.RoomNumber);
 
         TempData["Info"] = $"{request.TicketNo} for room {request.RoomNumber} was cancelled.";
-        return RedirectToAction("Index");
+        return RedirectToAction("Index", new { search, status, priority });
     }
 
     // ===================== Technician: My Jobs =====================
@@ -253,12 +254,13 @@ public class MaintenanceController(DB db, IBookingLookup bookings) : Controller
     }
 
     // data for the Maintenance Board page
-    private MaintenanceBoardVM BuildBoard(string? search, string? status)
+    private MaintenanceBoardVM BuildBoard(string? search, string? status, string? priority)
     {
         var vm = new MaintenanceBoardVM();
         vm.Search = search?.Trim();
         vm.Rooms = TaskDispatcher.ActiveRooms(db);
         vm.Status = status;
+        vm.Priority = priority != null && TaskDispatcher.Priorities.Contains(priority) ? priority : null;
 
         // technician cards
         vm.Staff = db.Technician
@@ -272,14 +274,21 @@ public class MaintenanceController(DB db, IBookingLookup bookings) : Controller
             })
             .ToList();
 
+        // priority filter (the status tab numbers follow it)
+        var all = db.MaintenanceRequest.AsQueryable();
+        if (vm.Priority != null)
+        {
+            all = all.Where(r => r.Priority == vm.Priority);
+        }
+
         // number of requests in each status (for the tabs)
-        vm.Counts = db.MaintenanceRequest
+        vm.Counts = all
             .GroupBy(r => r.Status)
             .Select(g => new { g.Key, Total = g.Count() })
             .ToDictionary(x => x.Key, x => x.Total);
 
         // request table with search + status filter
-        var query = db.MaintenanceRequest
+        var query = all
             .Include(r => r.AssignedTo)
             .Include(r => r.ReportedBy)
             .AsQueryable();

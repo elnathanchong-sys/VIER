@@ -41,6 +41,11 @@
 
     <!-- filters -->
     <form method="get" asp-action="Index" class="room-filters">
+        <!-- search by room number (Enter or Filter) -->
+        <div class="search-box">
+            <i class="bx bx-search"></i>
+            <input type="text" name="search" value="@Model.Search" placeholder="Search room number" maxlength="12" />
+        </div>
         <select name="floor" title="Floor">
             <option value="">All floors</option>
             @for (int f = 1; f <= Math.Max(6, Model.Rooms.Select(r => r.Floor).DefaultIfEmpty(0).Max()); f++)

@@ -45,6 +45,7 @@ namespace VIER.Models
         public string Search { get; set; }
         public string Status { get; set; }
         public string View { get; set; }            // "tasks" or "daily" (the two tabs at the top)
+        public string Priority { get; set; }        // High, Normal, Low or empty = all
 
         // how many rows each top tab has (open + closed today)
         public int TaskTotal { get; set; }

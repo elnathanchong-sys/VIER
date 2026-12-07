@@ -17,6 +17,11 @@
     int dailyMade = ViewBag.DailyMade is int madeCount ? madeCount : 0;
     int dailyCancelled = ViewBag.DailyCancelled is int cancelledCount ? cancelledCount : 0;
     DateTime now = Clock.Now;
+
+    // the filters in the links, so search, status and priority are kept together
+    string pr = Uri.EscapeDataString(Model.Priority ?? "");
+    string st = Uri.EscapeDataString(Model.Status ?? "");
+    string se = Uri.EscapeDataString(Model.Search ?? "");
 }
 
 @section Styles {
@@ -120,11 +125,12 @@
         <form method="get" asp-action="Index" class="search-box">
             <input type="hidden" name="status" value="@Model.Status" />
             <input type="hidden" name="view" value="@Model.View" />
+            <input type="hidden" name="priority" value="@Model.Priority" />
             <i class="bx bx-search"></i>
             <input type="text" name="search" value="@Model.Search" placeholder="Search room number" maxlength="6" />
             @if (!string.IsNullOrEmpty(Model.Search))
             {
-                <a href="/Housekeeping/Index?view=@Model.View&status=@Uri.EscapeDataString(Model.Status ?? "")" class="search-clear" title="Clear search"><i class="bx bx-x"></i></a>
+                <a href="/Housekeeping/Index?view=@Model.View&status=@st&priority=@pr" class="search-clear" title="Clear search"><i class="bx bx-x"></i></a>
             }
         </form>
     </div>
@@ -135,8 +141,24 @@
         {
             int count = tab == "" ? all : Model.Counts.GetValueOrDefault(tab);
             string active = (Model.Status ?? "") == tab ? "active" : "";
-            <a href="/Housekeeping/Index?view=@Model.View&status=@Uri.EscapeDataString(tab)&search=@Model.Search" class="tab @active">
+            <a href="/Housekeeping/Index?view=@Model.View&status=@Uri.EscapeDataString(tab)&search=@se&priority=@pr" class="tab @active">
                 @(tab == "" ? "All" : tab) <span class="tab-count">@count</span>
+            </a>
+        }
+    </div>
+
+    <!-- priority filter -->
+    <div class="tabs prio-tabs">
+        <span class="tabs-label"><i class="bx bx-filter-alt"></i> Priority</span>
+        @foreach (var p in new[] { "" }.Concat(TaskDispatcher.Priorities))
+        {
+            string active = (Model.Priority ?? "") == p ? "active" : "";
+            <a href="/Housekeeping/Index?view=@Model.View&status=@st&search=@se&priority=@p" class="tab small @active">
+                @if (p != "")
+                {
+                    <i class="bx bxs-circle prio-dot priority-@p.ToLower()"></i>
+                }
+                @(p == "" ? "All" : p)
             </a>
         }
     </div>
@@ -289,6 +311,11 @@
 
         <form asp-action="Create" method="post">
             @Html.AntiForgeryToken()
+            @* the board's search and filters, kept if the form shows an error *@
+            <input type="hidden" name="search" value="@Model.Search" />
+            <input type="hidden" name="status" value="@Model.Status" />
+            <input type="hidden" name="priority" value="@Model.Priority" />
+            <input type="hidden" name="view" value="@Model.View" />
 
             <div class="field">
                 <label asp-for="NewTask.RoomNumber">Room</label>
@@ -372,6 +399,9 @@
             <input type="hidden" name="id" id="cancelId" />
             <input type="hidden" name="rowVersion" id="cancelVersion" />
             <input type="hidden" name="view" value="@Model.View" />
+            <input type="hidden" name="search" value="@Model.Search" />
+            <input type="hidden" name="status" value="@Model.Status" />
+            <input type="hidden" name="priority" value="@Model.Priority" />
 
             <div class="field">
                 <label for="cancelReason">Reason</label>

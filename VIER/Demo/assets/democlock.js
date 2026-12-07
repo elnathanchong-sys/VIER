@@ -222,6 +222,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // ---------- quick buttons ----------
 
+    // "Today 3:05 PM" = 3:05 pm on the real today, even if the clock was moved to another day
     // the next time the clock shows hh:mm (today if still ahead, else tomorrow)
     function next(hh, mm) {
         var d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm);
@@ -235,6 +236,7 @@ document.addEventListener("DOMContentLoaded", function () {
               : q === "minushour" ? new Date(target.getTime() - HOUR)
               : q === "day" ? new Date(target.getTime() + DAY)
               : q === "minusday" ? new Date(target.getTime() - DAY)
+              : q === "today" ? new Date(real.getFullYear(), real.getMonth(), real.getDate(), 15, 5)
               : q === "checkin" ? next(15, 5)
               : next(11, 5);
         view = new Date(d.getFullYear(), d.getMonth(), 1);

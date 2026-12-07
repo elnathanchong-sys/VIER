@@ -35,6 +35,7 @@ namespace VIER.Models
 
         public string Search { get; set; }
         public string Status { get; set; }
+        public string Priority { get; set; }        // High, Normal, Low or empty = all
 
         public MaintenanceCreateVM NewRequest { get; set; } = new();
     }

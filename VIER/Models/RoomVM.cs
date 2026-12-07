@@ -80,6 +80,7 @@ namespace VIER.Models
         public Dictionary<int, int> Upcoming { get; set; } = [];  // room id -> upcoming bookings
 
         // filters (empty = all)
+        public string Search { get; set; }      // room number or notes
         public int? Floor { get; set; }
         public int? TypeId { get; set; }
         public string Status { get; set; }      // Ready, Cleaning, Maintenance, Occupied

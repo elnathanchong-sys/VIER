@@ -135,7 +135,7 @@ html[data-theme="dark"] .staff-body {
     flex: 1;
     overflow-y: auto;
     padding-top: 6px;
-    scrollbar-width: none;      /* still scrolls on small screens, but no scroll bar is drawn */
+    scrollbar-width: none; /* still scrolls on small screens, but no scroll bar is drawn */
 }
 
     .sidebar-nav::-webkit-scrollbar {
@@ -548,6 +548,30 @@ html[data-theme="dark"] .staff-body {
     color: var(--text);
     font-size: 12px;
     text-align: center;
+}
+
+/* priority filter (second row under the status tabs) */
+.prio-tabs {
+    align-items: center;
+}
+
+.tabs-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 4px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.tab.small {
+    padding: 5px 12px;
+    font-size: 13px;
+}
+
+.tab .prio-dot {
+    background: none;
+    font-size: 9px;
 }
 
 /* search box */

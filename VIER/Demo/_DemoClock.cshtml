@@ -58,6 +58,11 @@
                     <div class="dc-quick">
                         <button type="button" data-quick="minushour">−1 hour</button>
                         <button type="button" data-quick="hour">+1 hour</button>
+                        @* only before 3:05 pm (real time): the clock can't go back before the real time *@
+                        @if (DateTime.Now < DateTime.Today.AddHours(15).AddMinutes(5))
+                        {
+                            <button type="button" data-quick="today">Today 3:05 PM</button>
+                        }
                         <button type="button" data-quick="checkin">Next 3:05 PM</button>
                         <button type="button" data-quick="checkout">Next 11:05 AM</button>
                         <button type="button" data-quick="day">+1 day</button>

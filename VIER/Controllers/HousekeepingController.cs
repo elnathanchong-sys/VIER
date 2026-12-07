@@ -13,7 +13,7 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
 
     // GET /Housekeeping/Index
     [Authorize(Roles = "Admin,Supervisor")]
-    public IActionResult Index(string? search, string? status, string? view)
+    public IActionResult Index(string? search, string? status, string? view, string? priority)
     {
         // close daily cleans that were not started 3 hours after 3:00 pm
         ViewBag.DailyCancelled = TaskDispatcher.CancelLateDailyCleans(db);
@@ -24,7 +24,7 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
         // Figure 2.16: raise late tasks to High, then give out the queue
         ViewBag.Raised = TaskDispatcher.EscalateHousekeeping(db);
 
-        var vm = BuildBoard(search, status, view);
+        var vm = BuildBoard(search, status, view, priority);
         return View(vm);
     }
 
@@ -32,7 +32,7 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin,Supervisor")]
-    public IActionResult Create([Bind(Prefix = "NewTask")] HousekeepingCreateVM model)
+    public IActionResult Create([Bind(Prefix = "NewTask")] HousekeepingCreateVM model, string? search, string? status, string? view, string? priority)
     {
         // only allow the values from our lists
         // (Service Delivery comes from service orders, Daily Service is made by the system)
@@ -62,8 +62,8 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
 
         if (!ModelState.IsValid)
         {
-            // show the board again with the pop-up open and the errors inside
-            var vm = BuildBoard(null, null, null);
+            // show the board again with the pop-up open and the errors inside (same search and filters as before)
+            var vm = BuildBoard(search, status, view, priority);
             vm.NewTask = model;
             ViewBag.ShowCreate = true;
             return View("Index", vm);
@@ -93,35 +93,35 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Admin,Supervisor")]
-    public IActionResult Cancel(int id, string? reason, string? rowVersion, string? view)
+    public IActionResult Cancel(int id, string? reason, string? rowVersion, string? view, string? search, string? status, string? priority)
     {
         var task = db.HousekeepingTask.Find(id);
 
         if (task == null)
         {
             TempData["Error"] = "Task not found.";
-            return RedirectToAction("Index", new { view });
+            return RedirectToAction("Index", new { view, search, status, priority });
         }
 
         // a delivery belongs to a paid order, so it is cancelled together with the order (refund)
         if (task.TaskType == TaskDispatcher.ServiceDelivery)
         {
             TempData["Error"] = "Service deliveries are cancelled from the Service Board, so the guest gets the refund.";
-            return RedirectToAction("Index", new { view });
+            return RedirectToAction("Index", new { view, search, status, priority });
         }
 
         // only tasks that have not started can be cancelled
         if (task.Status != "Queued" && task.Status != "Assigned")
         {
             TempData["Error"] = $"Room {task.RoomNumber} is already {task.Status.ToLower()} and cannot be cancelled.";
-            return RedirectToAction("Index", new { view });
+            return RedirectToAction("Index", new { view, search, status, priority });
         }
 
         reason = reason?.Trim();
         if (string.IsNullOrEmpty(reason) || reason.Length < 5 || reason.Length > 200)
         {
             TempData["Error"] = "Please give a reason of 5 to 200 characters.";
-            return RedirectToAction("Index", new { view });
+            return RedirectToAction("Index", new { view, search, status, priority });
         }
 
         // the record is kept, only the status changes
@@ -132,7 +132,7 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
         if (!SaveWithCheck(task, rowVersion))
         {
             TempData["Error"] = "This task was changed by someone else. Please check it again.";
-            return RedirectToAction("Index", new { view });
+            return RedirectToAction("Index", new { view, search, status, priority });
         }
 
         // a staff slot may be free now
@@ -142,7 +142,7 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
         TaskDispatcher.RefreshRoomStatus(db, task.RoomNumber);
 
         TempData["Info"] = $"Task for room {task.RoomNumber} was cancelled.";
-        return RedirectToAction("Index", new { view });
+        return RedirectToAction("Index", new { view, search, status, priority });
     }
 
     // ===================== Housekeeper: My Tasks =====================
@@ -343,13 +343,14 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
 
     // data for the Cleaning Board page
     // view = "tasks" (checkout, deep, deliveries) or "daily" (daily cleans)
-    private HousekeepingBoardVM BuildBoard(string? search, string? status, string? view)
+    private HousekeepingBoardVM BuildBoard(string? search, string? status, string? view, string? priority)
     {
         var vm = new HousekeepingBoardVM();
         vm.Search = search?.Trim();
         vm.Rooms = TaskDispatcher.ActiveRooms(db);
         vm.Status = status;
         vm.View = view == "daily" ? "daily" : "tasks";
+        vm.Priority = priority != null && TaskDispatcher.Priorities.Contains(priority) ? priority : null;
 
         // housekeeper cards
         vm.Staff = db.Housekeeper
@@ -381,6 +382,12 @@ public class HousekeepingController(DB db, IBookingLookup bookings) : Controller
         else
         {
             onBoard = onBoard.Where(t => t.TaskType != TaskDispatcher.DailyService);
+        }
+
+        // priority filter (the status tab numbers follow it)
+        if (vm.Priority != null)
+        {
+            onBoard = onBoard.Where(t => t.Priority == vm.Priority);
         }
 
         // number of tasks in each status (for the status tabs)

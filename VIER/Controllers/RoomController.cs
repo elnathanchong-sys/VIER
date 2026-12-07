@@ -11,10 +11,11 @@ namespace VIER.Controllers;
 public class RoomController(DB db) : Controller
 {
     // GET: /Room/Index
-    public IActionResult Index(int? floor, int? typeId, string? status, string? active)
+    public IActionResult Index(string? search, int? floor, int? typeId, string? status, string? active)
     {
         var vm = new RoomListVM
         {
+            Search = search?.Trim(),
             Floor = floor,
             TypeId = typeId,
             Status = status,
@@ -38,6 +39,13 @@ public class RoomController(DB db) : Controller
             .ToDictionary(x => x.Key, x => x.Total);
 
         var query = db.Rooms.Include(r => r.RoomType).AsQueryable();
+
+        // search by room number (or the notes, e.g. "lift")
+        if (!string.IsNullOrEmpty(vm.Search))
+        {
+            string text = vm.Search.ToUpper();
+            query = query.Where(r => r.Number.Contains(text) || (r.Notes != null && r.Notes.Contains(vm.Search)));
+        }
 
         if (floor != null)
         {
