@@ -1,18 +1,18 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Testing1.Models;
+using VIER.Models;
 
-namespace Testing1.Data
+namespace VIER.Data
 {
     public static class DbSeeder
     {
         public static async Task SeedSuperAdminAsync(IServiceProvider services)
         {
             using var scope = services.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var db = scope.ServiceProvider.GetRequiredService<DB>();
             var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
 
-            if (await db.Users.AnyAsync(u => u.Role == "SuperAdmin"))
+            if (await db.Admin.AnyAsync())
             {
                 return;
             }
@@ -29,20 +29,18 @@ namespace Testing1.Data
             }
 
             var hasher = new PasswordHasher<User>();
-            var superAdmin = new User
+            var superAdmin = new Admin
             {
                 Name = name.Trim(),
                 Email = email.Trim(),
                 DateOfBirth = new DateTime(1990, 1, 30),
                 Gender = "Male",
                 Country = "Malaysia",
-                CountryCode = "+60",
-                PhoneNumber = "729403939",
-                Role = "SuperAdmin"
+                Phone = "+60 729403939"
             };
-            superAdmin.PasswordHash = hasher.HashPassword(superAdmin, securityPass);
+            superAdmin.HashedPassword = hasher.HashPassword(superAdmin, securityPass);
 
-            db.Users.Add(superAdmin);
+            db.Admin.Add(superAdmin);
             await db.SaveChangesAsync();
         }
     }

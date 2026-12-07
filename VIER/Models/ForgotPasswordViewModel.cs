@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace Testing1.Models
+namespace VIER.Models
 {
     public class ForgotPasswordViewModel
     {

@@ -51,7 +51,7 @@ public class HousekeepingController(DB db) : Controller
         }
 
         // save + auto assign
-        var task = TaskDispatcher.CreateCleaningTask(db, model.RoomNumber, model.TaskType, model.Priority, model.Notes);
+        var task = TaskDispatcher.CreateCleaningTask(db, model.RoomNumber, model.TaskType!, model.Priority!, model.Notes);
 
         if (task == null)
         {

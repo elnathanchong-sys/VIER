@@ -1,14 +1,14 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using Testing1.Models;
+using VIER.Models;
 
-namespace Testing1.Data
+namespace VIER.Data
 {
     public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : DbContext(options)
     {
         public DbSet<User> Users { get; set; }
 
         // Set to true to temporarily stop recording data; set to false to resume
-        private static bool PauseDatabaseWrites = false;
+        private static bool PauseDatabaseWrites = true;
 
         public override int SaveChanges()
         {
