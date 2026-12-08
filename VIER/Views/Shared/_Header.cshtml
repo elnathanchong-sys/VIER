@@ -486,85 +486,93 @@
             const maxId = items.reduce((max, item) => Math.max(max, item.id || 0), 0);
             headerLatestLostItemId = maxId;
 
-            if (maxId > getSeenLostItemMaxId()) {
+            const modal = document.getElementById("headerLostItemsModal");
+               const isModalOpen = modal && modal.style.display === "flex";
+
+            if (isModalOpen && maxId > 0) {
+                setSeenLostItemMaxId(maxId);
+                    setHeaderLostItemsFlashing(false);
+            } else if (maxId > getSeenLostItemMaxId()) {
                 setHeaderLostItemsFlashing(true);
             }
         } catch { }
-    }
+        }
 
-    function formatHeaderCurrentDateTime() {
+        function formatHeaderCurrentDateTime() {
         const now = new Date();
         const day = now.getDate();
         const month = now.getMonth() + 1;
-        const year = now.getFullYear();
+            const year = now.getFullYear();
 
         const rawHours = now.getHours();
-        const hours12 = rawHours % 12 === 0 ? 12 : rawHours % 12;
+            const hours12 = rawHours % 12 === 0 ? 12 : rawHours % 12;
         const minutes = String(now.getMinutes()).padStart(2, "0");
         const period = rawHours >= 12 ? "p.m." : "a.m.";
 
         return `${day}/${month}/${year} ${hours12}:${minutes} ${period}`;
-    }
+        }
 
-    async function openHeaderLostItemsModal() {
+         async function openHeaderLostItemsModal() {
         document.querySelectorAll(".site-header .dropdown.open").forEach(d => d.classList.remove("open"));
 
         // Stop flashing immediately once clicked and mark current records as seen
         setHeaderLostItemsFlashing(false);
-        if (headerLatestLostItemId > 0) {
+           if (headerLatestLostItemId > 0) {
             setSeenLostItemMaxId(headerLatestLostItemId);
-        }
+            }
 
         const dateTimeEl = document.getElementById("headerLostItemsDateTime");
-        if (dateTimeEl) {
+         if (dateTimeEl) {
             dateTimeEl.textContent = formatHeaderCurrentDateTime();
-        }
+            }
 
         const modal = document.getElementById("headerLostItemsModal");
         if (modal) {
             modal.style.display = "flex";
         }
 
-        await refreshHeaderLostItemsFeed();
+            await refreshHeaderLostItemsFeed();
         if (headerLatestLostItemId > 0) {
             setSeenLostItemMaxId(headerLatestLostItemId);
             setHeaderLostItemsFlashing(false);
+            }
         }
-    }
 
-    function closeHeaderLostItemsModal() {
+        function closeHeaderLostItemsModal() {
         const modal = document.getElementById("headerLostItemsModal");
         if (modal) {
             modal.style.display = "none";
+            }
         }
-    }
 
-    window.addEventListener("storage", function(e) {
+        window.addEventListener("storage", function(e) {
         if (e.key === "vier_lost_item_added_signal" && e.newValue) {
             setHeaderLostItemsFlashing(true);
             refreshHeaderLostItemsFeed();
+            } else if (e.key === "vier_lost_item_updated_signal" && e.newValue) {
+            refreshHeaderLostItemsFeed();
         }
-    });
+        });
 
-    document.addEventListener("DOMContentLoaded", function() {
-        refreshHeaderLostItemsFeed();
-        setInterval(refreshHeaderLostItemsFeed, 5000);
+        document.addEventListener("DOMContentLoaded", function() {
+             refreshHeaderLostItemsFeed();
+          setInterval(refreshHeaderLostItemsFeed, 5000);
 
-        const lostItemsOverlay = document.getElementById("headerLostItemsModal");
+            const lostItemsOverlay = document.getElementById("headerLostItemsModal");
         if (lostItemsOverlay) {
             lostItemsOverlay.addEventListener("click", function(e) {
                 if (e.target === lostItemsOverlay) {
                     closeHeaderLostItemsModal();
                 }
             });
-        }
-
-        document.addEventListener("keydown", function(e) {
-            if (e.key === "Escape") {
-                closeHeaderLostItemsModal();
             }
+
+            document.addEventListener("keydown", function(e) {
+                if (e.key === "Escape") {
+                        closeHeaderLostItemsModal();
+                }
+            });
         });
-    });
 </script>
 
 @if (showAuthenticatedHeader)
@@ -585,44 +593,44 @@
         function openHeaderSignOutModal() {
             document.querySelectorAll(".site-header .dropdown.open").forEach(d => d.classList.remove("open"));
             const modal = document.getElementById("headerSignOutConfirmModal");
-            if (modal) {
+                if (modal) {
                 modal.style.display = "flex";
+                }
             }
-        }
 
-        function closeHeaderSignOutModal() {
+            function closeHeaderSignOutModal() {
             const modal = document.getElementById("headerSignOutConfirmModal");
-            if (modal) {
+                if (modal) {
                 modal.style.display = "none";
+                }
             }
-        }
 
-        function confirmHeaderSignOut() {
+            function confirmHeaderSignOut() {
             const btnYes = document.getElementById("btnHeaderConfirmSignOut");
-            if (btnYes) {
+                    if (btnYes) {
                 btnYes.disabled = true;
             }
             const form = document.getElementById("headerSignOutForm");
-            if (form) {
-                form.submit();
-            }
-        }
+                if (form) {
+                    form.submit();
+                    }
+                }
 
-        document.addEventListener("DOMContentLoaded", function() {
-            const overlay = document.getElementById("headerSignOutConfirmModal");
+            document.addEventListener("DOMContentLoaded", function() {
+                    const overlay = document.getElementById("headerSignOutConfirmModal");
             if (overlay) {
                 overlay.addEventListener("click", function(e) {
                     if (e.target === overlay) {
                         closeHeaderSignOutModal();
                     }
                 });
-            }
-
-            document.addEventListener("keydown", function(e) {
-                if (e.key === "Escape") {
-                    closeHeaderSignOutModal();
                 }
-            });
-        });
+
+                    document.addEventListener("keydown", function(e) {
+                        if (e.key === "Escape") {
+                            closeHeaderSignOutModal();
+                        }
+                    });
+                });
     </script>
 }

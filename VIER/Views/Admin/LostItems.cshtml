@@ -384,6 +384,8 @@
                         var pictureUrl = hasPicture ? $"/uploads/lostitems/{item.ImageFile}" : "";
                         var serializedPictureUrl = JsonSerializer.Serialize(pictureUrl);
                         var serializedItemName = JsonSerializer.Serialize(item.ItemName);
+                        var serializedLocation = JsonSerializer.Serialize(item.Location);
+                        var serializedDescription = JsonSerializer.Serialize(item.Description ?? "");
 
                         <tr>
                             <td><strong>@displayId</strong></td>
@@ -407,6 +409,13 @@
                                                     disabled="@(!hasPicture)"
                                                     onclick='showLostItemPictureModal(@Html.Raw(serializedPictureUrl), @Html.Raw(serializedItemName))'>
                                                 <span>Show picture</span>
+                                            </button>
+                                        </li>
+                                        <li>
+                                            <button type="button"
+                                                    class="dropdown-item"
+                                                    onclick='openEditLostItemModal(@item.Id, @Html.Raw(serializedItemName), @Html.Raw(serializedLocation), @Html.Raw(serializedDescription), @item.DateFound.Day, @item.DateFound.Month, @item.DateFound.Year, @Html.Raw(serializedPictureUrl))'>
+                                                <span>Edit item</span>
                                             </button>
                                         </li>
                                         <li>
@@ -523,6 +532,109 @@
     </div>
 </div>
 
+<!-- ===================== edit lost item modal (same structure as Add Lost Item modal) ===================== -->
+<div id="editLostItemModal" class="staff-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="editLostItemModalHeading">
+    <div class="staff-modal-card" style="max-width: 500px; max-height: 90vh; overflow-y: auto;">
+        <h3 id="editLostItemModalHeading" class="staff-modal-heading">Edit Lost Item</h3>
+
+        <div class="vier-field">
+            <label for="editLostItemName" class="vier-label">Name</label>
+            <input type="text"
+                   id="editLostItemName"
+                   class="vier-input"
+                   maxlength="100"
+                   autocomplete="off"
+                   oninput="validateEditLostItemForm()" />
+        </div>
+
+        <div class="vier-field">
+            <label for="editLostItemLocation" class="vier-label">Location</label>
+            <input type="text"
+                   id="editLostItemLocation"
+                   class="vier-input"
+                   maxlength="100"
+                   autocomplete="off"
+                   oninput="validateEditLostItemForm()" />
+        </div>
+
+        <div class="vier-field">
+            <label for="editLostItemDescription" class="vier-label">Description</label>
+            <textarea id="editLostItemDescription"
+                      class="vier-input"
+                      rows="3"
+                      maxlength="500"
+                      oninput="validateEditLostItemForm()"></textarea>
+        </div>
+
+        <div class="vier-field">
+            <label class="vier-label">Date Found</label>
+            <div class="vier-dob-grid">
+                <select id="editLostFoundDay" class="vier-select" aria-label="Day" onchange="validateEditLostItemForm()">
+                    <option value="">Day</option>
+                    @for (int d = 1; d <= 31; d++)
+                    {
+                        <option value="@d">@d</option>
+                    }
+                </select>
+                <select id="editLostFoundMonth" class="vier-select" aria-label="Month" onchange="handleEditLostFoundMonthOrYearChange()">
+                    <option value="">Month</option>
+                    @for (int m = 1; m <= 12; m++)
+                    {
+                        <option value="@m">@monthNames[m - 1]</option>
+                    }
+                </select>
+                <select id="editLostFoundYear" class="vier-select" aria-label="Year" onchange="handleEditLostFoundMonthOrYearChange()">
+                    <option value="">Year</option>
+                    @for (int y = today.Year; y >= 2020; y--)
+                    {
+                        <option value="@y">@y</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="vier-field">
+            <label class="vier-label">Picture</label>
+            <input type="file"
+                   id="editLostItemPicture"
+                   accept="image/*"
+                   style="display: none;"
+                   onchange="handleEditLostItemPictureChange()" />
+            <div class="vier-picture-row">
+                <button type="button"
+                        id="btnSelectEditLostPicture"
+                        class="repo-activation-btn"
+                        onclick="document.getElementById('editLostItemPicture').click()">
+                    <span id="btnSelectEditLostPictureLabel">Add Picture</span>
+                </button>
+                <button type="button"
+                        id="btnRemoveEditLostPicture"
+                        class="staff-modal-btn"
+                        style="display: none;"
+                        onclick="removeEditLostItemPicture()">
+                    Remove Picture
+                </button>
+            </div>
+            <div id="editLostItemPicturePreviewWrapper" class="vier-picture-preview" style="display: none;">
+                <img id="editLostItemPicturePreview" alt="Selected lost item picture" />
+            </div>
+        </div>
+
+        <span id="editLostItemError" class="vier-error" style="display: none;"></span>
+
+        <div class="staff-modal-actions">
+            <button type="button"
+                    id="btnConfirmEditLostItem"
+                    class="staff-modal-btn primary"
+                    onclick="submitEditLostItem()"
+                    disabled>
+                Save
+            </button>
+            <button type="button" class="staff-modal-btn" onclick="closeEditLostItemModal()">Cancel</button>
+        </div>
+    </div>
+</div>
+
 <!-- ===================== show picture modal ===================== -->
 <div id="showLostPictureModal" class="repo-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="showLostPictureHeading">
     <div class="repo-modal-card wide" style="max-height: 90vh; overflow-y: auto;">
@@ -561,6 +673,10 @@
 @section Scripts {
     <script>
         let lostItemPreviewUrl = null;
+        let editLostItemPreviewUrl = null;
+        let editingLostItemId = null;
+        let editingExistingPictureUrl = "";
+        let removeExistingPictureOnEdit = false;
         let pendingDeleteLostItemId = null;
         let activeDropdownMenu = null;
         let activeDropdownAnchor = null;
@@ -601,7 +717,7 @@
 
                 const rect = button.getBoundingClientRect();
                 const menuWidth = menu.offsetWidth || 190;
-                const menuHeight = menu.offsetHeight || 104;
+                const menuHeight = menu.offsetHeight || 152;
                 const left = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, rect.right - menuWidth));
                 const spaceBelow = window.innerHeight - rect.bottom;
                 const top = spaceBelow < menuHeight + 12
@@ -662,6 +778,16 @@
                 });
 
                 if (response.ok) {
+                    try {
+                        localStorage.setItem("vier_lost_item_updated_signal", JSON.stringify({
+                            timestamp: Date.now()
+                        }));
+                    } catch { }
+
+                    if (typeof refreshHeaderLostItemsFeed === "function") {
+                        await refreshHeaderLostItemsFeed();
+                    }
+
                     closeDeleteLostItemConfirmModal();
                     document.getElementById("deleteLostSuccessModal").style.display = "flex";
                 } else {
@@ -699,10 +825,10 @@
             return 31;
         }
 
-        function updateLostFoundDayOptions() {
-            const daySelect = document.getElementById("lostFoundDay");
-            const monthSelect = document.getElementById("lostFoundMonth");
-            const yearSelect = document.getElementById("lostFoundYear");
+        function updateLostFoundDayOptionsFor(daySelectId, monthSelectId, yearSelectId) {
+            const daySelect = document.getElementById(daySelectId);
+            const monthSelect = document.getElementById(monthSelectId);
+            const yearSelect = document.getElementById(yearSelectId);
 
             const prevDay = daySelect.value;
             const maxDay = getMaxLostDaysInMonth(monthSelect.value, yearSelect.value);
@@ -722,9 +848,22 @@
             }
         }
 
+        function updateLostFoundDayOptions() {
+            updateLostFoundDayOptionsFor("lostFoundDay", "lostFoundMonth", "lostFoundYear");
+        }
+
+        function updateEditLostFoundDayOptions() {
+            updateLostFoundDayOptionsFor("editLostFoundDay", "editLostFoundMonth", "editLostFoundYear");
+        }
+
         function handleLostFoundMonthOrYearChange() {
             updateLostFoundDayOptions();
             validateAddLostItemForm();
+        }
+
+        function handleEditLostFoundMonthOrYearChange() {
+            updateEditLostFoundDayOptions();
+            validateEditLostItemForm();
         }
 
         function clearLostItemPicturePreview() {
@@ -767,6 +906,73 @@
             validateAddLostItemForm();
         }
 
+        function clearEditLostItemPicturePreview() {
+            const previewWrapper = document.getElementById("editLostItemPicturePreviewWrapper");
+            const previewImg = document.getElementById("editLostItemPicturePreview");
+
+            if (editLostItemPreviewUrl) {
+                URL.revokeObjectURL(editLostItemPreviewUrl);
+                editLostItemPreviewUrl = null;
+            }
+            if (previewImg) {
+                previewImg.removeAttribute("src");
+            }
+            if (previewWrapper) {
+                previewWrapper.style.display = "none";
+            }
+        }
+
+        function syncEditPictureControls(hasVisiblePicture) {
+            const btnLabel = document.getElementById("btnSelectEditLostPictureLabel");
+            const btnRemove = document.getElementById("btnRemoveEditLostPicture");
+            if (btnLabel) {
+                btnLabel.textContent = hasVisiblePicture ? "Change Picture" : "Add Picture";
+            }
+            if (btnRemove) {
+                btnRemove.style.display = hasVisiblePicture ? "inline-flex" : "none";
+            }
+        }
+
+        function handleEditLostItemPictureChange() {
+            const fileInput = document.getElementById("editLostItemPicture");
+            const previewWrapper = document.getElementById("editLostItemPicturePreviewWrapper");
+            const previewImg = document.getElementById("editLostItemPicturePreview");
+
+            if (fileInput.files && fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                if (file.type && file.type.startsWith("image/")) {
+                    if (editLostItemPreviewUrl) {
+                        URL.revokeObjectURL(editLostItemPreviewUrl);
+                    }
+                    removeExistingPictureOnEdit = false;
+                    editLostItemPreviewUrl = URL.createObjectURL(file);
+                    previewImg.src = editLostItemPreviewUrl;
+                    previewWrapper.style.display = "block";
+                    syncEditPictureControls(true);
+                } else {
+                    clearEditLostItemPicturePreview();
+                    syncEditPictureControls(false);
+                }
+            } else if (!removeExistingPictureOnEdit && editingExistingPictureUrl) {
+                previewImg.src = editingExistingPictureUrl;
+                previewWrapper.style.display = "block";
+                syncEditPictureControls(true);
+            } else {
+                clearEditLostItemPicturePreview();
+                syncEditPictureControls(false);
+            }
+
+            validateEditLostItemForm();
+        }
+
+        function removeEditLostItemPicture() {
+            document.getElementById("editLostItemPicture").value = "";
+            removeExistingPictureOnEdit = true;
+            clearEditLostItemPicturePreview();
+            syncEditPictureControls(false);
+            validateEditLostItemForm();
+        }
+
         function isValidLostDate(yearStr, monthStr, dayStr) {
             if (!yearStr || !monthStr || !dayStr) return false;
             const year = parseInt(yearStr, 10);
@@ -803,6 +1009,23 @@
             btnAdd.disabled = !isValid;
         }
 
+        function validateEditLostItemForm() {
+            const name = document.getElementById("editLostItemName").value.trim();
+            const location = document.getElementById("editLostItemLocation").value.trim();
+            const description = document.getElementById("editLostItemDescription").value.trim();
+            const day = document.getElementById("editLostFoundDay").value;
+            const month = document.getElementById("editLostFoundMonth").value;
+            const year = document.getElementById("editLostFoundYear").value;
+            const btnSave = document.getElementById("btnConfirmEditLostItem");
+
+            const isValid = editingLostItemId !== null &&
+                name !== "" &&
+                location !== "" &&
+                description !== "" &&
+                isValidLostDate(year, month, day);
+            btnSave.disabled = !isValid;
+        }
+
         function openAddLostItemModal() {
             const now = new Date();
             document.getElementById("lostItemName").value = "";
@@ -826,6 +1049,52 @@
 
         function closeAddLostItemModal() {
             document.getElementById("addLostItemModal").style.display = "none";
+        }
+
+        function openEditLostItemModal(id, itemName, location, description, day, month, year, pictureUrl) {
+            closeAllLostItemMenus();
+
+            editingLostItemId = id;
+            editingExistingPictureUrl = pictureUrl || "";
+            removeExistingPictureOnEdit = false;
+
+            document.getElementById("editLostItemName").value = itemName || "";
+            document.getElementById("editLostItemLocation").value = location || "";
+            document.getElementById("editLostItemDescription").value = description || "";
+            document.getElementById("editLostItemPicture").value = "";
+
+            document.getElementById("editLostFoundYear").value = String(year);
+            document.getElementById("editLostFoundMonth").value = String(month);
+            updateEditLostFoundDayOptions();
+            document.getElementById("editLostFoundDay").value = String(day);
+
+            clearEditLostItemPicturePreview();
+            const previewWrapper = document.getElementById("editLostItemPicturePreviewWrapper");
+            const previewImg = document.getElementById("editLostItemPicturePreview");
+
+            if (editingExistingPictureUrl) {
+                previewImg.src = editingExistingPictureUrl;
+                previewWrapper.style.display = "block";
+                syncEditPictureControls(true);
+            } else {
+                syncEditPictureControls(false);
+            }
+
+            const errSpan = document.getElementById("editLostItemError");
+            errSpan.style.display = "none";
+            errSpan.textContent = "";
+
+            validateEditLostItemForm();
+            document.getElementById("editLostItemModal").style.display = "flex";
+            document.getElementById("editLostItemName").focus();
+        }
+
+        function closeEditLostItemModal() {
+            editingLostItemId = null;
+            editingExistingPictureUrl = "";
+            removeExistingPictureOnEdit = false;
+            clearEditLostItemPicturePreview();
+            document.getElementById("editLostItemModal").style.display = "none";
         }
 
         async function submitAddLostItem() {
@@ -884,6 +1153,70 @@
             }
         }
 
+        async function submitEditLostItem() {
+            if (!editingLostItemId) return;
+
+            const btnSave = document.getElementById("btnConfirmEditLostItem");
+            const errSpan = document.getElementById("editLostItemError");
+            btnSave.disabled = true;
+            errSpan.style.display = "none";
+            errSpan.textContent = "";
+
+            try {
+                const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+                const token = tokenInput ? tokenInput.value : "";
+
+                const formData = new FormData();
+                formData.append("id", String(editingLostItemId));
+                formData.append("itemName", document.getElementById("editLostItemName").value.trim());
+                formData.append("location", document.getElementById("editLostItemLocation").value.trim());
+                formData.append("description", document.getElementById("editLostItemDescription").value.trim());
+                formData.append("day", document.getElementById("editLostFoundDay").value);
+                formData.append("month", document.getElementById("editLostFoundMonth").value);
+                formData.append("year", document.getElementById("editLostFoundYear").value);
+                formData.append("removePicture", removeExistingPictureOnEdit ? "true" : "false");
+
+                const fileInput = document.getElementById("editLostItemPicture");
+                if (fileInput.files && fileInput.files.length > 0) {
+                    formData.append("picture", fileInput.files[0]);
+                }
+
+                const response = await fetch("@Url.Action("EditLostItem", "Admin")", {
+                    method: "POST",
+                    headers: {
+                        "RequestVerificationToken": token
+                    },
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const data = await response.json().catch(() => null);
+                    try {
+                        localStorage.setItem("vier_lost_item_updated_signal", JSON.stringify({
+                            timestamp: Date.now(),
+                            item: data?.item || null
+                        }));
+                    } catch { }
+
+                    if (typeof refreshHeaderLostItemsFeed === "function") {
+                        await refreshHeaderLostItemsFeed();
+                    }
+
+                    closeEditLostItemModal();
+                    window.location.reload();
+                } else {
+                    const err = await response.json().catch(() => null);
+                    errSpan.textContent = err?.message || "Unable to update lost item.";
+                    errSpan.style.display = "block";
+                    validateEditLostItemForm();
+                }
+            } catch {
+                errSpan.textContent = "A network error occurred. Please try again.";
+                errSpan.style.display = "block";
+                validateEditLostItemForm();
+            }
+        }
+
         document.addEventListener("click", function(e) {
             if (!e.target.closest(".repo-dropdown") && !e.target.closest(".repo-dropdown-menu")) {
                 closeAllLostItemMenus();
@@ -896,6 +1229,7 @@
         document.addEventListener("DOMContentLoaded", function() {
             [
                 ["addLostItemModal", closeAddLostItemModal],
+                ["editLostItemModal", closeEditLostItemModal],
                 ["showLostPictureModal", closeShowLostPictureModal],
                 ["deleteLostConfirmModal", closeDeleteLostItemConfirmModal],
                 ["deleteLostSuccessModal", closeDeleteLostItemSuccessModal]
@@ -912,6 +1246,7 @@
                 if (e.key === "Escape") {
                     closeAllLostItemMenus();
                     closeAddLostItemModal();
+                    closeEditLostItemModal();
                     closeShowLostPictureModal();
                     closeDeleteLostItemConfirmModal();
                 }

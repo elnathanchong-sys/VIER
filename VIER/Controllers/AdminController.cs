@@ -171,6 +171,109 @@ namespace VIER.Controllers
 
         [HttpPost]
         [Authorize(Roles = "Admin,SuperAdmin,Manager,Supervisor")]
+        [Route("Admin/EditLostItem")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EditLostItem(
+            int id,
+            string itemName,
+            string location,
+            string description,
+            int day,
+            int month,
+            int year,
+            IFormFile? picture,
+            bool removePicture = false)
+        {
+            var item = await db.LostItem.FindAsync(id);
+            if (item == null)
+            {
+                return NotFound(new { success = false, message = "Lost item record not found." });
+            }
+
+            if (string.IsNullOrWhiteSpace(itemName) ||
+                string.IsNullOrWhiteSpace(location) ||
+                string.IsNullOrWhiteSpace(description))
+            {
+                return BadRequest(new { success = false, message = "Name, location, and description are required." });
+            }
+
+            if (month < 1 || month > 12 || year < 2000 || day < 1 || day > DateTime.DaysInMonth(year, month))
+            {
+                return BadRequest(new { success = false, message = "Invalid date found selected." });
+            }
+
+            var dateFound = new DateTime(year, month, day);
+            if (dateFound.Date > DateTime.Today)
+            {
+                return BadRequest(new { success = false, message = "Date found cannot be in the future." });
+            }
+
+            var uploadDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "lostitems");
+
+            if (picture != null && picture.Length > 0)
+            {
+                var ext = Path.GetExtension(picture.FileName).ToLowerInvariant();
+                string[] allowedExtensions = [".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp"];
+                if (!allowedExtensions.Contains(ext))
+                {
+                    return BadRequest(new { success = false, message = "Please upload a valid image file." });
+                }
+
+                Directory.CreateDirectory(uploadDir);
+
+                if (!string.IsNullOrWhiteSpace(item.ImageFile))
+                {
+                    var oldPath = Path.Combine(uploadDir, item.ImageFile);
+                    if (System.IO.File.Exists(oldPath))
+                    {
+                        System.IO.File.Delete(oldPath);
+                    }
+                }
+
+                var savedFileName = $"{Guid.NewGuid():N}{ext}";
+                var newPath = Path.Combine(uploadDir, savedFileName);
+
+                await using var stream = new FileStream(newPath, FileMode.Create);
+                await picture.CopyToAsync(stream);
+
+                item.ImageFile = savedFileName;
+            }
+            else if (removePicture && !string.IsNullOrWhiteSpace(item.ImageFile))
+            {
+                var oldPath = Path.Combine(uploadDir, item.ImageFile);
+                if (System.IO.File.Exists(oldPath))
+                {
+                    System.IO.File.Delete(oldPath);
+                }
+                item.ImageFile = null;
+            }
+
+            item.ItemName = itemName.Trim();
+            item.Location = location.Trim();
+            item.Description = description.Trim();
+            item.DateFound = dateFound;
+
+            await db.SaveChangesAsync();
+
+            return Json(new
+            {
+                success = true,
+                item = new
+                {
+                    id = item.Id,
+                    itemName = item.ItemName,
+                    location = item.Location,
+                    description = item.Description,
+                    dateFound = item.DateFound.ToString("d/M/yyyy"),
+                    pictureUrl = !string.IsNullOrWhiteSpace(item.ImageFile)
+                        ? $"/uploads/lostitems/{item.ImageFile}"
+                        : ""
+                }
+            });
+        }
+
+        [HttpPost]
+        [Authorize(Roles = "Admin,SuperAdmin,Manager,Supervisor")]
         [Route("Admin/DeleteLostItem")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteLostItem(int id)
