@@ -12,6 +12,7 @@
 
     var userPasswordHashesJson = ViewBag.UserPasswordHashesJson as string ?? "{}";
     var blacklistedEmailsJson = ViewBag.BlacklistedEmailsJson as string ?? "{}";
+    var staffEmailsJson = ViewBag.StaffEmailsJson as string ?? "[]";
 }
 
 @section Styles {
@@ -251,6 +252,7 @@
               id="loginForm"
               data-user-hashes="@userPasswordHashesJson"
               data-blacklisted-emails="@blacklistedEmailsJson"
+              data-staff-emails="@staffEmailsJson"
               data-check-password-url="@Url.Action("CheckOtherAccountPassword", "Account")">
             <div asp-validation-summary="ModelOnly" class="vier-error mb-3"></div>
 
@@ -349,6 +351,7 @@
             const form = document.getElementById("loginForm");
             const userHashesByEmail = JSON.parse(form.dataset.userHashes || "{}");
             const blacklistedEmails = JSON.parse(form.dataset.blacklistedEmails || "{}");
+            const staffEmails = new Set(JSON.parse(form.dataset.staffEmails || "[]"));
             const checkPasswordUrl = form.dataset.checkPasswordUrl;
 
             const btnLogin = document.getElementById("btnLogin");
@@ -528,14 +531,18 @@
                 const password = passwordInput.value;
 
                 let isEmailValid = false;
-                let isEmailBlacklisted = false;
+                let isEmailBlocked = false;
                 if (email.length > 0) {
                     if (!emailRegex.test(email)) {
                         emailErrorSpan.innerText = "Wrong format.";
                         isEmailValid = false;
+                    } else if (staffEmails.has(normalizedEmail)) {
+                        emailErrorSpan.innerText = "Staff accounts are prohibited from entering the guest portal page.";
+                        isEmailBlocked = true;
+                        isEmailValid = false;
                     } else if (Object.prototype.hasOwnProperty.call(blacklistedEmails, normalizedEmail)) {
                         emailErrorSpan.innerText = blacklistedEmails[normalizedEmail];
-                        isEmailBlacklisted = true;
+                        isEmailBlocked = true;
                         isEmailValid = false;
                     } else {
                         emailErrorSpan.innerText = "";
@@ -545,7 +552,7 @@
                     emailErrorSpan.innerText = "";
                 }
 
-                setForgotPasswordDisabled(isEmailBlacklisted);
+                setForgotPasswordDisabled(isEmailBlocked);
 
                 let isPasswordValid = false;
                 if (password.length > 0) {
@@ -569,7 +576,7 @@
                     email !== "" &&
                     password !== "" &&
                     isEmailValid &&
-                    !isEmailBlacklisted &&
+                    !isEmailBlocked &&
                     isPasswordValid &&
                     !isPasswordTaken
                 );

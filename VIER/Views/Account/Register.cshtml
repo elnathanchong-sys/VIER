@@ -14,6 +14,7 @@
     var existingEmailsJson = System.Text.Json.JsonSerializer.Serialize(
         ViewBag.ExistingEmails as IEnumerable<string> ?? Array.Empty<string>());
     var blacklistedEmailsJson = ViewBag.BlacklistedEmailsJson as string ?? "{}";
+    var staffEmailsJson = ViewBag.StaffEmailsJson as string ?? "[]";
 }
 
 @section Styles {
@@ -348,6 +349,7 @@
               id="registerForm"
               data-existing-emails="@existingEmailsJson"
               data-blacklisted-emails="@blacklistedEmailsJson"
+              data-staff-emails="@staffEmailsJson"
               data-welcome-url="@Url.Action("EmailVerify", "Account")"
               data-check-password-url="@Url.Action("CheckPassword", "Account")">
             <div asp-validation-summary="ModelOnly" class="vier-error mb-3"></div>
@@ -911,6 +913,7 @@
             const form = document.getElementById("registerForm");
             const existingEmails = new Set(JSON.parse(form.dataset.existingEmails || "[]"));
             const blacklistedEmails = JSON.parse(form.dataset.blacklistedEmails || "{}");
+            const staffEmails = new Set(JSON.parse(form.dataset.staffEmails || "[]"));
             const checkPasswordUrl = form.dataset.checkPasswordUrl;
 
             const btnSignup = document.getElementById("btnSignup");
@@ -1126,6 +1129,10 @@
                 if (email.length > 0) {
                     if (!emailRegex.test(email)) {
                         emailErrorSpan.innerText = "Wrong format.";
+                        isEmailValid = false;
+                    } else if (staffEmails.has(normalizedEmail)) {
+                        emailErrorSpan.innerText = "Staff accounts are prohibited from entering the guest portal page.";
+                        isEmailTaken = true;
                         isEmailValid = false;
                     } else if (Object.prototype.hasOwnProperty.call(blacklistedEmails, normalizedEmail)) {
                         emailErrorSpan.innerText = blacklistedEmails[normalizedEmail];

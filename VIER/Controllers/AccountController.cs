@@ -33,6 +33,33 @@ namespace VIER.Controllers
             "Admin", "Manager", "Supervisor", "Housekeeper", "Technician"
         };
 
+        private static bool IsGuestAccount(User user) =>
+            user is Guest ||
+            string.Equals(user.Role, "Guest", StringComparison.OrdinalIgnoreCase) ||
+            string.IsNullOrEmpty(user.Role);
+
+        private async Task<List<string>> GetNonGuestEmailsAsync()
+        {
+            var allUsers = await db.User
+                .AsNoTracking()
+                .Select(u => new { u.Email, u.Role })
+                .ToListAsync();
+
+            var staffEmails = allUsers
+                .Where(u => !string.Equals(u.Role, "Guest", StringComparison.OrdinalIgnoreCase) &&
+                            !string.IsNullOrEmpty(u.Role))
+                .Select(u => u.Email.Trim().ToLower())
+                .ToHashSet();
+
+            var superAdminEmail = config["SuperAdminSettings:Email"]?.Trim().ToLower();
+            if (!string.IsNullOrWhiteSpace(superAdminEmail))
+            {
+                staffEmails.Add(superAdminEmail);
+            }
+
+            return staffEmails.ToList();
+        }
+
         private static string FormatBlacklistMessage(User user)
         {
             var reason = (user.BlacklistReason ?? string.Empty).Trim();
@@ -129,6 +156,9 @@ namespace VIER.Controllers
                 .Select(g => g.Email.Trim().ToLower())
                 .ToListAsync();
             ViewBag.GuestEmailsJson = JsonSerializer.Serialize(guestEmails);
+
+            var staffEmails = await GetNonGuestEmailsAsync();
+            ViewBag.StaffEmailsJson = JsonSerializer.Serialize(staffEmails);
         }
 
         private async Task LoadRegistrationDataAsync()
@@ -140,6 +170,9 @@ namespace VIER.Controllers
 
             var blacklistedMap = await GetBlacklistedEmailMessagesAsync();
             ViewBag.BlacklistedEmailsJson = JsonSerializer.Serialize(blacklistedMap);
+
+            var staffEmails = await GetNonGuestEmailsAsync();
+            ViewBag.StaffEmailsJson = JsonSerializer.Serialize(staffEmails);
         }
 
         private async Task SignInUserAsync(string email, string name, string role)
@@ -340,19 +373,33 @@ namespace VIER.Controllers
             if (!string.IsNullOrWhiteSpace(model.Email))
             {
                 var normalizedEmail = model.Email.Trim();
-                var existingUser = await db.User
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail.ToLower());
+                var superAdminEmail = config["SuperAdminSettings:Email"]?.Trim();
 
-                if (existingUser != null)
+                if (!string.IsNullOrWhiteSpace(superAdminEmail) &&
+                    string.Equals(normalizedEmail, superAdminEmail, StringComparison.OrdinalIgnoreCase))
                 {
-                    if (IsUserCurrentlyBlacklisted(existingUser, DateTime.Now))
+                    ModelState.AddModelError(nameof(model.Email), "Staff accounts are prohibited from entering the guest portal page.");
+                }
+                else
+                {
+                    var existingUser = await db.User
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail.ToLower());
+
+                    if (existingUser != null)
                     {
-                        ModelState.AddModelError(nameof(model.Email), FormatBlacklistMessage(existingUser));
-                    }
-                    else
-                    {
-                        ModelState.AddModelError(nameof(model.Email), "This email is already registered.");
+                        if (IsUserCurrentlyBlacklisted(existingUser, DateTime.Now))
+                        {
+                            ModelState.AddModelError(nameof(model.Email), FormatBlacklistMessage(existingUser));
+                        }
+                        else if (!IsGuestAccount(existingUser))
+                        {
+                            ModelState.AddModelError(nameof(model.Email), "Staff accounts are prohibited from entering the guest portal page.");
+                        }
+                        else
+                        {
+                            ModelState.AddModelError(nameof(model.Email), "This email is already registered.");
+                        }
                     }
                 }
             }
@@ -551,7 +598,22 @@ namespace VIER.Controllers
             if (ModelState.IsValid)
             {
                 var normalizedEmail = model.Email.Trim();
+                var superAdminEmail = config["SuperAdminSettings:Email"]?.Trim();
+
+                if (!string.IsNullOrWhiteSpace(superAdminEmail) &&
+                    string.Equals(normalizedEmail, superAdminEmail, StringComparison.OrdinalIgnoreCase))
+                {
+                    ModelState.AddModelError(nameof(model.Email), "Staff accounts are prohibited from entering the guest portal page.");
+                    return View(model);
+                }
+
                 var user = await db.User.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail.ToLower());
+
+                if (user != null && !IsGuestAccount(user))
+                {
+                    ModelState.AddModelError(nameof(model.Email), "Staff accounts are prohibited from entering the guest portal page.");
+                    return View(model);
+                }
 
                 if (user != null && IsUserCurrentlyBlacklisted(user, DateTime.Now))
                 {
@@ -1022,6 +1084,9 @@ namespace VIER.Controllers
 
             var blacklistedMap = await GetBlacklistedEmailMessagesAsync();
             ViewBag.BlacklistedEmailsJson = JsonSerializer.Serialize(blacklistedMap);
+
+            var staffEmails = await GetNonGuestEmailsAsync();
+            ViewBag.StaffEmailsJson = JsonSerializer.Serialize(staffEmails);
             return View();
         }
 
@@ -1036,10 +1101,28 @@ namespace VIER.Controllers
             var blacklistedMap = await GetBlacklistedEmailMessagesAsync();
             ViewBag.BlacklistedEmailsJson = JsonSerializer.Serialize(blacklistedMap);
 
+            var staffEmails = await GetNonGuestEmailsAsync();
+            ViewBag.StaffEmailsJson = JsonSerializer.Serialize(staffEmails);
+
             if (ModelState.IsValid)
             {
                 var normalizedEmail = model.Email.Trim();
+                var superAdminEmail = config["SuperAdminSettings:Email"]?.Trim();
+
+                if (!string.IsNullOrWhiteSpace(superAdminEmail) &&
+                    string.Equals(normalizedEmail, superAdminEmail, StringComparison.OrdinalIgnoreCase))
+                {
+                    ModelState.AddModelError(nameof(model.Email), "Staff accounts are prohibited from entering the guest portal page.");
+                    return View(model);
+                }
+
                 var user = await db.User.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail.ToLower());
+
+                if (user != null && !IsGuestAccount(user))
+                {
+                    ModelState.AddModelError(nameof(model.Email), "Staff accounts are prohibited from entering the guest portal page.");
+                    return View(model);
+                }
 
                 if (user == null)
                 {
