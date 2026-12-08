@@ -161,18 +161,18 @@
                         <td><span class="room-no">@r.RoomNumber</span></td>
                         <td class="problem">
                             <span class="category"><i class="bx bx-cog"></i> @r.Category</span>
-                            <span class="note">@r.Description</span>
+                            <span class="note clamp" title="@r.Description">@r.Description</span>
                         </td>
                         <td><span class="badge priority-@r.Priority.ToLower()">@r.Priority</span></td>
                         <td>
                             <span class="badge status-@r.Status.Replace(" ", "-").ToLower()">@r.Status</span>
                             @if (r.Status == "Completed")
                             {
-                                <span class="note fix-note"><i class="bx bx-check"></i> @r.FixNote</span>
+                                <span class="note fix-note clamp" title="@r.FixNote"><i class="bx bx-check"></i> @r.FixNote</span>
                             }
                             @if (r.Status == "Cancelled")
                             {
-                                <span class="note">@r.CancelReason</span>
+                                <span class="note clamp" title="@r.CancelReason">@r.CancelReason</span>
                             }
                         </td>
                         <td>

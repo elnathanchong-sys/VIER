@@ -5,6 +5,10 @@
 
     string[] statuses = ["Ready", "Cleaning", "Maintenance", "Occupied"];
     var needsRoom = ViewBag.NeedsRoom as List<Reservation> ?? new List<Reservation>();
+
+    // this list with its filters, so Edit / Cancel / Save come back to it
+    string back = Context.Request.Path + Context.Request.QueryString;
+    string backQ = Uri.EscapeDataString(back);
 }
 
 @section Styles {
@@ -18,7 +22,7 @@
             <h2>Rooms</h2>
             <p class="section-sub">The status is set by the system: check-out and cleaning, repairs, and guests staying (Occupied).</p>
         </div>
-        <a href="/Room/Create" class="pill-btn dark"><i class="bx bx-plus"></i> Add room</a>
+        <a href="/Room/Create?returnUrl=@backQ" class="pill-btn dark"><i class="bx bx-plus"></i> Add room</a>
     </div>
 
     @* ===================== Booking & Reservation: guests who still need a room ===================== *@
@@ -131,10 +135,11 @@
                         <td class="muted">@r.Notes</td>
                         <td class="actions">
                             <div class="svc-actions">
-                                <a href="/Room/Edit/@r.Id" class="pill-btn small"><i class="bx bx-edit"></i> Edit</a>
+                                <a href="/Room/Edit/@r.Id?returnUrl=@backQ" class="pill-btn small"><i class="bx bx-edit"></i> Edit</a>
                                 <form asp-action="Toggle" method="post">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@r.Id" />
+                                    <input type="hidden" name="returnUrl" value="@back" />
                                     @if (r.IsActive)
                                     {
                                         <button type="submit" class="pill-btn small" data-confirm="Deactivate room @(r.Number)? Its upcoming bookings will be moved to another room. If no room is free, they are cancelled with a full refund and the guests are told."><i class="bx bx-hide"></i> Deactivate</button>

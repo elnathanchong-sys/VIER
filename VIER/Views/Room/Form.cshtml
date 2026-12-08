@@ -5,6 +5,7 @@
     Layout = "_StaffLayout";
 
     var types = ViewBag.Types as List<RoomType> ?? new List<RoomType>();
+    string back = ViewBag.ReturnUrl as string ?? "/Room/Index";
 }
 
 @section Styles {
@@ -16,22 +17,23 @@
     <div class="section-head">
         <div>
             <h2>@(isNew ? "Add a room" : "Edit room " + Model.Number)</h2>
-            <p class="section-sub">New rooms start as Ready. The status is changed by check-out, cleaning and repairs.</p>
+            <p class="section-sub">New rooms start as Ready. The floor fills in from the number (701 is floor 7). The status is changed by check-out, cleaning and repairs.</p>
         </div>
-        <a href="/Room/Index" class="pill-btn"><i class="bx bx-arrow-back"></i> Back to list</a>
+        <a href="@back" class="pill-btn"><i class="bx bx-arrow-back"></i> Back to list</a>
     </div>
 
     <form asp-action="@(isNew ? "Create" : "Edit")" method="post">
         @Html.AntiForgeryToken()
         <input type="hidden" asp-for="Id" />
         <input type="hidden" asp-for="Version" />
+        <input type="hidden" name="returnUrl" value="@back" />
 
         <div class="svc-grid">
             <div class="field">
                 <label asp-for="Number">Room number</label>
                 @if (isNew)
                 {
-                    <input asp-for="Number" class="upper" maxlength="6" placeholder="e.g. 305" autocomplete="off" />
+                    <input asp-for="Number" class="upper" maxlength="6" placeholder="e.g. 305" autocomplete="off" data-floor-from-number />
                 }
                 else
                 {
@@ -67,7 +69,7 @@
         </div>
 
         <div class="modal-actions">
-            <a href="/Room/Index" class="pill-btn">Cancel</a>
+            <a href="@back" class="pill-btn">Cancel</a>
             <button type="submit" class="pill-btn dark"><i class="bx bx-check"></i> Save room</button>
         </div>
     </form>

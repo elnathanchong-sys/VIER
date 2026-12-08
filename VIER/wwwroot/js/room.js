@@ -21,4 +21,11 @@ document.addEventListener("DOMContentLoaded", function () {
     $(document).on("input", "input.upper", function () {
         this.value = this.value.toUpperCase();
     });
+
+    // new room: the floor comes from the number (701 -> floor 7, 1203 -> floor 12)
+    $(document).on("input", "input[data-floor-from-number]", function () {
+        if (/^\d{3,4}$/.test(this.value)) {
+            $("#Floor").val(parseInt(this.value.slice(0, -2)));
+        }
+    });
 });

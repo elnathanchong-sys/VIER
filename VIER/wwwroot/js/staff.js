@@ -25,6 +25,21 @@ document.addEventListener("DOMContentLoaded", function () {
         $(".sidebar-toggle").attr("title", "Expand sidebar");
     }
 
+    // keep the sidebar scrolled where it was when you open another page
+    var nav = $(".sidebar-nav");
+    try {
+        nav.scrollTop(parseInt(sessionStorage.getItem("vier-sidebar-scroll")) || 0);
+    } catch (e) {
+        // sessionStorage blocked
+    }
+    $(window).on("pagehide", function () {
+        try {
+            sessionStorage.setItem("vier-sidebar-scroll", nav.scrollTop());
+        } catch (e) {
+            // sessionStorage blocked
+        }
+    });
+
     // collapse button
     $(document).on("click", ".sidebar-toggle", function () {
         // toggleClass adds the class if it is missing, removes it if it is there

@@ -135,7 +135,7 @@
                             </span>
                             @if (o.Note != null)
                             {
-                                <span class="note"><i class="bx bx-note"></i> @o.Note</span>
+                                <span class="note clamp" title="@o.Note"><i class="bx bx-note"></i> @o.Note</span>
                             }
                         </td>
                         <td class="nowrap">@o.ServiceTime.ToString("ddd d MMM, h:mm tt")</td>
@@ -150,7 +150,7 @@
                             <span class="badge status-@o.Status.Replace(" ", "-").ToLower()">@o.Status</span>
                             @if (o.Status == "Cancelled" && o.CancelReason != null)
                             {
-                                <span class="note">@o.CancelReason</span>
+                                <span class="note clamp" title="@o.CancelReason">@o.CancelReason</span>
                             }
                         </td>
                         <td>

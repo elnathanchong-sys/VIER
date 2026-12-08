@@ -645,6 +645,15 @@ html[data-theme="dark"] .staff-body {
         color: var(--muted);
     }
 
+    /* long typed notes: 2 lines in the table, the full text shows on hover */
+    .glass-table .note.clamp {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+    }
+
     .glass-table .actions {
         text-align: right;
     }

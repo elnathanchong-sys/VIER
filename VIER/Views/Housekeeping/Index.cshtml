@@ -244,7 +244,7 @@
                             }
                             @if (t.Notes != null)
                             {
-                                <span class="note">@t.Notes</span>
+                                <span class="note clamp" title="@t.Notes">@t.Notes</span>
                             }
                         </td>
                         <td><span class="badge priority-@t.Priority.ToLower()">@t.Priority</span></td>
@@ -252,7 +252,7 @@
                             <span class="badge @TaskDispatcher.StatusClass(t.Status)">@t.Status</span>
                             @if (t.Status == "Cancelled")
                             {
-                                <span class="note">@t.CancelReason</span>
+                                <span class="note clamp" title="@t.CancelReason">@t.CancelReason</span>
                             }
                             @if (t.Status == "Completed")
                             {
