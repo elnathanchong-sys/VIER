@@ -9,7 +9,7 @@
 
 <p align="center">
   <b>Book a room · Order services · Follow them live</b><br>
-  A web application for a fictional luxury hotel in Kota Kinabalu, Sabah
+  A web application for a luxury hotel in Kota Kinabalu, Sabah
 </p>
 
 <p align="center">
@@ -68,10 +68,10 @@ This README explains how to install, set up and run the system on another comput
 
 | | |
 |---|---|
-| Team | Elnathan Chong Jing Cheng [Student ID] · Lee [Full name, Student ID] · Jefferson Ng Tzi Sheng [Student ID] |
+| Team | Elnathan Chong Jing Cheng 25SMD07686 · Lee Man Lok Mohd Eddy 24SMD03027 · Jefferson Ng Tzi Sheng 23SMD10971 |
 | GitHub repository | https://github.com/elnathanchong-sys/VIER |
 | Live website | https://vier-hotel-agenfjduffcbhbef.japanwest-01.azurewebsites.net |
-| Version tested | [Date of test] on [Windows 10/11], Visual Studio [version], .NET [version] |
+| Version tested | 7th December 2026 on [Windows 10/11], Visual Studio 2026, .NET 10.0 |
 
 ### Modules in this version
 
@@ -81,8 +81,8 @@ This README explains how to install, set up and run the system on another comput
 | Room & Inventory | Elnathan Chong Jing Cheng | Admin: Room Types, Rooms (turning a room or room type off moves or cancels its bookings and tells the guests) |
 | Additional Service Management (unique feature: Live Service Tracker) | Elnathan Chong Jing Cheng | Services, Order a service (5-step bar), My Stay tracker (Service orders / Problems), Service Board, Services (admin), Sales Report |
 | Housekeeping & Maintenance | Elnathan Chong Jing Cheng | Cleaning Board, Maintenance Board, My Tasks, Report a problem, Cleaning History, Staff Workload |
-| User Management | Lee | Register, login and account pages (in progress; this version signs in through the test login page) |
-| Booking & Reservation (staff / front desk) | Jefferson Ng Tzi Sheng | Built as a separate project, to be merged; not part of this version |
+| User Management | Lee | Register, login and account pages | Not yet integrated into the main version |
+| Booking & Reservation (staff / front desk) | Jefferson Ng Tzi Sheng | Not Yet integrated into the main version |
 
 ---
 
@@ -187,14 +187,14 @@ Open **Sign In** (top right) or go to `/TestLogin/Login`. Every test account use
 
 | Role | Email | Name | Can do |
 |---|---|---|---|
-| Admin | admin@vier.com | Admin | Everything: Room Types, Rooms, Services, Homepage Banners, Sales Report, all boards |
-| Manager | manager@vier.com | Daniel Wong | Overview, Cleaning & Maintenance, Staff Workload, Sales Report, Cleaning History (view only) |
-| Supervisor | supervisor@vier.com | Farah Hassan | Cleaning Board, Maintenance Board, Service Board |
+| Admin | elnathan@vier.com | Admin | Everything: Room Types, Rooms, Services, Homepage Banners, Sales Report, all boards |
+| Manager | danielw@vier.com | Daniel Wong | Overview, Cleaning & Maintenance, Staff Workload, Sales Report, Cleaning History (view only) |
+| Supervisor | lonely@vier.com | Farah Hassan | Cleaning Board, Maintenance Board, Service Board |
 | Housekeeper | hk3@vier.com | Nurul Aina | My Tasks (cleans and deliveries) |
 | Technician | tech1@vier.com | Ahmad Faiz | My Jobs (repairs) |
-| Guest (staying now) | guest@vier.com | Tan Wei Ming | Room 305, service orders, My Stay tracker, check-out |
-| Guest (arrives today) | guest3@vier.com | Hafiz Rahman | Online check-in after 3:00 pm when the room is ready |
-| Guest (booking in 5 days) | guest2@vier.com | Sarah Lee | 2-room booking, cancel with full refund |
+| Guest (staying now) | jeff@vier.com | Jeff left | Room 305, service orders, My Stay tracker, check-out |
+| Guest (arrives today) | nathan@vier.com | Nathan light | Online check-in after 3:00 pm when the room is ready |
+| Guest (booking in 5 days) | eddy@vier.com | Eddy Lee | 2-room booking, cancel with full refund |
 
 More staff accounts: supervisor2@, hk1@ – hk10@, tech1@ – tech3@ (all @vier.com). The database also holds 29 walk-in guests (demo1@ – demo29@vier.com) and about 130 fictitious sample guests with 3 months of history. All accounts use the same password.
 
@@ -223,18 +223,18 @@ These are local test accounts only. Do not reuse these passwords on a real websi
 8. Open the booking and **Cancel booking**. The refund amount is shown first.
 
 ### Guest: check in and out
-1. Sign in as `guest3@vier.com` → **My bookings** → the booking arriving today.
+1. Sign in as `nathan@vier.com` → **My bookings** → the booking arriving today.
 2. Before 3:00 pm, or while the room is being cleaned, the page explains why check-in is not open yet.
 3. Sign in as `hk3@vier.com` → **My Tasks** → press **Done** on room 107's checkout clean.
 4. As guest3, a red number on the **My bookings** tab and **"Your room is ready"** appear. Click **Check in online** → confirm. The room number is now shown.
 5. Click **Check out** → confirm. The room turns *Cleaning* and a new checkout clean appears for the housekeepers.
 
 ### Guest: the guest tabs
-1. Sign in as `guest@vier.com` and open **My bookings**. The tabs **My bookings · My Stay · Order a service · Report a problem · Stay info** switch without reloading the page. The address bar changes, so **Back**, **Forward** and refresh still work. The account menu lists the same pages in the same order.
+1. Sign in as `jeff@vier.com` and open **My bookings**. The tabs **My bookings · My Stay · Order a service · Report a problem · Stay info** switch without reloading the page. The address bar changes, so **Back**, **Forward** and refresh still work. The account menu lists the same pages in the same order.
 2. A red number on a tab means something new: on **My bookings** for rooms (*Your room is ready*, a booking the hotel cancelled, a room type that is back), on **My Stay** for services and problems. **Got it** hides a notice.
 
 ### Guest: order a service (Live Service Tracker)
-1. As `guest@vier.com`, open **My bookings** and click **Add services** on a booking (or **Order a service**). The order goes to that booking; the dropdown shows *Staying now* and *Upcoming* bookings separately.
+1. As `jeff@vier.com`, open **My bookings** and click **Add services** on a booking (or **Order a service**). The order goes to that booking; the dropdown shows *Staying now* and *Upcoming* bookings separately.
 2. The step bar shows **1 Service · 2 Booking & time · 3 How many · 4 Payment · 5 Confirmation**. Choose a service. The form opens on the first free time for that booking; choosing another booking jumps to that stay's first free time.
 3. Use **Continue** and **Back** (no reload). **Continue** checks the boxes of the step first. Click a finished step on the bar to go back to it. Pay on step 4.
 4. The receipt is step 5. The buttons under it go to **My bookings** or **My Stay**.
@@ -243,13 +243,13 @@ These are local test accounts only. Do not reuse these passwords on a real websi
 7. Use **Report a problem** to send a repair request for the room. You are taken to **My Stay → Problems** to follow it.
 
 ### Staff: housekeeping and maintenance
-1. Sign in as `supervisor@vier.com`. **Cleaning Board**: assign, re-assign or cancel tasks. Late tasks are raised to High priority. After a button press the board stays at the same scroll position (on every staff board).
+1. Sign in as `lonely@vier.com`. **Cleaning Board**: assign, re-assign or cancel tasks. Late tasks are raised to High priority. After a button press the board stays at the same scroll position (on every staff board).
 2. **Maintenance Board**: **Log request** for a room. The room turns *Maintenance*, and guests due to arrive in it are moved to another free room.
 3. Sign in as `hk3@vier.com` / `tech1@vier.com` and use **Start** and **Done** on your tasks.
-4. As `manager@vier.com`, view the **Overview**, **Cleaning History** and **Staff Workload**.
+4. As `danielw@vier.com`, view the **Overview**, **Cleaning History** and **Staff Workload**.
 
 ### Admin: rooms, services and sales (Room & Inventory, Additional Services)
-1. Sign in as `admin@vier.com`.
+1. Sign in as `elnathan@vier.com`.
 2. **Room Types**: add or edit a type (price, capacity, photo and 3 feature blocks), or deactivate it.
 3. **Rooms**: add a room or edit its type and notes. You see the status and upcoming bookings per room.
 4. **Services**: add, edit, deactivate a service and change its limits and opening hours.
@@ -318,6 +318,5 @@ Then open the Azure SQL database in the Azure portal → **Query editor**, sign 
 - No emails or SMS are sent (booking confirmations are shown on screen and on the invoice).
 - Login uses the test login page until the User Management module is finished.
 - The staff front-desk module (walk-in bookings, check-in at the desk, billing) is developed separately and will be merged later.
-- The demo clock is for presentations only and must be removed (delete `VIER\Demo`) before real use.
 
 ---
