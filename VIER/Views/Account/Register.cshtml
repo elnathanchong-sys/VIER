@@ -5,12 +5,16 @@
     Layout = "_Layout";
     bool showSuccessModal = ViewBag.ShowSuccessModal == true;
 
+    ViewData.ModelState.TryGetValue(nameof(Model.Name), out var nameState);
+    var nameServerError = nameState?.Errors.FirstOrDefault()?.ErrorMessage ?? string.Empty;
+
     ViewData.ModelState.TryGetValue(nameof(Model.Email), out var emailState);
     var emailServerError = emailState?.Errors.FirstOrDefault()?.ErrorMessage ?? string.Empty;
 
     ViewData.ModelState.TryGetValue(nameof(Model.Password), out var passwordState);
     var passwordServerError = passwordState?.Errors.FirstOrDefault()?.ErrorMessage ?? string.Empty;
 
+    var existingGuestNamesJson = ViewBag.ExistingGuestNamesJson as string ?? "[]";
     var existingEmailsJson = System.Text.Json.JsonSerializer.Serialize(
         ViewBag.ExistingEmails as IEnumerable<string> ?? Array.Empty<string>());
     var blacklistedEmailsJson = ViewBag.BlacklistedEmailsJson as string ?? "{}";
@@ -347,6 +351,7 @@
               asp-action="Register"
               method="post"
               id="registerForm"
+              data-existing-guest-names="@existingGuestNamesJson"
               data-existing-emails="@existingEmailsJson"
               data-blacklisted-emails="@blacklistedEmailsJson"
               data-staff-emails="@staffEmailsJson"
@@ -357,6 +362,7 @@
             <div class="vier-field">
                 <label asp-for="Name" class="vier-label"></label>
                 <input asp-for="Name" class="vier-input" id="Name" />
+                <span id="nameError" class="vier-error">@nameServerError</span>
             </div>
 
             <div class="vier-field">
@@ -911,12 +917,14 @@
             });
 
             const form = document.getElementById("registerForm");
+            const existingGuestNames = new Set(JSON.parse(form.dataset.existingGuestNames || "[]"));
             const existingEmails = new Set(JSON.parse(form.dataset.existingEmails || "[]"));
             const blacklistedEmails = JSON.parse(form.dataset.blacklistedEmails || "{}");
             const staffEmails = new Set(JSON.parse(form.dataset.staffEmails || "[]"));
             const checkPasswordUrl = form.dataset.checkPasswordUrl;
 
             const btnSignup = document.getElementById("btnSignup");
+            const nameInput = document.getElementById("Name");
             const dobDaySelect = document.getElementById("DobDay");
             const dobMonthSelect = document.getElementById("DobMonth");
             const dobYearSelect = document.getElementById("DobYear");
@@ -926,12 +934,14 @@
             const passwordInput = document.getElementById("Password");
             const confirmPasswordDisplay = document.getElementById("ConfirmPasswordDisplay");
             const confirmPasswordInput = document.getElementById("ConfirmPassword");
+            const nameErrorSpan = document.getElementById("nameError");
             const phoneErrorSpan = document.getElementById("phoneError");
             const emailErrorSpan = document.getElementById("emailError");
             const passwordErrorSpan = document.getElementById("passwordError");
             const confirmPasswordErrorSpan = document.getElementById("confirmPasswordError");
             const agreeToTermsCheckbox = document.getElementById("AgreeToTerms");
 
+            let isNameTaken = nameErrorSpan.innerText.trim() !== "";
             let isEmailTaken = emailErrorSpan.innerText.trim() !== "";
             let isPasswordTaken = passwordErrorSpan.innerText.trim() !== "";
             let isCheckingPassword = false;
@@ -1101,7 +1111,8 @@
             }
 
             function validateForm() {
-                const name = document.getElementById("Name").value.trim();
+                const name = nameInput.value.trim();
+                const normalizedName = name.toLowerCase();
                 const email = emailInput.value.trim();
                 const normalizedEmail = email.toLowerCase();
                 const dobDay = dobDaySelect.value;
@@ -1114,6 +1125,18 @@
                 const password = passwordInput.value;
                 const confirmPassword = confirmPasswordInput.value;
                 const isTermsChecked = agreeToTermsCheckbox.checked;
+
+                isNameTaken = false;
+                if (name.length > 0) {
+                    if (existingGuestNames.has(normalizedName)) {
+                        nameErrorSpan.innerText = "An account has already contain the same name that you're entered.";
+                        isNameTaken = true;
+                    } else {
+                        nameErrorSpan.innerText = "";
+                    }
+                } else {
+                    nameErrorSpan.innerText = "";
+                }
 
                 const hasPhoneAlphabet = phoneHasAlphabetRegex.test(rawPhone);
                 const isPhoneValid = !hasPhoneAlphabet && phoneRegex.test(phoneNumber);
@@ -1192,6 +1215,7 @@
 
                 btnSignup.disabled = !(
                     isFilled &&
+                    !isNameTaken &&
                     !hasPhoneAlphabet &&
                     isPhoneValid &&
                     isEmailValid &&

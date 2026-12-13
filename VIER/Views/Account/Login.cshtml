@@ -158,7 +158,6 @@
             .forgot-password-link.disabled-link {
                 color: var(--muted, #686058);
                 opacity: 0.45;
-                pointer-events: none;
                 cursor: not-allowed;
                 text-decoration: none;
             }
@@ -351,11 +350,15 @@
             const form = document.getElementById("loginForm");
             const userHashesByEmail = JSON.parse(form.dataset.userHashes || "{}");
             const blacklistedEmails = JSON.parse(form.dataset.blacklistedEmails || "{}");
-            const staffEmails = new Set(JSON.parse(form.dataset.staffEmails || "[]"));
+            const staffEmails = new Set(
+                (JSON.parse(form.dataset.staffEmails || "[]") || [])
+                    .map(e => String(e).trim().toLowerCase())
+            );
             const checkPasswordUrl = form.dataset.checkPasswordUrl;
 
             const btnLogin = document.getElementById("btnLogin");
             const forgotPasswordLink = document.getElementById("forgotPasswordLink");
+            const forgotPasswordHref = forgotPasswordLink.getAttribute("href");
             const emailInput = document.getElementById("Email");
             const passwordDisplay = document.getElementById("PasswordDisplay");
             const passwordInput = document.getElementById("Password");
@@ -363,6 +366,7 @@
             const passwordErrorSpan = document.getElementById("passwordError");
 
             const passwordOwnerCache = new Map();
+            const initialEmailServerError = emailErrorSpan.innerText.trim();
             const serverErrorMessage = passwordErrorSpan.innerText.trim();
             let isPasswordTaken = serverErrorMessage === "This password is already used by another account.";
             let isCheckingPassword = false;
@@ -374,6 +378,14 @@
             forgotPasswordLink.addEventListener("click", function(e) {
                 if (forgotPasswordLink.classList.contains("disabled-link")) {
                     e.preventDefault();
+                    e.stopPropagation();
+                }
+            });
+
+            forgotPasswordLink.addEventListener("keydown", function(e) {
+                if (forgotPasswordLink.classList.contains("disabled-link") && (e.key === "Enter" || e.key === " ")) {
+                    e.preventDefault();
+                    e.stopPropagation();
                 }
             });
 
@@ -518,10 +530,14 @@
                     forgotPasswordLink.classList.add("disabled-link");
                     forgotPasswordLink.setAttribute("aria-disabled", "true");
                     forgotPasswordLink.setAttribute("tabindex", "-1");
+                    forgotPasswordLink.removeAttribute("href");
                 } else {
                     forgotPasswordLink.classList.remove("disabled-link");
                     forgotPasswordLink.removeAttribute("aria-disabled");
                     forgotPasswordLink.removeAttribute("tabindex");
+                    if (forgotPasswordHref) {
+                        forgotPasswordLink.setAttribute("href", forgotPasswordHref);
+                    }
                 }
             }
 
@@ -532,17 +548,20 @@
 
                 let isEmailValid = false;
                 let isEmailBlocked = false;
+                let isBlacklistBlocked = false;
                 if (email.length > 0) {
                     if (!emailRegex.test(email)) {
                         emailErrorSpan.innerText = "Wrong format.";
                         isEmailValid = false;
-                    } else if (staffEmails.has(normalizedEmail)) {
+                    } else if (staffEmails.has(normalizedEmail) ||
+                        initialEmailServerError === "Staff accounts are prohibited from entering the guest portal page.") {
                         emailErrorSpan.innerText = "Staff accounts are prohibited from entering the guest portal page.";
                         isEmailBlocked = true;
                         isEmailValid = false;
                     } else if (Object.prototype.hasOwnProperty.call(blacklistedEmails, normalizedEmail)) {
                         emailErrorSpan.innerText = blacklistedEmails[normalizedEmail];
                         isEmailBlocked = true;
+                        isBlacklistBlocked = true;
                         isEmailValid = false;
                     } else {
                         emailErrorSpan.innerText = "";
@@ -552,7 +571,7 @@
                     emailErrorSpan.innerText = "";
                 }
 
-                setForgotPasswordDisabled(isEmailBlocked);
+                setForgotPasswordDisabled(isBlacklistBlocked);
 
                 let isPasswordValid = false;
                 if (password.length > 0) {

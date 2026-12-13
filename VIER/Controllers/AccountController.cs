@@ -27,29 +27,49 @@ namespace VIER.Controllers
         private static readonly object _cacheLock = new();
 
         public static readonly ConcurrentDictionary<string, PendingStaffActivation> PendingStaffActivations = new();
+        public static readonly ConcurrentDictionary<string, PendingStaffProfileDraft> PendingStaffProfiles = new(StringComparer.OrdinalIgnoreCase);
+        public static string? LatestPendingStaffEmail { get; set; }
 
         private static readonly HashSet<string> ValidStaffProfessions = new(StringComparer.OrdinalIgnoreCase)
         {
             "Admin", "Manager", "Supervisor", "Housekeeper", "Technician"
         };
 
-        private static bool IsGuestAccount(User user) =>
-            user is Guest ||
-            string.Equals(user.Role, "Guest", StringComparison.OrdinalIgnoreCase) ||
-            string.IsNullOrEmpty(user.Role);
+        private static bool IsGuestAccount(User user)
+        {
+            if (user is Guest)
+            {
+                return true;
+            }
+
+            if (string.Equals(user.Role, "SuperAdmin", StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrWhiteSpace(user.Role) && ValidStaffProfessions.Contains(user.Role.Trim())))
+            {
+                return false;
+            }
+
+            return string.Equals(user.Role?.Trim(), "Guest", StringComparison.OrdinalIgnoreCase) ||
+                   string.IsNullOrWhiteSpace(user.Role);
+        }
 
         private async Task<List<string>> GetNonGuestEmailsAsync()
         {
             var allUsers = await db.User
                 .AsNoTracking()
-                .Select(u => new { u.Email, u.Role })
                 .ToListAsync();
 
             var staffEmails = allUsers
-                .Where(u => !string.Equals(u.Role, "Guest", StringComparison.OrdinalIgnoreCase) &&
-                            !string.IsNullOrEmpty(u.Role))
+                .Where(u => !IsGuestAccount(u))
                 .Select(u => u.Email.Trim().ToLower())
                 .ToHashSet();
+
+            foreach (var pending in PendingStaffProfiles.Values)
+            {
+                if (!string.IsNullOrWhiteSpace(pending.Email))
+                {
+                    staffEmails.Add(pending.Email.Trim().ToLower());
+                }
+            }
 
             var superAdminEmail = config["SuperAdminSettings:Email"]?.Trim().ToLower();
             if (!string.IsNullOrWhiteSpace(superAdminEmail))
@@ -163,10 +183,21 @@ namespace VIER.Controllers
 
         private async Task LoadRegistrationDataAsync()
         {
-            ViewBag.ExistingEmails = await db.User
+            var allUsers = await db.User
                 .AsNoTracking()
-                .Select(u => u.Email.ToLower())
                 .ToListAsync();
+
+            ViewBag.ExistingEmails = allUsers
+                .Select(u => u.Email.ToLower())
+                .ToList();
+
+            var existingGuestNames = allUsers
+                .Where(u => !string.Equals(u.Role, "SuperAdmin", StringComparison.OrdinalIgnoreCase) && IsGuestAccount(u))
+                .Where(u => !string.IsNullOrWhiteSpace(u.Name))
+                .Select(u => u.Name.Trim().ToLower())
+                .Distinct()
+                .ToList();
+            ViewBag.ExistingGuestNamesJson = JsonSerializer.Serialize(existingGuestNames);
 
             var blacklistedMap = await GetBlacklistedEmailMessagesAsync();
             ViewBag.BlacklistedEmailsJson = JsonSerializer.Serialize(blacklistedMap);
@@ -269,11 +300,52 @@ namespace VIER.Controllers
                     "EmailSettings:SenderEmail and EmailSettings:AppPassword must be configured in appsettings.json or User Secrets.");
             }
 
+            var encodedCode = WebUtility.HtmlEncode(code);
+
+            string htmlBody = $"""
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="utf-8" />
+                </head>
+                <body style="margin:0; padding:24px; background-color:#0c0b0a; font-family:'PT Serif', Georgia, 'Times New Roman', serif; color:#f5f0e8;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                        <tr>
+                            <td align="center">
+                                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"
+                                       style="max-width:520px; background-color:#141311; border:1px solid rgba(198,164,103,0.45); padding:32px 28px; text-align:center;">
+                                    <tr>
+                                        <td style="padding-bottom:20px;">
+                                            <span style="font-family:'PT Serif', Georgia, 'Times New Roman', serif; font-size:32px; font-weight:400; letter-spacing:0.18em; text-transform:uppercase; color:#ffffff; text-decoration:none;">
+                                                Vier
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-family:'PT Serif', Georgia, 'Times New Roman', serif; font-size:15px; line-height:1.65; color:#f5f0e8; padding-bottom:26px;">
+                                            Your 6-digit verification code is:
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td align="center">
+                                            <span style="display:inline-block; padding:11px 26px; background-color:#c6a467; border:1px solid #c6a467; color:#141311; font-family:'PT Serif', Georgia, 'Times New Roman', serif; font-size:20px; font-weight:700; letter-spacing:0.24em;">
+                                                {encodedCode}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+                </body>
+                </html>
+                """;
+
             using var message = new MailMessage(senderEmail, toEmail)
             {
                 Subject = "Your VIER Verification Code",
-                Body = $"Your 6-digit verification code is: {code}",
-                IsBodyHtml = false
+                Body = htmlBody,
+                IsBodyHtml = true
             };
 
             using var client = new SmtpClient(host, port)
@@ -370,6 +442,27 @@ namespace VIER.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(RegisterViewModel model)
         {
+            if (!string.IsNullOrWhiteSpace(model.Name))
+            {
+                var normalizedName = model.Name.Trim();
+                var allUsers = await db.User
+                    .AsNoTracking()
+                    .ToListAsync();
+
+                bool isGuestNameTaken = allUsers.Any(u =>
+                    !string.Equals(u.Role, "SuperAdmin", StringComparison.OrdinalIgnoreCase) &&
+                    IsGuestAccount(u) &&
+                    !string.IsNullOrWhiteSpace(u.Name) &&
+                    string.Equals(u.Name.Trim(), normalizedName, StringComparison.OrdinalIgnoreCase));
+
+                if (isGuestNameTaken)
+                {
+                    ModelState.AddModelError(
+                        nameof(model.Name),
+                        "An account has already contain the same name that you're entered.");
+                }
+            }
+
             if (!string.IsNullOrWhiteSpace(model.Email))
             {
                 var normalizedEmail = model.Email.Trim();
@@ -633,7 +726,7 @@ namespace VIER.Controllers
             return View(model);
         }
 
-        // ===================== STAFF ACTIVATION & PASSWORD RESET REQUEST ENDPOINTS =====================
+        // ===================== STAFF PROFILE VERIFICATION ENDPOINTS =====================
 
         [HttpPost]
         [Route("Account/RequestStaffActivation")]
@@ -645,7 +738,12 @@ namespace VIER.Controllers
                 string.IsNullOrWhiteSpace(dto.Profession) ||
                 string.IsNullOrEmpty(dto.Password))
             {
-                return BadRequest(new { success = false, message = "Incomplete registration details." });
+                return BadRequest(new { success = false, message = "Incomplete verification details." });
+            }
+
+            if (!string.Equals(dto.RequestType, "VerifyProfile", StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(new { success = false, message = "Invalid activation request type." });
             }
 
             var matchedProfession = ValidStaffProfessions.FirstOrDefault(
@@ -655,22 +753,45 @@ namespace VIER.Controllers
                 return BadRequest(new { success = false, message = "Invalid profession." });
             }
 
-            var normalizedEmail = dto.Email.Trim().ToLower();
-            bool emailExists = await db.User.AsNoTracking().AnyAsync(u => u.Email.ToLower() == normalizedEmail);
-            if (emailExists)
+            var trimmedEmail = dto.Email.Trim();
+            var normalizedEmail = trimmedEmail.ToLower();
+            var originalEmail = (dto.OriginalEmail ?? trimmedEmail).Trim();
+            var normalizedOriginalEmail = originalEmail.ToLower();
+
+            var targetUser = await db.User
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedOriginalEmail);
+
+            if (targetUser == null || IsGuestAccount(targetUser))
             {
-                return BadRequest(new { success = false, message = "This email is already registered." });
+                return BadRequest(new { success = false, message = "Staff profile record not found." });
+            }
+
+            if (normalizedEmail != normalizedOriginalEmail)
+            {
+                bool emailTakenByOther = await db.User
+                    .AsNoTracking()
+                    .AnyAsync(u => u.Email.ToLower() == normalizedEmail);
+
+                if (emailTakenByOther)
+                {
+                    return BadRequest(new { success = false, message = "This email is already registered." });
+                }
             }
 
             foreach (var existing in PendingStaffActivations.Values
-                .Where(r => !r.IsCompleted && r.Email.Equals(dto.Email.Trim(), StringComparison.OrdinalIgnoreCase)))
+                .Where(r => !r.IsCompleted &&
+                            (r.Email.Equals(trimmedEmail, StringComparison.OrdinalIgnoreCase) ||
+                             (!string.IsNullOrWhiteSpace(r.OriginalEmail) &&
+                              r.OriginalEmail.Equals(originalEmail, StringComparison.OrdinalIgnoreCase)))))
             {
                 PendingStaffActivations.TryRemove(existing.RequestId, out _);
             }
 
-            var request = new PendingStaffActivation
+            var verifyRequest = new PendingStaffActivation
             {
-                RequestType = "NewAccount",
+                RequestType = "VerifyProfile",
+                OriginalEmail = originalEmail,
                 Name = dto.Name.Trim(),
                 DobDay = dto.DobDay,
                 DobMonth = dto.DobMonth,
@@ -679,78 +800,13 @@ namespace VIER.Controllers
                 Country = dto.Country.Trim(),
                 CountryCode = string.IsNullOrWhiteSpace(dto.CountryCode) ? "+60" : dto.CountryCode.Trim(),
                 PhoneNumber = dto.PhoneNumber.Trim(),
-                Email = dto.Email.Trim(),
+                Email = trimmedEmail,
                 Profession = matchedProfession,
                 Password = dto.Password
             };
 
-            PendingStaffActivations[request.RequestId] = request;
-            return Json(new { success = true, requestId = request.RequestId });
-        }
-
-        [HttpPost]
-        [Route("Account/RequestStaffPasswordReset")]
-        public async Task<IActionResult> RequestStaffPasswordReset([FromBody] StaffPasswordResetRequestDto dto)
-        {
-            if (dto == null ||
-                string.IsNullOrWhiteSpace(dto.Email) ||
-                string.IsNullOrEmpty(dto.NewPassword))
-            {
-                return BadRequest(new { success = false, message = "Please enter your email and new password." });
-            }
-
-            if (dto.NewPassword.Length < 10 || dto.NewPassword.Length > 16)
-            {
-                return BadRequest(new { success = false, message = "Wrong format." });
-            }
-
-            var normalizedEmail = dto.Email.Trim();
-            var user = await db.User
-                .AsNoTracking()
-                .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail.ToLower());
-
-            if (user is Guest)
-            {
-                return BadRequest(new { success = false, message = "Guest accounts are prohibited from entering the staff portal page." });
-            }
-
-            if (user != null && IsUserCurrentlyBlacklisted(user, DateTime.Now))
-            {
-                return BadRequest(new { success = false, message = FormatBlacklistMessage(user) });
-            }
-
-            if (user == null)
-            {
-                return BadRequest(new { success = false, message = "No account found with this email." });
-            }
-
-            if (VerifyPasswordFast(user.HashedPassword, dto.NewPassword))
-            {
-                return BadRequest(new { success = false, message = "New password cannot be the same as your original password." });
-            }
-
-            if (await IsPasswordAlreadyUsedAsync(dto.NewPassword))
-            {
-                return BadRequest(new { success = false, message = "This password is already used by another account." });
-            }
-
-            foreach (var existing in PendingStaffActivations.Values
-                .Where(r => !r.IsCompleted && r.Email.Equals(user.Email, StringComparison.OrdinalIgnoreCase)))
-            {
-                PendingStaffActivations.TryRemove(existing.RequestId, out _);
-            }
-
-            var request = new PendingStaffActivation
-            {
-                RequestType = "PasswordReset",
-                Name = user.Name,
-                Email = user.Email,
-                Profession = user.Role,
-                Password = dto.NewPassword
-            };
-
-            PendingStaffActivations[request.RequestId] = request;
-            return Json(new { success = true, requestId = request.RequestId });
+            PendingStaffActivations[verifyRequest.RequestId] = verifyRequest;
+            return Json(new { success = true, requestId = verifyRequest.RequestId });
         }
 
         [HttpGet]
@@ -785,7 +841,7 @@ namespace VIER.Controllers
 
             if (string.IsNullOrEmpty(request.ActivationCode) || request.ActivationCode != dto.Code.Trim())
             {
-                return BadRequest(new { success = false, message = "Invalid activation code." });
+                return BadRequest(new { success = false, message = "Wrong code." });
             }
 
             if (request.IsCompleted)
@@ -793,12 +849,9 @@ namespace VIER.Controllers
                 return Json(new { success = true });
             }
 
-            var normalizedEmail = request.Email.ToLower();
-            var alreadyExists = await db.User.AsNoTracking().AnyAsync(u => u.Email.ToLower() == normalizedEmail);
-            if (alreadyExists)
+            if (!string.Equals(request.RequestType, "VerifyProfile", StringComparison.OrdinalIgnoreCase))
             {
-                request.IsCompleted = true;
-                return Json(new { success = true });
+                return BadRequest(new { success = false, message = "Invalid activation request type." });
             }
 
             DateTime dob;
@@ -811,82 +864,114 @@ namespace VIER.Controllers
                 return BadRequest(new { success = false, message = "Invalid date of birth." });
             }
 
-            User staffUser = request.Profession switch
+            var lookupEmail = (request.OriginalEmail ?? request.Email).Trim().ToLower();
+            var existingStaff = await db.User
+                .FirstOrDefaultAsync(u => u.Email.ToLower() == lookupEmail);
+
+            if (existingStaff == null || IsGuestAccount(existingStaff))
             {
-                "Admin" => new Admin(),
-                "Manager" => new Manager(),
-                "Supervisor" => new Supervisor(),
-                "Housekeeper" => new Housekeeper(),
-                "Technician" => new Technician(),
-                _ => throw new InvalidOperationException("Invalid staff profession.")
-            };
+                return NotFound(new { success = false, message = "Staff account not found." });
+            }
 
-            staffUser.Email = request.Email;
-            staffUser.Name = request.Name;
-            staffUser.DateOfBirth = dob;
-            staffUser.Gender = request.Gender;
-            staffUser.Country = request.Country;
-            staffUser.Phone = $"{request.CountryCode} {request.PhoneNumber}";
-            staffUser.DateCreated = DateTime.Now;
-            staffUser.HashedPassword = _passwordHasher.HashPassword(staffUser, request.Password);
+            var updatedNormalizedEmail = request.Email.Trim().ToLower();
+            if (updatedNormalizedEmail != lookupEmail)
+            {
+                bool emailConflict = await db.User
+                    .AsNoTracking()
+                    .AnyAsync(u => u.Email.ToLower() == updatedNormalizedEmail);
 
-            db.User.Add(staffUser);
+                if (emailConflict)
+                {
+                    return BadRequest(new { success = false, message = "This email is already registered." });
+                }
+            }
+
+            var formattedPhone = $"{request.CountryCode} {request.PhoneNumber}";
+
+            if (string.Equals(existingStaff.Role, request.Profession, StringComparison.OrdinalIgnoreCase))
+            {
+                existingStaff.Email = request.Email.Trim();
+                existingStaff.Name = request.Name.Trim();
+                existingStaff.DateOfBirth = dob;
+                existingStaff.Gender = request.Gender;
+                existingStaff.Country = request.Country;
+                existingStaff.Phone = formattedPhone;
+                existingStaff.HashedPassword = _passwordHasher.HashPassword(existingStaff, request.Password);
+            }
+            else
+            {
+                User replacementStaff = request.Profession switch
+                {
+                    "Admin" => new Admin(),
+                    "Manager" => new Manager(),
+                    "Supervisor" => new Supervisor(),
+                    "Housekeeper" => new Housekeeper(),
+                    "Technician" => new Technician(),
+                    _ => throw new InvalidOperationException("Invalid staff profession.")
+                };
+
+                replacementStaff.Email = request.Email.Trim();
+                replacementStaff.Name = request.Name.Trim();
+                replacementStaff.DateOfBirth = dob;
+                replacementStaff.Gender = request.Gender;
+                replacementStaff.Country = request.Country;
+                replacementStaff.Phone = formattedPhone;
+                replacementStaff.DateCreated = existingStaff.DateCreated;
+                replacementStaff.HashedPassword = _passwordHasher.HashPassword(replacementStaff, request.Password);
+
+                db.User.Remove(existingStaff);
+                await db.SaveChangesAsync();
+                db.User.Add(replacementStaff);
+            }
+
             await db.SaveChangesAsync();
             InvalidatePasswordCache();
+
+            PendingStaffProfileDraft? verifiedDraft = null;
+            if (PendingStaffProfiles.TryRemove(lookupEmail, out var oldDraft))
+            {
+                verifiedDraft = oldDraft;
+            }
+            if (updatedNormalizedEmail != lookupEmail &&
+                PendingStaffProfiles.TryRemove(updatedNormalizedEmail, out var newDraft))
+            {
+                verifiedDraft ??= newDraft;
+            }
+
+            verifiedDraft ??= new PendingStaffProfileDraft();
+            verifiedDraft.Name = request.Name.Trim();
+            verifiedDraft.DobDay = request.DobDay;
+            verifiedDraft.DobMonth = request.DobMonth;
+            verifiedDraft.DobYear = request.DobYear;
+            verifiedDraft.Gender = request.Gender;
+            verifiedDraft.Country = request.Country;
+            verifiedDraft.CountryCode = request.CountryCode;
+            verifiedDraft.PhoneNumber = request.PhoneNumber;
+            verifiedDraft.Email = request.Email.Trim();
+            verifiedDraft.Profession = request.Profession;
+            verifiedDraft.IsVerified = true;
+
+            PendingStaffProfiles[updatedNormalizedEmail] = verifiedDraft;
+
+            if (!string.IsNullOrWhiteSpace(LatestPendingStaffEmail) &&
+                (LatestPendingStaffEmail.Equals(lookupEmail, StringComparison.OrdinalIgnoreCase) ||
+                 LatestPendingStaffEmail.Equals(updatedNormalizedEmail, StringComparison.OrdinalIgnoreCase)))
+            {
+                LatestPendingStaffEmail = null;
+            }
 
             request.IsCompleted = true;
             return Json(new { success = true });
         }
 
-        [HttpPost]
-        [Route("Account/CompleteStaffPasswordReset")]
-        public async Task<IActionResult> CompleteStaffPasswordReset([FromBody] CompleteStaffActivationDto dto)
-        {
-            if (dto == null ||
-                string.IsNullOrWhiteSpace(dto.RequestId) ||
-                string.IsNullOrWhiteSpace(dto.Code) ||
-                !PendingStaffActivations.TryGetValue(dto.RequestId, out var request) ||
-                request.RequestType != "PasswordReset")
-            {
-                return BadRequest(new { success = false, message = "Password reset request not found." });
-            }
-
-            if (string.IsNullOrEmpty(request.ActivationCode) || request.ActivationCode != dto.Code.Trim())
-            {
-                return BadRequest(new { success = false, message = "Invalid activation code." });
-            }
-
-            if (request.IsCompleted)
-            {
-                return Json(new { success = true });
-            }
-
-            var user = await db.User.FirstOrDefaultAsync(u => u.Email.ToLower() == request.Email.ToLower());
-            if (user == null)
-            {
-                return NotFound(new { success = false, message = "Account not found." });
-            }
-
-            user.HashedPassword = _passwordHasher.HashPassword(user, request.Password);
-            await db.SaveChangesAsync();
-            InvalidatePasswordCache();
-
-            request.IsCompleted = true;
-            return Json(new { success = true });
-        }
-
-        // ===================== STAFF SIGN UP & SIGN IN =====================
+        // ===================== STAFF SIGN IN =====================
 
         [HttpGet]
         [Route("StaffLogin")]
-        public async Task<IActionResult> StaffLogin(string? mode = null)
+        public async Task<IActionResult> StaffLogin()
         {
             await LoadAuthSecurityDataAsync();
-            var model = new StaffLoginViewModel
-            {
-                IsExistingStaff = string.Equals(mode, "signin", StringComparison.OrdinalIgnoreCase)
-            };
-            return View(model);
+            return View(new StaffLoginViewModel());
         }
 
         [HttpPost]
@@ -896,137 +981,149 @@ namespace VIER.Controllers
         {
             await LoadAuthSecurityDataAsync();
 
-            // Mode 1: "Already a staff?" -> Sign in with Email & Password only
-            if (model.IsExistingStaff)
+            if (string.IsNullOrWhiteSpace(model.Email) || string.IsNullOrEmpty(model.Password))
             {
-                if (string.IsNullOrWhiteSpace(model.Email) || string.IsNullOrEmpty(model.Password))
-                {
-                    ModelState.AddModelError(nameof(model.Password), "Please enter your email and password.");
-                    return View(model);
-                }
-
-                var normalizedEmail = model.Email.Trim();
-
-                // 1. Check SuperAdminSettings from secrets.json / configuration
-                var superAdminEmail = config["SuperAdminSettings:Email"]?.Trim();
-                var superAdminName = config["SuperAdminSettings:Name"]?.Trim() ?? "Super Admin";
-                var superAdminPass = config["SuperAdminSettings:SecurityPass"];
-
-                if (!string.IsNullOrWhiteSpace(superAdminEmail) &&
-                    !string.IsNullOrEmpty(superAdminPass) &&
-                    string.Equals(normalizedEmail, superAdminEmail, StringComparison.OrdinalIgnoreCase) &&
-                    model.Password == superAdminPass)
-                {
-                    await SignInUserAsync(superAdminEmail, superAdminName, "Admin");
-                    return RedirectToAction("Index", "Staff");
-                }
-
-                // 2. Check database accounts
-                var existingAccount = await db.User.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail.ToLower());
-
-                if (existingAccount is Guest)
-                {
-                    ModelState.AddModelError(nameof(model.Email), "Guest accounts are prohibited from entering the staff portal page.");
-                    return View(model);
-                }
-
-                if (existingAccount != null && IsUserCurrentlyBlacklisted(existingAccount, DateTime.Now))
-                {
-                    ModelState.AddModelError(nameof(model.Email), FormatBlacklistMessage(existingAccount));
-                    return View(model);
-                }
-
-                if (existingAccount != null && VerifyPasswordFast(existingAccount.HashedPassword, model.Password))
-                {
-                    await SignInUserAsync(existingAccount.Email, existingAccount.Name, existingAccount.Role);
-                    return RedirectToAction("Index", "Staff");
-                }
-
-                ModelState.AddModelError(nameof(model.Password), "Wrong staff email or password.");
+                ModelState.AddModelError(nameof(model.Password), "Please enter your email and password.");
                 return View(model);
             }
 
-            // Mode 2: New staff account creation (fallback if submitted directly)
-            var matchedProfession = ValidStaffProfessions.FirstOrDefault(
-                p => p.Equals(model.Profession?.Trim(), StringComparison.OrdinalIgnoreCase));
+            var normalizedEmail = model.Email.Trim();
 
-            if (string.IsNullOrWhiteSpace(model.Name) ||
-                !model.DobDay.HasValue ||
-                !model.DobMonth.HasValue ||
-                !model.DobYear.HasValue ||
-                string.IsNullOrWhiteSpace(model.Gender) ||
-                string.IsNullOrWhiteSpace(model.Country) ||
-                string.IsNullOrWhiteSpace(model.PhoneNumber) ||
-                string.IsNullOrWhiteSpace(model.Email) ||
-                matchedProfession == null ||
-                string.IsNullOrEmpty(model.Password) ||
-                model.Password != model.ConfirmPassword ||
-                !model.AgreeToTerms)
+            // 1. Check SuperAdminSettings from secrets.json / configuration
+            var superAdminEmail = config["SuperAdminSettings:Email"]?.Trim();
+            var superAdminName = config["SuperAdminSettings:Name"]?.Trim() ?? "Super Admin";
+            var superAdminPass = config["SuperAdminSettings:SecurityPass"];
+
+            if (!string.IsNullOrWhiteSpace(superAdminEmail) &&
+                !string.IsNullOrEmpty(superAdminPass) &&
+                string.Equals(normalizedEmail, superAdminEmail, StringComparison.OrdinalIgnoreCase) &&
+                model.Password == superAdminPass)
             {
-                ModelState.AddModelError(string.Empty, "Please complete all required staff registration fields.");
+                await SignInUserAsync(superAdminEmail, superAdminName, "Admin");
+                return RedirectToAction("Index", "Staff");
+            }
+
+            // 2. Check database accounts
+            var existingAccount = await db.User.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail.ToLower());
+
+            if (existingAccount is Guest)
+            {
+                ModelState.AddModelError(nameof(model.Email), "Guest accounts are prohibited from entering the staff portal page.");
                 return View(model);
             }
 
-            var staffEmail = model.Email.Trim();
-            var existingUser = await db.User
-                .AsNoTracking()
-                .FirstOrDefaultAsync(u => u.Email.ToLower() == staffEmail.ToLower());
-
-            if (existingUser != null)
+            if (existingAccount != null && IsUserCurrentlyBlacklisted(existingAccount, DateTime.Now))
             {
-                if (IsUserCurrentlyBlacklisted(existingUser, DateTime.Now))
+                ModelState.AddModelError(nameof(model.Email), FormatBlacklistMessage(existingAccount));
+                return View(model);
+            }
+
+            if (existingAccount != null && VerifyPasswordFast(existingAccount.HashedPassword, model.Password))
+            {
+                await SignInUserAsync(existingAccount.Email, existingAccount.Name, existingAccount.Role);
+                return RedirectToAction("Index", "Staff");
+            }
+
+            ModelState.AddModelError(nameof(model.Password), "Wrong staff email or password.");
+            return View(model);
+        }
+
+        // ===================== VERIFY STAFF PROFILE =====================
+
+        [HttpGet]
+        [Route("VerifyProfile")]
+        public async Task<IActionResult> VerifyProfile(string? email = null)
+        {
+            await LoadAuthSecurityDataAsync();
+
+            var lookupEmail = !string.IsNullOrWhiteSpace(email)
+                ? email.Trim()
+                : LatestPendingStaffEmail;
+
+            var model = new VerifyProfileViewModel();
+
+            if (!string.IsNullOrWhiteSpace(lookupEmail) &&
+                PendingStaffProfiles.TryGetValue(lookupEmail, out var draft))
+            {
+                model.Name = draft.Name;
+                model.DobDay = draft.DobDay;
+                model.DobMonth = draft.DobMonth;
+                model.DobYear = draft.DobYear;
+                model.Gender = draft.Gender;
+                model.Country = draft.Country;
+                model.CountryCode = draft.CountryCode;
+                model.PhoneNumber = draft.PhoneNumber;
+                model.Email = draft.Email;
+                model.Profession = draft.Profession;
+                ViewBag.TargetStaffEmail = draft.Email.Trim().ToLower();
+            }
+            else
+            {
+                User? staffUser = null;
+
+                if (!string.IsNullOrWhiteSpace(lookupEmail))
                 {
-                    ModelState.AddModelError(nameof(model.Email), FormatBlacklistMessage(existingUser));
+                    var candidateUser = await db.User
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(u => u.Email.ToLower() == lookupEmail.ToLower());
+
+                    if (candidateUser != null && !IsGuestAccount(candidateUser))
+                    {
+                        staffUser = candidateUser;
+                    }
                 }
                 else
                 {
-                    ModelState.AddModelError(nameof(model.Email), "This email is already registered.");
+                    staffUser = await db.User
+                        .AsNoTracking()
+                        .Where(u => u.Role != null && u.Role != "Guest" && u.Role != "SuperAdmin")
+                        .OrderByDescending(u => u.DateCreated)
+                        .FirstOrDefaultAsync();
                 }
-                return View(model);
+
+                if (staffUser != null)
+                {
+                    model.Name = staffUser.Name;
+
+                    if (staffUser.DateOfBirth.HasValue && staffUser.DateOfBirth.Value != default)
+                    {
+                        model.DobDay = staffUser.DateOfBirth.Value.Day;
+                        model.DobMonth = staffUser.DateOfBirth.Value.Month;
+                        model.DobYear = staffUser.DateOfBirth.Value.Year;
+                    }
+
+                    model.Gender = staffUser.Gender ?? string.Empty;
+                    model.Country = staffUser.Country ?? string.Empty;
+                    model.Email = staffUser.Email;
+                    model.Profession = staffUser.Role ?? string.Empty;
+
+                    if (!string.IsNullOrWhiteSpace(staffUser.Phone))
+                    {
+                        var parts = staffUser.Phone.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+                        if (parts.Length == 2)
+                        {
+                            model.CountryCode = parts[0];
+                            model.PhoneNumber = parts[1];
+                        }
+                        else
+                        {
+                            model.PhoneNumber = staffUser.Phone.Trim();
+                        }
+                    }
+
+                    ViewBag.TargetStaffEmail = staffUser.Email.Trim().ToLower();
+                }
+                else
+                {
+                    model.Email = string.Empty;
+                    ViewBag.TargetStaffEmail = string.Empty;
+                }
             }
 
-            if (await IsPasswordAlreadyUsedAsync(model.Password))
-            {
-                ModelState.AddModelError(nameof(model.Password), "This password is already used by another account.");
-                return View(model);
-            }
+            model.Password = string.Empty;
+            model.ConfirmPassword = string.Empty;
 
-            DateTime dob;
-            try
-            {
-                dob = new DateTime(model.DobYear.Value, model.DobMonth.Value, model.DobDay.Value);
-            }
-            catch (ArgumentOutOfRangeException)
-            {
-                ModelState.AddModelError(string.Empty, "Invalid date of birth.");
-                return View(model);
-            }
-
-            User staffUser = matchedProfession switch
-            {
-                "Admin" => new Admin(),
-                "Manager" => new Manager(),
-                "Supervisor" => new Supervisor(),
-                "Housekeeper" => new Housekeeper(),
-                "Technician" => new Technician(),
-                _ => throw new InvalidOperationException("Invalid staff profession.")
-            };
-
-            staffUser.Email = staffEmail;
-            staffUser.Name = model.Name.Trim();
-            staffUser.DateOfBirth = dob;
-            staffUser.Gender = model.Gender.Trim();
-            staffUser.Country = model.Country.Trim();
-            staffUser.Phone = $"{(model.CountryCode ?? "+60").Trim()} {model.PhoneNumber.Trim()}";
-            staffUser.DateCreated = DateTime.Now;
-            staffUser.HashedPassword = _passwordHasher.HashPassword(staffUser, model.Password);
-
-            db.User.Add(staffUser);
-            await db.SaveChangesAsync();
-            InvalidatePasswordCache();
-
-            await SignInUserAsync(staffUser.Email, staffUser.Name, staffUser.Role);
-            return RedirectToAction("Index", "Staff");
+            return View(model);
         }
 
         // ===================== SIGN OUT & ACCESS DENIED =====================
@@ -1112,7 +1209,7 @@ namespace VIER.Controllers
                 if (!string.IsNullOrWhiteSpace(superAdminEmail) &&
                     string.Equals(normalizedEmail, superAdminEmail, StringComparison.OrdinalIgnoreCase))
                 {
-                    ModelState.AddModelError(nameof(model.Email), "Staff accounts are prohibited from entering the guest portal page.");
+                    ModelState.AddModelError(nameof(model.Email), "Staff accounts are prohibited from using this feature.");
                     return View(model);
                 }
 
@@ -1120,7 +1217,7 @@ namespace VIER.Controllers
 
                 if (user != null && !IsGuestAccount(user))
                 {
-                    ModelState.AddModelError(nameof(model.Email), "Staff accounts are prohibited from entering the guest portal page.");
+                    ModelState.AddModelError(nameof(model.Email), "Staff accounts are prohibited from using this feature.");
                     return View(model);
                 }
 
@@ -1226,7 +1323,7 @@ namespace VIER.Controllers
                 TempData["ResetExpectedCode"] = code;
                 TempData["ResetSource"] = "StaffForgotPassword";
 
-                return RedirectToAction("NewPassVerify");
+                return RedirectToAction("NewStaffPassVerify");
             }
 
             return View(model);
@@ -1350,6 +1447,66 @@ namespace VIER.Controllers
             return Json(new { success = false, message = "Invalid 6-digit code. Please try again." });
         }
 
+        [HttpGet]
+        [Route("NewStaffPassVerify")]
+        public IActionResult NewStaffPassVerify()
+        {
+            if (TempData.Peek("ResetEmail") == null || TempData.Peek("ResetExpectedCode") == null)
+            {
+                return RedirectToAction("StaffForgotPassword");
+            }
+
+            TempData.Keep("ResetEmail");
+            TempData.Keep("ResetNewPasswordHash");
+            TempData.Keep("ResetExpectedCode");
+            TempData.Keep("ResetSource");
+            return View();
+        }
+
+        [HttpPost]
+        [Route("NewStaffPassVerify")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> NewStaffPassVerify(string verificationCode)
+        {
+            var expectedCode = TempData["ResetExpectedCode"]?.ToString();
+            var email = TempData["ResetEmail"]?.ToString();
+            var newPasswordHash = TempData["ResetNewPasswordHash"]?.ToString();
+            var resetSource = TempData["ResetSource"]?.ToString();
+
+            if (string.IsNullOrEmpty(expectedCode) ||
+                string.IsNullOrWhiteSpace(email) ||
+                string.IsNullOrWhiteSpace(newPasswordHash))
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Verification session expired. Please request a new password reset."
+                });
+            }
+
+            if (verificationCode?.Trim() == expectedCode)
+            {
+                var user = await db.User.FirstOrDefaultAsync(u => u.Email.ToLower() == email.ToLower());
+                if (user != null)
+                {
+                    user.HashedPassword = newPasswordHash;
+                    await db.SaveChangesAsync();
+                    InvalidatePasswordCache();
+                }
+
+                return Json(new { success = true });
+            }
+
+            TempData["ResetEmail"] = email;
+            TempData["ResetNewPasswordHash"] = newPasswordHash;
+            TempData["ResetExpectedCode"] = expectedCode;
+            if (!string.IsNullOrEmpty(resetSource))
+            {
+                TempData["ResetSource"] = resetSource;
+            }
+            return Json(new { success = false, message = "Invalid 6-digit code. Please try again." });
+        }
+
         [HttpPost]
         [Route("Account/ResendResetVerificationCode")]
         public async Task<IActionResult> ResendResetVerificationCode()
@@ -1377,10 +1534,26 @@ namespace VIER.Controllers
         }
     }
 
+    public class PendingStaffProfileDraft
+    {
+        public string Name { get; set; } = string.Empty;
+        public int DobDay { get; set; }
+        public int DobMonth { get; set; }
+        public int DobYear { get; set; }
+        public string Gender { get; set; } = string.Empty;
+        public string Country { get; set; } = string.Empty;
+        public string CountryCode { get; set; } = "+60";
+        public string PhoneNumber { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Profession { get; set; } = string.Empty;
+        public bool IsVerified { get; set; } = false;
+    }
+
     public class PendingStaffActivation
     {
         public string RequestId { get; set; } = Guid.NewGuid().ToString("N");
-        public string RequestType { get; set; } = "NewAccount";
+        public string RequestType { get; set; } = "VerifyProfile";
+        public string? OriginalEmail { get; set; }
         public string Name { get; set; } = string.Empty;
         public int DobDay { get; set; }
         public int DobMonth { get; set; }
@@ -1399,6 +1572,8 @@ namespace VIER.Controllers
 
     public class StaffActivationRequestDto
     {
+        public string RequestType { get; set; } = "VerifyProfile";
+        public string? OriginalEmail { get; set; }
         public string Name { get; set; } = string.Empty;
         public int DobDay { get; set; }
         public int DobMonth { get; set; }
@@ -1410,12 +1585,6 @@ namespace VIER.Controllers
         public string Email { get; set; } = string.Empty;
         public string Profession { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
-    }
-
-    public class StaffPasswordResetRequestDto
-    {
-        public string Email { get; set; } = string.Empty;
-        public string NewPassword { get; set; } = string.Empty;
     }
 
     public class CompleteStaffActivationDto
@@ -1441,8 +1610,15 @@ namespace VIER.Models
 {
     public class StaffLoginViewModel
     {
-        public bool IsExistingStaff { get; set; }
+        [Display(Name = "Email")]
+        public string Email { get; set; } = string.Empty;
 
+        [Display(Name = "Password")]
+        public string Password { get; set; } = string.Empty;
+    }
+
+    public class VerifyProfileViewModel
+    {
         [Display(Name = "Name")]
         public string? Name { get; set; }
 

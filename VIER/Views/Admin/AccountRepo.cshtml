@@ -1,4 +1,5 @@
 ﻿@using System.Text.Json
+@using VIER.Controllers
 @model IEnumerable<VIER.Models.User>
 
 @{
@@ -9,8 +10,32 @@
     bool hasRoleQuery = Context.Request.Query.ContainsKey("role") && !string.IsNullOrWhiteSpace(selectedRole);
     bool hasSelectedRole = !string.IsNullOrEmpty(selectedRole);
     bool isGuestSection = string.Equals(selectedRole, "Guest", StringComparison.OrdinalIgnoreCase);
-    bool showActivationRequestsButton = hasRoleQuery;
+    bool showCreateStaffButton = hasRoleQuery && !isGuestSection;
+    bool showArchiveRepositoryButton = hasRoleQuery;
+    bool showActivationRequestsButton = hasRoleQuery && !isGuestSection;
     string[] roles = ["Guest", "Admin", "Manager", "Supervisor", "Housekeeper", "Technician"];
+
+    var existingEmailsJson = ViewBag.ExistingEmailsJson as string ?? "[]";
+    var blacklistedEmailsJson = ViewBag.BlacklistedEmailsJson as string ?? "{}";
+    var guestEmailsJson = ViewBag.GuestEmailsJson as string ?? "[]";
+    var archivedGuests = isGuestSection
+        ? (ViewBag.ArchivedGuests as List<ArchivedGuestRecord> ?? new List<ArchivedGuestRecord>())
+            .Where(g => !string.IsNullOrWhiteSpace(g.GuestId) &&
+                        g.GuestId.Trim().StartsWith("GST", StringComparison.OrdinalIgnoreCase))
+            .ToList()
+        : new List<ArchivedGuestRecord>();
+
+    var archivedStaff = !isGuestSection && hasSelectedRole
+        ? (ViewBag.ArchivedStaff as List<ArchivedStaffRecord> ?? new List<ArchivedStaffRecord>())
+            .Where(s => !string.IsNullOrWhiteSpace(s.StaffId))
+            .ToList()
+        : new List<ArchivedStaffRecord>();
+
+    var pendingVerifications = AccountController.PendingStaffProfiles.Values.ToList();
+    var pendingVerificationEmails = AccountController.PendingStaffProfiles.Values
+        .Where(p => !p.IsVerified)
+        .Select(p => p.Email.Trim())
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     var idPrefix = selectedRole switch
     {
@@ -68,7 +93,14 @@
                 border-color: #C6A467;
             }
 
-        /* Activation Requests button */
+        /* Header action buttons */
+        .repo-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
         .repo-activation-btn {
             display: inline-flex;
             align-items: center;
@@ -176,7 +208,8 @@
                 background-color: rgba(198, 164, 103, 0.06);
             }
 
-            .repo-table tr.blacklisted-row td {
+            .repo-table tr.blacklisted-row td,
+            .repo-table tr.pending-verification-row td {
                 color: #8a857e !important;
                 background-color: rgba(128, 128, 128, 0.12) !important;
             }
@@ -198,6 +231,171 @@
             color: var(--muted, #686058);
         }
 
+        /* Archive Repository modal table & search */
+        .repo-modal-card.archive-wide {
+            max-width: 1140px;
+            width: 96vw;
+        }
+
+        .archive-controls-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+            align-items: center;
+        }
+
+        .archive-search-wrap {
+            position: relative;
+            flex: 1 1 280px;
+            min-width: 220px;
+        }
+
+            .archive-search-wrap i {
+                position: absolute;
+                left: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: var(--gold, #c6a467);
+                font-size: 17px;
+                pointer-events: none;
+            }
+
+            .archive-search-wrap .repo-input {
+                padding-left: 36px;
+            }
+
+        .archive-table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid rgba(198, 164, 103, 0.35);
+            margin-bottom: 20px;
+        }
+
+        .archive-table thead th.archive-sortable-th {
+            cursor: pointer;
+            user-select: none;
+            transition: color 0.15s ease;
+        }
+
+            .archive-table thead th.archive-sortable-th:hover {
+                color: var(--gold, #c6a467);
+            }
+
+            .archive-table thead th.archive-sortable-th .sort-indicator {
+                display: inline-block;
+                margin-left: 5px;
+                font-size: 11px;
+                color: var(--gold, #c6a467);
+            }
+
+        .archive-table tbody td {
+            border-bottom: 1px solid rgba(198, 164, 103, 0.18);
+            color: var(--dark-text, #f5f0e8);
+        }
+
+        .archive-table .repo-empty-cell {
+            color: rgba(245, 240, 232, 0.65);
+        }
+
+        /* Account Verification Status Dropdowns */
+        .verification-dropdown-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 14px;
+        }
+
+        .verification-dropdown-item {
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            background-color: #D10000;
+            color: #ffffff;
+            text-align: left;
+            transition: background-color 0.2s ease;
+        }
+
+            .verification-dropdown-item.status-pending {
+                background-color: #D10000;
+            }
+
+            .verification-dropdown-item.status-complete {
+                background-color: #149603;
+            }
+
+        .verification-dropdown-toggle {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 16px;
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 14.5px;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            transition: background-color 0.18s ease;
+        }
+
+            .verification-dropdown-toggle:hover {
+                background-color: rgba(0, 0, 0, 0.12);
+            }
+
+            .verification-dropdown-toggle .chevron-icon {
+                font-size: 18px;
+                transition: transform 0.2s ease;
+                flex-shrink: 0;
+            }
+
+            .verification-dropdown-toggle[aria-expanded="true"] .chevron-icon {
+                transform: rotate(180deg);
+            }
+
+        .verification-dropdown-body {
+            display: none;
+            padding: 12px 16px 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.28);
+            background-color: inherit;
+            font-size: 14px;
+            line-height: 1.75;
+            color: #ffffff;
+        }
+
+            .verification-dropdown-body.is-expanded {
+                display: block;
+            }
+
+            .verification-dropdown-body p {
+                margin: 0;
+            }
+
+        .verification-finish-btn {
+            margin-left: 6px;
+            padding: 2px 12px;
+            border: 1px solid #ffffff;
+            background-color: #ffffff;
+            color: #141311;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            cursor: pointer;
+            transition: opacity 0.18s ease;
+        }
+
+            .verification-finish-btn:hover:not(:disabled) {
+                opacity: 0.88;
+            }
+
+            .verification-finish-btn:disabled {
+                opacity: 0.45;
+                cursor: not-allowed;
+            }
+
         /* Row action dropdown */
         .repo-dropdown {
             position: relative;
@@ -218,8 +416,15 @@
             transition: border-color 0.15s ease, color 0.15s ease;
         }
 
+        .archive-table .repo-dropdown-btn {
+            border-color: rgba(198, 164, 103, 0.35);
+            color: var(--dark-text, #f5f0e8);
+        }
+
             .repo-dropdown-btn:hover,
-            .repo-dropdown-btn[aria-expanded="true"] {
+            .repo-dropdown-btn[aria-expanded="true"],
+            .archive-table .repo-dropdown-btn:hover,
+            .archive-table .repo-dropdown-btn[aria-expanded="true"] {
                 border-color: var(--gold, #c6a467);
                 color: var(--gold, #c6a467);
             }
@@ -235,7 +440,7 @@
             color: #ffffff;
             border: 1px solid rgba(198, 164, 103, 0.45);
             box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
-            z-index: 3000;
+            z-index: 4050;
             flex-direction: column;
             gap: 8px;
         }
@@ -292,6 +497,10 @@
             padding: 16px;
         }
 
+            .repo-modal-overlay.top-layer {
+                z-index: 4200;
+            }
+
         .repo-modal-card {
             background-color: var(--dark-bg, #141311);
             color: var(--dark-text, #f5f0e8);
@@ -299,12 +508,14 @@
             padding: 28px 30px;
             width: 100%;
             max-width: 460px;
+            max-height: 90vh;
+            overflow-y: auto;
             box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
             text-align: center;
         }
 
             .repo-modal-card.wide {
-                max-width: 500px;
+                max-width: 540px;
             }
 
         .repo-modal-heading {
@@ -363,7 +574,29 @@
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 8px;
-            margin-bottom: 14px;
+        }
+
+        .repo-phone-group {
+            display: flex;
+            width: 100%;
+        }
+
+            .repo-phone-group .repo-input.country-code-select {
+                flex: 0 1 auto;
+                width: auto;
+                max-width: 56%;
+                border-right: none;
+            }
+
+            .repo-phone-group .repo-input.phone-number-input {
+                flex: 1 1 auto;
+            }
+
+        .repo-field-error {
+            display: block;
+            color: #f87171;
+            font-size: 12.5px;
+            margin-top: 5px;
         }
 
         .repo-check-row {
@@ -428,15 +661,36 @@
         <div>
             <h2>Account Role Categories</h2>
         </div>
-        @if (showActivationRequestsButton)
+        @if (showCreateStaffButton || showArchiveRepositoryButton || showActivationRequestsButton)
         {
-            <div>
-                <button type="button"
-                        id="btnActivationRequests"
-                        class="repo-activation-btn"
-                        onclick="openActivationRequestsModal()">
-                    <span>Activation Requests</span>
-                </button>
+            <div class="repo-header-actions">
+                @if (showCreateStaffButton)
+                {
+                    <button type="button"
+                            id="btnCreateStaff"
+                            class="repo-activation-btn"
+                            onclick="openCreateStaffModal()">
+                        <span>Create Staff</span>
+                    </button>
+                }
+                @if (showArchiveRepositoryButton)
+                {
+                    <button type="button"
+                            id="btnArchiveRepository"
+                            class="repo-activation-btn"
+                            onclick="openArchiveRepositoryModal()">
+                        <span>Archive Repository</span>
+                    </button>
+                }
+                @if (showActivationRequestsButton)
+                {
+                    <button type="button"
+                            id="btnActivationRequests"
+                            class="repo-activation-btn"
+                            onclick="openActivationRequestsModal()">
+                        <span>Activation Requests</span>
+                    </button>
+                }
             </div>
         }
     </div>
@@ -504,11 +758,48 @@
                             var createdPeriod = user.DateCreated.Hour >= 12 ? "p.m." : "a.m.";
                             var formattedDateCreated = $"{user.DateCreated:d/M/yyyy h:mm} {createdPeriod}";
                             var serializedEmail = JsonSerializer.Serialize(user.Email);
+                            var serializedDisplayId = JsonSerializer.Serialize(displayId);
+
+                            var phoneCountryCode = "+60";
+                            var phoneLocalNumber = user.Phone ?? string.Empty;
+                            if (!string.IsNullOrWhiteSpace(user.Phone))
+                            {
+                                var phoneParts = user.Phone.Trim().Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+                                if (phoneParts.Length == 2)
+                                {
+                                    phoneCountryCode = phoneParts[0];
+                                    phoneLocalNumber = phoneParts[1];
+                                }
+                                else
+                                {
+                                    phoneLocalNumber = user.Phone.Trim();
+                                }
+                            }
+
+                            var serializedStaffProfile = JsonSerializer.Serialize(new
+                            {
+                                name = user.Name,
+                                dobDay = user.DateOfBirth?.Day,
+                                dobMonth = user.DateOfBirth?.Month,
+                                dobYear = user.DateOfBirth?.Year,
+                                gender = user.Gender ?? string.Empty,
+                                country = user.Country ?? string.Empty,
+                                countryCode = phoneCountryCode,
+                                phoneNumber = phoneLocalNumber,
+                                email = user.Email,
+                                profession = user.Role ?? selectedRole ?? string.Empty
+                            });
 
                             bool isActivelyBlacklisted = user.IsBlacklisted &&
                                 (user.IsBlacklistedForever || (user.BlacklistedUntil.HasValue && user.BlacklistedUntil.Value > today));
 
-                            <tr class="@(isActivelyBlacklisted ? "blacklisted-row" : "")">
+                            bool isPendingVerification = !isGuestSection && pendingVerificationEmails.Contains(user.Email.Trim());
+
+                            var rowClasses = new List<string>();
+                            if (isActivelyBlacklisted) rowClasses.Add("blacklisted-row");
+                            if (isPendingVerification) rowClasses.Add("pending-verification-row");
+
+                            <tr class="@string.Join(" ", rowClasses)" data-user-email="@user.Email.Trim().ToLowerInvariant()">
                                 <td><strong>@displayId</strong></td>
                                 <td>@user.Name</td>
                                 <td>@(user.DateOfBirth?.ToString("dd/MM/yyyy") ?? "-")</td>
@@ -527,14 +818,24 @@
                                             <i class="bx bx-dots-vertical-rounded"></i>
                                         </button>
                                         <ul class="repo-dropdown-menu">
+                                            @if (!isGuestSection)
+                                            {
+                                                <li>
+                                                    <button type="button"
+                                                            class="dropdown-item"
+                                                            onclick='openModifyStaffModal(@Html.Raw(serializedStaffProfile))'>
+                                                        <span>Modify Profile</span>
+                                                    </button>
+                                                </li>
+                                            }
                                             <li>
                                                 <button type="button"
                                                         class="dropdown-item"
-                                                        onclick='showDeleteConfirmModal(@Html.Raw(serializedEmail))'>
-                                                    <span>Delete account</span>
+                                                        onclick='showDeleteConfirmModal(@Html.Raw(serializedEmail), @Html.Raw(serializedDisplayId))'>
+                                                    <span>Archive Account</span>
                                                 </button>
                                             </li>
-                                            @if (isGuestSection && !(isActivelyBlacklisted && user.IsBlacklistedForever))
+                                            @if (!(isActivelyBlacklisted && user.IsBlacklistedForever))
                                             {
                                                 <li>
                                                     @if (isActivelyBlacklisted)
@@ -542,7 +843,7 @@
                                                         <button type="button"
                                                                 class="dropdown-item"
                                                                 onclick='showUnblockConfirmModal(@Html.Raw(serializedEmail))'>
-                                                            <span>Unblock account</span>
+                                                            <span>Unblock Account</span>
                                                         </button>
                                                     }
                                                     else
@@ -550,7 +851,7 @@
                                                         <button type="button"
                                                                 class="dropdown-item"
                                                                 onclick='showBlacklistModal(@Html.Raw(serializedEmail))'>
-                                                            <span>Blacklist account</span>
+                                                            <span>Blacklist Account</span>
                                                         </button>
                                                     }
                                                 </li>
@@ -565,10 +866,1328 @@
             </table>
         </div>
     </div>
+
+    @if (!isGuestSection)
+    {
+        <div class="glass-card hk-section" style="margin-top: 24px;">
+            <div class="section-head">
+                <div>
+                    <h2>Account Verification Status</h2>
+                </div>
+            </div>
+
+            <div id="accountVerificationStatusContainer" class="repo-table-wrapper">
+                @if (!pendingVerifications.Any())
+                {
+                    <div class="repo-empty-cell">
+                        Currently no listed accounts.
+                    </div>
+                }
+                else
+                {
+                    <div class="verification-dropdown-list">
+                        @foreach (var item in pendingVerifications)
+                        {
+                            var statusClass = item.IsVerified ? "status-complete" : "status-pending";
+                            var statusText = item.IsVerified ? "Verification complete." : "Pending verification.";
+                            var serializedItemEmail = JsonSerializer.Serialize(item.Email);
+
+                            <div class="verification-dropdown-item @statusClass"
+                                 data-verification-email="@item.Email.Trim().ToLowerInvariant()"
+                                 data-created-name="@item.Name">
+                                <button type="button"
+                                        class="verification-dropdown-toggle"
+                                        aria-expanded="false"
+                                        onclick="toggleVerificationDropdown(this, event)">
+                                    <span class="verification-header-label">Verification for @item.Name</span>
+                                    <i class="bx bx-chevron-down chevron-icon"></i>
+                                </button>
+                                <div class="verification-dropdown-body">
+                                    <p><strong>Name:</strong> <span class="verification-body-name">@item.Name</span></p>
+                                    <p><strong>Email:</strong> @item.Email</p>
+                                    <p><strong>Profession:</strong> @item.Profession</p>
+                                    <p>
+                                        <strong>Status:</strong> <span class="verification-status-text">@statusText</span>
+                                        <button type="button"
+                                                class="verification-finish-btn"
+                                                onclick='finishStaffVerification(@Html.Raw(serializedItemEmail))'
+                                            @(item.IsVerified ? null : "disabled")>
+                                            Finish
+                                        </button>
+                                    </p>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
 }
 
-<!-- ===================== activation requests modals (structured like _StaffLayout Sign Out modal) ===================== -->
-<!-- 1st pop-up modal: Activation Requests list -->
+<!-- ===================== archive repository modal ===================== -->
+@if (hasSelectedRole)
+{
+    var archiveModalTitle = isGuestSection ? "Archive Repository (Guest)" : "Archive Repository (Staff)";
+    var archiveSearchPlaceholder = "Search accounts...";
+    var archiveIdHeader = isGuestSection ? "Guest ID" : "Staff ID";
+    var archiveEmptyText = "No archived accounts found.";
+    var archiveColSpan = isGuestSection ? 9 : 10;
+
+    <div id="archiveRepositoryModal" class="repo-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="archiveRepositoryHeading">
+        <div class="repo-modal-card archive-wide">
+            <h3 id="archiveRepositoryHeading" class="repo-modal-heading">@archiveModalTitle</h3>
+
+            <div class="archive-controls-bar">
+                <div class="archive-search-wrap">
+                    <i class="bx bx-search"></i>
+                    <input type="text"
+                           id="archiveRepositorySearchInput"
+                           class="repo-input"
+                           placeholder="@archiveSearchPlaceholder"
+                           oninput="applyArchiveRepositoryFilters()" />
+                </div>
+            </div>
+
+            <div class="archive-table-wrapper">
+                <table class="repo-table archive-table">
+                    <thead>
+                        <tr>
+                            <th class="archive-sortable-th" data-sort-field="id" onclick="cycleArchiveColumnSort('id')">@archiveIdHeader<span class="sort-indicator"></span></th>
+                            <th class="archive-sortable-th" data-sort-field="name" onclick="cycleArchiveColumnSort('name')">Name<span class="sort-indicator"></span></th>
+                            <th class="archive-sortable-th" data-sort-field="dob" onclick="cycleArchiveColumnSort('dob')">Date of Birth<span class="sort-indicator"></span></th>
+                            <th class="archive-sortable-th" data-sort-field="gender" onclick="cycleArchiveColumnSort('gender')">Gender<span class="sort-indicator"></span></th>
+                            <th class="archive-sortable-th" data-sort-field="country" onclick="cycleArchiveColumnSort('country')">Country<span class="sort-indicator"></span></th>
+                            <th class="archive-sortable-th" data-sort-field="phone" onclick="cycleArchiveColumnSort('phone')">Phone<span class="sort-indicator"></span></th>
+                            <th class="col-email archive-sortable-th" data-sort-field="email" onclick="cycleArchiveColumnSort('email')">Email<span class="sort-indicator"></span></th>
+                            @if (!isGuestSection)
+                            {
+                                <th class="archive-sortable-th" data-sort-field="profession" onclick="cycleArchiveColumnSort('profession')">Profession<span class="sort-indicator"></span></th>
+                            }
+                            <th class="col-date-created archive-sortable-th" data-sort-field="archived" onclick="cycleArchiveColumnSort('archived')">Date and Time Added<span class="sort-indicator"></span></th>
+                            <th style="width: 48px; text-align: center;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="archiveRepositoryTableBody">
+                        @if (isGuestSection)
+                        {
+                            if (!archivedGuests.Any())
+                            {
+                                <tr id="archiveEmptyRow">
+                                    <td colspan="@archiveColSpan" class="repo-empty-cell">@archiveEmptyText</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                int archiveGuestIdx = 0;
+                                foreach (var guest in archivedGuests)
+                                {
+                                    var serializedGuestEmail = JsonSerializer.Serialize(guest.Email);
+                                    bool isArchivedGuestBlacklisted = guest.IsBlacklisted &&
+                                        (guest.IsBlacklistedForever || (guest.BlacklistedUntil.HasValue && guest.BlacklistedUntil.Value > today));
+                                    bool isArchivedGuestBlacklistedForever = guest.IsBlacklisted && guest.IsBlacklistedForever;
+
+                                    <tr class="archive-data-row @(isArchivedGuestBlacklisted ? "blacklisted-row" : "")"
+                                        data-archive-email="@guest.Email.Trim().ToLowerInvariant()"
+                                        data-original-index="@(archiveGuestIdx++)">
+                                        <td><strong>@guest.GuestId</strong></td>
+                                        <td>@guest.Name</td>
+                                        <td>@guest.DateOfBirth</td>
+                                        <td>@guest.Gender</td>
+                                        <td>@guest.Country</td>
+                                        <td>@guest.Phone</td>
+                                        <td class="col-email">@guest.Email</td>
+                                        <td class="col-date-created">@guest.DateArchived</td>
+                                        <td style="text-align: center;">
+                                            <div class="repo-dropdown">
+                                                <button type="button"
+                                                        class="repo-dropdown-btn"
+                                                        onclick="toggleAccountMenu(event, this)"
+                                                        aria-expanded="false"
+                                                        aria-label="Archived account options">
+                                                    <i class="bx bx-dots-vertical-rounded"></i>
+                                                </button>
+                                                <ul class="repo-dropdown-menu">
+                                                    @if (!isArchivedGuestBlacklistedForever)
+                                                    {
+                                                        <li>
+                                                            <button type="button"
+                                                                    class="dropdown-item"
+                                                                    onclick='showRestoreArchiveConfirmModal(@Html.Raw(serializedGuestEmail))'>
+                                                                <span>Restore Account</span>
+                                                            </button>
+                                                        </li>
+                                                    }
+                                                    <li>
+                                                        <button type="button"
+                                                                class="dropdown-item"
+                                                                onclick='showPermanentDeleteArchiveConfirmModal(@Html.Raw(serializedGuestEmail))'>
+                                                            <span>Delete Account</span>
+                                                        </button>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        }
+                        else
+                        {
+                            if (!archivedStaff.Any())
+                            {
+                                <tr id="archiveEmptyRow">
+                                    <td colspan="@archiveColSpan" class="repo-empty-cell">@archiveEmptyText</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                int archiveStaffIdx = 0;
+                                foreach (var staff in archivedStaff)
+                                {
+                                    var serializedStaffEmail = JsonSerializer.Serialize(staff.Email);
+                                    bool isArchivedStaffBlacklisted = staff.IsBlacklisted &&
+                                        (staff.IsBlacklistedForever || (staff.BlacklistedUntil.HasValue && staff.BlacklistedUntil.Value > today));
+                                    bool isArchivedStaffBlacklistedForever = staff.IsBlacklisted && staff.IsBlacklistedForever;
+
+                                    <tr class="archive-data-row @(isArchivedStaffBlacklisted ? "blacklisted-row" : "")"
+                                        data-archive-email="@staff.Email.Trim().ToLowerInvariant()"
+                                        data-original-index="@(archiveStaffIdx++)">
+                                        <td><strong>@staff.StaffId</strong></td>
+                                        <td>@staff.Name</td>
+                                        <td>@staff.DateOfBirth</td>
+                                        <td>@staff.Gender</td>
+                                        <td>@staff.Country</td>
+                                        <td>@staff.Phone</td>
+                                        <td class="col-email">@staff.Email</td>
+                                        <td>@staff.Profession</td>
+                                        <td class="col-date-created">@staff.DateArchived</td>
+                                        <td style="text-align: center;">
+                                            <div class="repo-dropdown">
+                                                <button type="button"
+                                                        class="repo-dropdown-btn"
+                                                        onclick="toggleAccountMenu(event, this)"
+                                                        aria-expanded="false"
+                                                        aria-label="Archived account options">
+                                                    <i class="bx bx-dots-vertical-rounded"></i>
+                                                </button>
+                                                <ul class="repo-dropdown-menu">
+                                                    @if (!isArchivedStaffBlacklistedForever)
+                                                    {
+                                                        <li>
+                                                            <button type="button"
+                                                                    class="dropdown-item"
+                                                                    onclick='showRestoreArchiveConfirmModal(@Html.Raw(serializedStaffEmail))'>
+                                                                <span>Restore Account</span>
+                                                            </button>
+                                                        </li>
+                                                    }
+                                                    <li>
+                                                        <button type="button"
+                                                                class="dropdown-item"
+                                                                onclick='showPermanentDeleteArchiveConfirmModal(@Html.Raw(serializedStaffEmail))'>
+                                                            <span>Delete Account</span>
+                                                        </button>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="repo-modal-actions">
+                <button type="button" class="repo-modal-btn primary" onclick="closeArchiveRepositoryModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== archive restore modals (1st & 2nd) ===================== -->
+    <div id="restoreArchiveConfirmModal" class="repo-modal-overlay top-layer" role="dialog" aria-modal="true" aria-labelledby="restoreArchiveConfirmHeading">
+        <div class="repo-modal-card">
+            <h3 id="restoreArchiveConfirmHeading" class="repo-modal-heading">Restore Account</h3>
+            <p class="repo-modal-text">Are you sure that you want to restore this account?</p>
+            <div class="repo-modal-actions">
+                <button type="button" id="btnConfirmRestoreArchive" class="repo-modal-btn primary" onclick="confirmRestoreArchivedAccount()">Yes</button>
+                <button type="button" class="repo-modal-btn" onclick="closeRestoreArchiveConfirmModal()">No</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="restoreArchiveSuccessModal" class="repo-modal-overlay top-layer" role="dialog" aria-modal="true" aria-labelledby="restoreArchiveSuccessHeading">
+        <div class="repo-modal-card">
+            <h3 id="restoreArchiveSuccessHeading" class="repo-modal-heading">Account Restored</h3>
+            <p class="repo-modal-text">This account is restored to the database.</p>
+            <div class="repo-modal-actions">
+                <button type="button" class="repo-modal-btn primary" onclick="closeRestoreArchiveSuccessModal()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== archive permanent delete modals (1st & 2nd) ===================== -->
+    <div id="permanentDeleteArchiveConfirmModal" class="repo-modal-overlay top-layer" role="dialog" aria-modal="true" aria-labelledby="permanentDeleteArchiveConfirmHeading">
+        <div class="repo-modal-card">
+            <h3 id="permanentDeleteArchiveConfirmHeading" class="repo-modal-heading">Delete Account</h3>
+            <p class="repo-modal-text">Are you sure that you want to delete this account?</p>
+            <div class="repo-modal-actions">
+                <button type="button" id="btnConfirmPermanentDeleteArchive" class="repo-modal-btn primary" onclick="confirmPermanentDeleteArchivedAccount()">Yes</button>
+                <button type="button" class="repo-modal-btn" onclick="closePermanentDeleteArchiveConfirmModal()">No</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="permanentDeleteArchiveSuccessModal" class="repo-modal-overlay top-layer" role="dialog" aria-modal="true" aria-labelledby="permanentDeleteArchiveSuccessHeading">
+        <div class="repo-modal-card">
+            <h3 id="permanentDeleteArchiveSuccessHeading" class="repo-modal-heading">Account Deleted</h3>
+            <p class="repo-modal-text">This account is permanently removed.</p>
+            <div class="repo-modal-actions">
+                <button type="button" class="repo-modal-btn primary" onclick="closePermanentDeleteArchiveSuccessModal()">OK</button>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- ===================== account verification status modal ===================== -->
+<div id="accountVerificationStatusModal" class="repo-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="accountVerificationStatusHeading">
+    <div class="repo-modal-card">
+        <h3 id="accountVerificationStatusHeading" class="repo-modal-heading">Account Verification Status</h3>
+        <div id="accountVerificationStatusModalBody">
+            @if (!pendingVerifications.Any())
+            {
+                <p id="accountVerificationStatusText" class="repo-modal-text">Currently no listed accounts.</p>
+            }
+            else
+            {
+                <div class="verification-dropdown-list" style="padding: 0 0 18px;">
+                    @foreach (var item in pendingVerifications)
+                    {
+                        var statusClass = item.IsVerified ? "status-complete" : "status-pending";
+                        var statusText = item.IsVerified ? "Verification complete." : "Pending verification.";
+                        var serializedItemEmail = JsonSerializer.Serialize(item.Email);
+
+                        <div class="verification-dropdown-item @statusClass"
+                             data-verification-email="@item.Email.Trim().ToLowerInvariant()"
+                             data-created-name="@item.Name">
+                            <button type="button"
+                                    class="verification-dropdown-toggle"
+                                    aria-expanded="false"
+                                    onclick="toggleVerificationDropdown(this, event)">
+                                <span class="verification-header-label">Verification for @item.Name</span>
+                                <i class="bx bx-chevron-down chevron-icon"></i>
+                            </button>
+                            <div class="verification-dropdown-body">
+                                <p><strong>Name:</strong> <span class="verification-body-name">@item.Name</span></p>
+                                <p><strong>Email:</strong> @item.Email</p>
+                                <p><strong>Profession:</strong> @item.Profession</p>
+                                <p>
+                                    <strong>Status:</strong> <span class="verification-status-text">@statusText</span>
+                                    <button type="button"
+                                            class="verification-finish-btn"
+                                            onclick='finishStaffVerification(@Html.Raw(serializedItemEmail))'
+                                        @(item.IsVerified ? null : "disabled")>
+                                        Finish
+                                    </button>
+                                </p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+        <div class="repo-modal-actions">
+            <button type="button" class="repo-modal-btn primary" onclick="closeAccountVerificationStatusModal()">OK</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== create staff modal (1st modal) ===================== -->
+<div id="createStaffModal"
+     class="repo-modal-overlay"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="createStaffModalHeading"
+     data-existing-emails="@existingEmailsJson"
+     data-blacklisted-emails="@blacklistedEmailsJson"
+     data-guest-emails="@guestEmailsJson">
+    <div class="repo-modal-card wide">
+        <h3 id="createStaffModalHeading" class="repo-modal-heading">Create Staff Account</h3>
+        <span id="createStaffGeneralError" class="repo-field-error" style="margin-bottom: 12px; display: none;"></span>
+
+        <div class="repo-field">
+            <label for="createStaffName">Name</label>
+            <input type="text" id="createStaffName" class="repo-input" />
+        </div>
+
+        <div class="repo-field">
+            <label>Date of Birth</label>
+            <div class="repo-grid-3">
+                <select id="createStaffDobDay" class="repo-input" aria-label="Day">
+                    <option value="">Day</option>
+                    @for (int d = 1; d <= 31; d++)
+                    {
+                        <option value="@d">@d</option>
+                    }
+                </select>
+                <select id="createStaffDobMonth" class="repo-input" aria-label="Month">
+                    <option value="">Month</option>
+                    <option value="1">January</option>
+                    <option value="2">February</option>
+                    <option value="3">March</option>
+                    <option value="4">April</option>
+                    <option value="5">May</option>
+                    <option value="6">June</option>
+                    <option value="7">July</option>
+                    <option value="8">August</option>
+                    <option value="9">September</option>
+                    <option value="10">October</option>
+                    <option value="11">November</option>
+                    <option value="12">December</option>
+                </select>
+                <select id="createStaffDobYear" class="repo-input" aria-label="Year">
+                    <option value="">Year</option>
+                    @for (int y = DateTime.Now.Year; y >= 1920; y--)
+                    {
+                        <option value="@y">@y</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="repo-field">
+            <label for="createStaffGender">Gender</label>
+            <select id="createStaffGender" class="repo-input">
+                <option value="">Select your gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+            </select>
+        </div>
+
+        <div class="repo-field">
+            <label for="createStaffCountry">Country</label>
+            <select id="createStaffCountry" class="repo-input">
+                <option value="">Select your country</option>
+                <option value="Afghanistan">Afghanistan</option>
+                <option value="Albania">Albania</option>
+                <option value="Algeria">Algeria</option>
+                <option value="Andorra">Andorra</option>
+                <option value="Angola">Angola</option>
+                <option value="Anguilla">Anguilla</option>
+                <option value="Antigua and Barbuda">Antigua and Barbuda</option>
+                <option value="Argentina">Argentina</option>
+                <option value="Armenia">Armenia</option>
+                <option value="Aruba">Aruba</option>
+                <option value="Australia">Australia</option>
+                <option value="Austria">Austria</option>
+                <option value="Azerbaijan">Azerbaijan</option>
+                <option value="Bahamas">Bahamas</option>
+                <option value="Bahrain">Bahrain</option>
+                <option value="Bangladesh">Bangladesh</option>
+                <option value="Barbados">Barbados</option>
+                <option value="Belarus">Belarus</option>
+                <option value="Belgium">Belgium</option>
+                <option value="Belize">Belize</option>
+                <option value="Benin">Benin</option>
+                <option value="Bermuda">Bermuda</option>
+                <option value="Bhutan">Bhutan</option>
+                <option value="Bolivia">Bolivia</option>
+                <option value="Bosnia and Herzegovina">Bosnia and Herzegovina</option>
+                <option value="Botswana">Botswana</option>
+                <option value="Brazil">Brazil</option>
+                <option value="Brunei">Brunei</option>
+                <option value="Bulgaria">Bulgaria</option>
+                <option value="Burkina Faso">Burkina Faso</option>
+                <option value="Burundi">Burundi</option>
+                <option value="Cambodia">Cambodia</option>
+                <option value="Cameroon">Cameroon</option>
+                <option value="Canada">Canada</option>
+                <option value="Cape Verde">Cape Verde</option>
+                <option value="Cayman Islands">Cayman Islands</option>
+                <option value="Central African Republic">Central African Republic</option>
+                <option value="Chad">Chad</option>
+                <option value="Chile">Chile</option>
+                <option value="China">China</option>
+                <option value="Colombia">Colombia</option>
+                <option value="Comoros">Comoros</option>
+                <option value="Congo">Congo</option>
+                <option value="Costa Rica">Costa Rica</option>
+                <option value="Croatia">Croatia</option>
+                <option value="Cuba">Cuba</option>
+                <option value="Cyprus">Cyprus</option>
+                <option value="Czech Republic">Czech Republic</option>
+                <option value="Denmark">Denmark</option>
+                <option value="Djibouti">Djibouti</option>
+                <option value="Dominica">Dominica</option>
+                <option value="Dominican Republic">Dominican Republic</option>
+                <option value="Ecuador">Ecuador</option>
+                <option value="Egypt">Egypt</option>
+                <option value="El Salvador">El Salvador</option>
+                <option value="Equatorial Guinea">Equatorial Guinea</option>
+                <option value="Eritrea">Eritrea</option>
+                <option value="Estonia">Estonia</option>
+                <option value="Ethiopia">Ethiopia</option>
+                <option value="Fiji">Fiji</option>
+                <option value="Finland">Finland</option>
+                <option value="France">France</option>
+                <option value="French Guiana">French Guiana</option>
+                <option value="French Polynesia">French Polynesia</option>
+                <option value="Gabon">Gabon</option>
+                <option value="Gambia">Gambia</option>
+                <option value="Georgia">Georgia</option>
+                <option value="Germany">Germany</option>
+                <option value="Ghana">Ghana</option>
+                <option value="Greece">Greece</option>
+                <option value="Grenada">Grenada</option>
+                <option value="Guadeloupe">Guadeloupe</option>
+                <option value="Guam">Guam</option>
+                <option value="Guatemala">Guatemala</option>
+                <option value="Guinea">Guinea</option>
+                <option value="Guyana">Guyana</option>
+                <option value="Haiti">Haiti</option>
+                <option value="Honduras">Honduras</option>
+                <option value="Hong Kong">Hong Kong</option>
+                <option value="Hungary">Hungary</option>
+                <option value="Iceland">Iceland</option>
+                <option value="India">India</option>
+                <option value="Indonesia">Indonesia</option>
+                <option value="Iran">Iran</option>
+                <option value="Iraq">Iraq</option>
+                <option value="Ireland">Ireland</option>
+                <option value="Israel">Israel</option>
+                <option value="Italy">Italy</option>
+                <option value="Jamaica">Jamaica</option>
+                <option value="Japan">Japan</option>
+                <option value="Jordan">Jordan</option>
+                <option value="Kazakhstan">Kazakhstan</option>
+                <option value="Kenya">Kenya</option>
+                <option value="Korea, South">Korea, South</option>
+                <option value="Kuwait">Kuwait</option>
+                <option value="Kyrgyzstan">Kyrgyzstan</option>
+                <option value="Laos">Laos</option>
+                <option value="Latvia">Latvia</option>
+                <option value="Lebanon">Lebanon</option>
+                <option value="Lesotho">Lesotho</option>
+                <option value="Liberia">Liberia</option>
+                <option value="Libya">Libya</option>
+                <option value="Liechtenstein">Liechtenstein</option>
+                <option value="Lithuania">Lithuania</option>
+                <option value="Luxembourg">Luxembourg</option>
+                <option value="Macau">Macau</option>
+                <option value="Macedonia">Macedonia</option>
+                <option value="Madagascar">Madagascar</option>
+                <option value="Malawi">Malawi</option>
+                <option value="Malaysia">Malaysia</option>
+                <option value="Maldives">Maldives</option>
+                <option value="Mali">Mali</option>
+                <option value="Malta">Malta</option>
+                <option value="Martinique">Martinique</option>
+                <option value="Mauritania">Mauritania</option>
+                <option value="Mauritius">Mauritius</option>
+                <option value="Mexico">Mexico</option>
+                <option value="Moldova">Moldova</option>
+                <option value="Monaco">Monaco</option>
+                <option value="Mongolia">Mongolia</option>
+                <option value="Montenegro">Montenegro</option>
+                <option value="Montserrat">Montserrat</option>
+                <option value="Morocco">Morocco</option>
+                <option value="Mozambique">Mozambique</option>
+                <option value="Myanmar">Myanmar</option>
+                <option value="Namibia">Namibia</option>
+                <option value="Nepal">Nepal</option>
+                <option value="Netherlands">Netherlands</option>
+                <option value="New Zealand">New Zealand</option>
+                <option value="Nicaragua">Nicaragua</option>
+                <option value="Niger">Niger</option>
+                <option value="Nigeria">Nigeria</option>
+                <option value="Norway">Norway</option>
+                <option value="Oman">Oman</option>
+                <option value="Pakistan">Pakistan</option>
+                <option value="Panama">Panama</option>
+                <option value="Papua New Guinea">Papua New Guinea</option>
+                <option value="Paraguay">Paraguay</option>
+                <option value="Peru">Peru</option>
+                <option value="Philippines">Philippines</option>
+                <option value="Poland">Poland</option>
+                <option value="Portugal">Portugal</option>
+                <option value="Puerto Rico">Puerto Rico</option>
+                <option value="Qatar">Qatar</option>
+                <option value="Romania">Romania</option>
+                <option value="Russia">Russia</option>
+                <option value="Rwanda">Rwanda</option>
+                <option value="Saudi Arabia">Saudi Arabia</option>
+                <option value="Senegal">Senegal</option>
+                <option value="Serbia">Serbia</option>
+                <option value="Seychelles">Seychelles</option>
+                <option value="Sierra Leone">Sierra Leone</option>
+                <option value="Singapore">Singapore</option>
+                <option value="Slovakia">Slovakia</option>
+                <option value="Slovenia">Slovenia</option>
+                <option value="Somalia">Somalia</option>
+                <option value="South Africa">South Africa</option>
+                <option value="Spain">Spain</option>
+                <option value="Sri Lanka">Sri Lanka</option>
+                <option value="Sudan">Sudan</option>
+                <option value="Suriname">Suriname</option>
+                <option value="Swaziland">Swaziland</option>
+                <option value="Sweden">Sweden</option>
+                <option value="Switzerland">Switzerland</option>
+                <option value="Taiwan">Taiwan</option>
+                <option value="Tajikistan">Tajikistan</option>
+                <option value="Tanzania">Tanzania</option>
+                <option value="Thailand">Thailand</option>
+                <option value="Togo">Togo</option>
+                <option value="Tonga">Tonga</option>
+                <option value="Trinidad and Tobago">Trinidad and Tobago</option>
+                <option value="Tunisia">Tunisia</option>
+                <option value="Turkey">Turkey</option>
+                <option value="Turkmenistan">Turkmenistan</option>
+                <option value="Uganda">Uganda</option>
+                <option value="Ukraine">Ukraine</option>
+                <option value="United Arab Emirates">United Arab Emirates</option>
+                <option value="United Kingdom">United Kingdom</option>
+                <option value="United States">United States</option>
+                <option value="Uruguay">Uruguay</option>
+                <option value="Uzbekistan">Uzbekistan</option>
+                <option value="Vanuatu">Vanuatu</option>
+                <option value="Venezuela">Venezuela</option>
+                <option value="Vietnam">Vietnam</option>
+                <option value="Yemen">Yemen</option>
+                <option value="Zambia">Zambia</option>
+                <option value="Zimbabwe">Zimbabwe</option>
+            </select>
+        </div>
+
+        <div class="repo-field">
+            <label for="createStaffPhoneNumber">Phone Number</label>
+            <div class="repo-phone-group">
+                <select id="createStaffCountryCode" class="repo-input country-code-select">
+                    <option value="+60">Malaysia (+60)</option>
+                    <option value="+1">United States / Canada (+1)</option>
+                    <option value="+93">Afghanistan (+93)</option>
+                    <option value="+355">Albania (+355)</option>
+                    <option value="+213">Algeria (+213)</option>
+                    <option value="+376">Andorra (+376)</option>
+                    <option value="+244">Angola (+244)</option>
+                    <option value="+1264">Anguilla (+1-264)</option>
+                    <option value="+1268">Antigua and Barbuda (+1-268)</option>
+                    <option value="+54">Argentina (+54)</option>
+                    <option value="+374">Armenia (+374)</option>
+                    <option value="+297">Aruba (+297)</option>
+                    <option value="+61">Australia (+61)</option>
+                    <option value="+43">Austria (+43)</option>
+                    <option value="+994">Azerbaijan (+994)</option>
+                    <option value="+1242">Bahamas (+1-242)</option>
+                    <option value="+973">Bahrain (+973)</option>
+                    <option value="+880">Bangladesh (+880)</option>
+                    <option value="+1246">Barbados (+1-246)</option>
+                    <option value="+375">Belarus (+375)</option>
+                    <option value="+32">Belgium (+32)</option>
+                    <option value="+501">Belize (+501)</option>
+                    <option value="+229">Benin (+229)</option>
+                    <option value="+1441">Bermuda (+1-441)</option>
+                    <option value="+975">Bhutan (+975)</option>
+                    <option value="+591">Bolivia (+591)</option>
+                    <option value="+387">Bosnia and Herzegovina (+387)</option>
+                    <option value="+267">Botswana (+267)</option>
+                    <option value="+55">Brazil (+55)</option>
+                    <option value="+673">Brunei (+673)</option>
+                    <option value="+359">Bulgaria (+359)</option>
+                    <option value="+226">Burkina Faso (+226)</option>
+                    <option value="+257">Burundi (+257)</option>
+                    <option value="+855">Cambodia (+855)</option>
+                    <option value="237">Cameroon (+237)</option>
+                    <option value="+238">Cape Verde (+238)</option>
+                    <option value="+1345">Cayman Islands (+1-345)</option>
+                    <option value="+236">Central African Republic (+236)</option>
+                    <option value="+235">Chad (+235)</option>
+                    <option value="+56">Chile (+56)</option>
+                    <option value="+86">China (+86)</option>
+                    <option value="+57">Colombia (+57)</option>
+                    <option value="+269">Comoros (+269)</option>
+                    <option value="+242">Congo (+242)</option>
+                    <option value="+506">Costa Rica (+506)</option>
+                    <option value="+385">Croatia (+385)</option>
+                    <option value="+53">Cuba (+53)</option>
+                    <option value="+357">Cyprus (+357)</option>
+                    <option value="+420">Czech Republic (+420)</option>
+                    <option value="+45">Denmark (+45)</option>
+                    <option value="+253">Djibouti (+253)</option>
+                    <option value="+1767">Dominica (+1-767)</option>
+                    <option value="+1809">Dominican Republic (+1-809)</option>
+                    <option value="+593">Ecuador (+593)</option>
+                    <option value="+20">Egypt (+20)</option>
+                    <option value="+503">El Salvador (+503)</option>
+                    <option value="+240">Equatorial Guinea (+240)</option>
+                    <option value="+291">Eritrea (+291)</option>
+                    <option value="+372">Estonia (+372)</option>
+                    <option value="+251">Ethiopia (+251)</option>
+                    <option value="+679">Fiji (+679)</option>
+                    <option value="+358">Finland (+358)</option>
+                    <option value="+33">France (+33)</option>
+                    <option value="+594">French Guiana (+594)</option>
+                    <option value="+689">French Polynesia (+689)</option>
+                    <option value="+241">Gabon (+241)</option>
+                    <option value="+220">Gambia (+220)</option>
+                    <option value="+995">Georgia (+995)</option>
+                    <option value="+49">Germany (+49)</option>
+                    <option value="+233">Ghana (+233)</option>
+                    <option value="+30">Greece (+30)</option>
+                    <option value="+1473">Grenada (+1-473)</option>
+                    <option value="+590">Guadeloupe (+590)</option>
+                    <option value="+1671">Guam (+1-671)</option>
+                    <option value="+502">Guatemala (+502)</option>
+                    <option value="+224">Guinea (+224)</option>
+                    <option value="+592">Guyana (+592)</option>
+                    <option value="+509">Haiti (+509)</option>
+                    <option value="+504">Honduras (+504)</option>
+                    <option value="+852">Hong Kong (+852)</option>
+                    <option value="+36">Hungary (+36)</option>
+                    <option value="+354">Iceland (+354)</option>
+                    <option value="+91">India (+91)</option>
+                    <option value="+62">Indonesia (+62)</option>
+                    <option value="+98">Iran (+98)</option>
+                    <option value="+964">Iraq (+964)</option>
+                    <option value="+353">Ireland (+353)</option>
+                    <option value="+972">Israel (+972)</option>
+                    <option value="+39">Italy (+39)</option>
+                    <option value="+1876">Jamaica (+1-876)</option>
+                    <option value="+81">Japan (+81)</option>
+                    <option value="+962">Jordan (+962)</option>
+                    <option value="+7">Kazakhstan (+7)</option>
+                    <option value="+254">Kenya (+254)</option>
+                    <option value="+82">Korea, South (+82)</option>
+                    <option value="+965">Kuwait (+965)</option>
+                    <option value="+996">Kyrgyzstan (+996)</option>
+                    <option value="+856">Laos (+856)</option>
+                    <option value="+371">Latvia (+371)</option>
+                    <option value="+961">Lebanon (+961)</option>
+                    <option value="+266">Lesotho (+266)</option>
+                    <option value="+231">Liberia (+231)</option>
+                    <option value="+218">Libya (+218)</option>
+                    <option value="+423">Liechtenstein (+423)</option>
+                    <option value="+370">Lithuania (+370)</option>
+                    <option value="+352">Luxembourg (+352)</option>
+                    <option value="+853">Macau (+853)</option>
+                    <option value="+389">Macedonia (+389)</option>
+                    <option value="+261">Madagascar (+261)</option>
+                    <option value="+265">Malawi (+265)</option>
+                    <option value="+960">Maldives (+960)</option>
+                    <option value="+223">Mali (+223)</option>
+                    <option value="+356">Malta (+356)</option>
+                    <option value="+596">Martinique (+596)</option>
+                    <option value="+222">Mauritania (+222)</option>
+                    <option value="+230">Mauritius (+230)</option>
+                    <option value="+52">Mexico (+52)</option>
+                    <option value="+373">Moldova (+373)</option>
+                    <option value="+377">Monaco (+377)</option>
+                    <option value="+976">Mongolia (+976)</option>
+                    <option value="+382">Montenegro (+382)</option>
+                    <option value="+1664">Montserrat (+1-664)</option>
+                    <option value="+212">Morocco (+212)</option>
+                    <option value="+258">Mozambique (+258)</option>
+                    <option value="+95">Myanmar (+95)</option>
+                    <option value="+264">Namibia (+264)</option>
+                    <option value="+977">Nepal (+977)</option>
+                    <option value="+31">Netherlands (+31)</option>
+                    <option value="+64">New Zealand (+64)</option>
+                    <option value="+505">Nicaragua (+505)</option>
+                    <option value="+227">Niger (+227)</option>
+                    <option value="+234">Nigeria (+234)</option>
+                    <option value="+47">Norway (+47)</option>
+                    <option value="+968">Oman (+968)</option>
+                    <option value="+92">Pakistan (+92)</option>
+                    <option value="+507">Panama (+507)</option>
+                    <option value="+675">Papua New Guinea (+675)</option>
+                    <option value="+595">Paraguay (+595)</option>
+                    <option value="+51">Peru (+51)</option>
+                    <option value="+63">Philippines (+63)</option>
+                    <option value="+48">Poland (+48)</option>
+                    <option value="+351">Portugal (+351)</option>
+                    <option value="+1787">Puerto Rico (+1-787)</option>
+                    <option value="+974">Qatar (+974)</option>
+                    <option value="+40">Romania (+40)</option>
+                    <option value="+7">Russia (+7)</option>
+                    <option value="+250">Rwanda (+250)</option>
+                    <option value="+966">Saudi Arabia (+966)</option>
+                    <option value="+221">Senegal (+221)</option>
+                    <option value="+381">Serbia (+381)</option>
+                    <option value="+248">Seychelles (+248)</option>
+                    <option value="+232">Sierra Leone (+232)</option>
+                    <option value="+65">Singapore (+65)</option>
+                    <option value="+421">Slovakia (+421)</option>
+                    <option value="+386">Slovenia (+386)</option>
+                    <option value="+252">Somalia (+252)</option>
+                    <option value="+27">South Africa (+27)</option>
+                    <option value="+34">Spain (+34)</option>
+                    <option value="+94">Sri Lanka (+94)</option>
+                    <option value="+249">Sudan (+249)</option>
+                    <option value="+597">Suriname (+597)</option>
+                    <option value="+268">Swaziland (+268)</option>
+                    <option value="+46">Sweden (+46)</option>
+                    <option value="+41">Switzerland (+41)</option>
+                    <option value="+886">Taiwan (+886)</option>
+                    <option value="+992">Tajikistan (+992)</option>
+                    <option value="+255">Tanzania (+255)</option>
+                    <option value="+66">Thailand (+66)</option>
+                    <option value="+228">Togo (+228)</option>
+                    <option value="+676">Tonga (+676)</option>
+                    <option value="+1868">Trinidad and Tobago (+1-868)</option>
+                    <option value="+216">Tunisia (+216)</option>
+                    <option value="+90">Turkey (+90)</option>
+                    <option value="+993">Turkmenistan (+993)</option>
+                    <option value="+256">Uganda (+256)</option>
+                    <option value="+380">Ukraine (+380)</option>
+                    <option value="+971">United Arab Emirates (+971)</option>
+                    <option value="+44">United Kingdom (+44)</option>
+                    <option value="+598">Uruguay (+598)</option>
+                    <option value="+998">Uzbekistan (+998)</option>
+                    <option value="+678">Vanuatu (+678)</option>
+                    <option value="+58">Venezuela (+58)</option>
+                    <option value="+84">Vietnam (+84)</option>
+                    <option value="+967">Yemen (+967)</option>
+                    <option value="+260">Zambia (+260)</option>
+                    <option value="+263">Zimbabwe (+263)</option>
+                </select>
+                <input type="text" id="createStaffPhoneNumber" class="repo-input phone-number-input" autocomplete="off" />
+            </div>
+            <span id="createStaffPhoneError" class="repo-field-error"></span>
+        </div>
+
+        <div class="repo-field">
+            <label for="createStaffEmail">Email</label>
+            <input type="text" id="createStaffEmail" class="repo-input" autocomplete="off" />
+            <span id="createStaffEmailError" class="repo-field-error"></span>
+        </div>
+
+        <div class="repo-field" style="margin-bottom: 22px;">
+            <label for="createStaffProfession">Profession</label>
+            <select id="createStaffProfession" class="repo-input">
+                <option value="">Select profession</option>
+                <option value="Admin">Admin</option>
+                <option value="Manager">Manager</option>
+                <option value="Supervisor">Supervisor</option>
+                <option value="Housekeeper">Housekeeper</option>
+                <option value="Technician">Technician</option>
+            </select>
+        </div>
+
+        <div class="repo-modal-actions">
+            <button type="button"
+                    id="btnSubmitCreateStaff"
+                    class="repo-modal-btn primary"
+                    onclick="submitCreateStaffAccount()"
+                    disabled>
+                Create
+            </button>
+            <button type="button" class="repo-modal-btn" onclick="closeCreateStaffModal()">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== create staff 2nd pop-up modal ===================== -->
+<div id="createStaffSuccessModal" class="repo-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="createStaffSuccessHeading">
+    <div class="repo-modal-card">
+        <h3 id="createStaffSuccessHeading" class="repo-modal-heading">Verification Link Sent</h3>
+        <p class="repo-modal-text">A verification link is being sent to the staff. You can wait for the staff to complete the remaining process on ensuring that their account are fully verified.</p>
+        <div class="repo-modal-actions">
+            <button type="button" class="repo-modal-btn primary" onclick="closeCreateStaffSuccessModal()">OK</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== modify staff modal ===================== -->
+<div id="modifyStaffModal"
+     class="repo-modal-overlay"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="modifyStaffModalHeading">
+    <div class="repo-modal-card wide">
+        <h3 id="modifyStaffModalHeading" class="repo-modal-heading">Modify Staff Profile</h3>
+        <p id="modifyStaffSuccessMessage"
+           style="display: none; color: #4ade80; font-size: 14.5px; margin: -8px 0 16px; text-align: center;">
+            The staff account information has changed successfully
+        </p>
+        <span id="modifyStaffGeneralError" class="repo-field-error" style="margin-bottom: 12px; display: none;"></span>
+
+        <div class="repo-field">
+            <label for="modifyStaffName">Name</label>
+            <input type="text" id="modifyStaffName" class="repo-input" />
+        </div>
+
+        <div class="repo-field">
+            <label>Date of Birth</label>
+            <div class="repo-grid-3">
+                <select id="modifyStaffDobDay" class="repo-input" aria-label="Day">
+                    <option value="">Day</option>
+                    @for (int d = 1; d <= 31; d++)
+                    {
+                        <option value="@d">@d</option>
+                    }
+                </select>
+                <select id="modifyStaffDobMonth" class="repo-input" aria-label="Month">
+                    <option value="">Month</option>
+                    <option value="1">January</option>
+                    <option value="2">February</option>
+                    <option value="3">March</option>
+                    <option value="4">April</option>
+                    <option value="5">May</option>
+                    <option value="6">June</option>
+                    <option value="7">July</option>
+                    <option value="8">August</option>
+                    <option value="9">September</option>
+                    <option value="10">October</option>
+                    <option value="11">November</option>
+                    <option value="12">December</option>
+                </select>
+                <select id="modifyStaffDobYear" class="repo-input" aria-label="Year">
+                    <option value="">Year</option>
+                    @for (int y = DateTime.Now.Year; y >= 1920; y--)
+                    {
+                        <option value="@y">@y</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="repo-field">
+            <label for="modifyStaffGender">Gender</label>
+            <select id="modifyStaffGender" class="repo-input">
+                <option value="">Select your gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+            </select>
+        </div>
+
+        <div class="repo-field">
+            <label for="modifyStaffCountry">Country</label>
+            <select id="modifyStaffCountry" class="repo-input">
+                <option value="">Select your country</option>
+                <option value="Afghanistan">Afghanistan</option>
+                <option value="Albania">Albania</option>
+                <option value="Algeria">Algeria</option>
+                <option value="Andorra">Andorra</option>
+                <option value="Angola">Angola</option>
+                <option value="Anguilla">Anguilla</option>
+                <option value="Antigua and Barbuda">Antigua and Barbuda</option>
+                <option value="Argentina">Argentina</option>
+                <option value="Armenia">Armenia</option>
+                <option value="Aruba">Aruba</option>
+                <option value="Australia">Australia</option>
+                <option value="Austria">Austria</option>
+                <option value="Azerbaijan">Azerbaijan</option>
+                <option value="Bahamas">Bahamas</option>
+                <option value="Bahrain">Bahrain</option>
+                <option value="Bangladesh">Bangladesh</option>
+                <option value="Barbados">Barbados</option>
+                <option value="Belarus">Belarus</option>
+                <option value="Belgium">Belgium</option>
+                <option value="Belize">Belize</option>
+                <option value="Benin">Benin</option>
+                <option value="Bermuda">Bermuda</option>
+                <option value="Bhutan">Bhutan</option>
+                <option value="Bolivia">Bolivia</option>
+                <option value="Bosnia and Herzegovina">Bosnia and Herzegovina</option>
+                <option value="Botswana">Botswana</option>
+                <option value="Brazil">Brazil</option>
+                <option value="Brunei">Brunei</option>
+                <option value="Bulgaria">Bulgaria</option>
+                <option value="Burkina Faso">Burkina Faso</option>
+                <option value="Burundi">Burundi</option>
+                <option value="Cambodia">Cambodia</option>
+                <option value="Cameroon">Cameroon</option>
+                <option value="Canada">Canada</option>
+                <option value="Cape Verde">Cape Verde</option>
+                <option value="Cayman Islands">Cayman Islands</option>
+                <option value="Central African Republic">Central African Republic</option>
+                <option value="Chad">Chad</option>
+                <option value="Chile">Chile</option>
+                <option value="China">China</option>
+                <option value="Colombia">Colombia</option>
+                <option value="Comoros">Comoros</option>
+                <option value="Congo">Congo</option>
+                <option value="Costa Rica">Costa Rica</option>
+                <option value="Croatia">Croatia</option>
+                <option value="Cuba">Cuba</option>
+                <option value="Cyprus">Cyprus</option>
+                <option value="Czech Republic">Czech Republic</option>
+                <option value="Denmark">Denmark</option>
+                <option value="Djibouti">Djibouti</option>
+                <option value="Dominica">Dominica</option>
+                <option value="Dominican Republic">Dominican Republic</option>
+                <option value="Ecuador">Ecuador</option>
+                <option value="Egypt">Egypt</option>
+                <option value="El Salvador">El Salvador</option>
+                <option value="Equatorial Guinea">Equatorial Guinea</option>
+                <option value="Eritrea">Eritrea</option>
+                <option value="Estonia">Estonia</option>
+                <option value="Ethiopia">Ethiopia</option>
+                <option value="Fiji">Fiji</option>
+                <option value="Finland">Finland</option>
+                <option value="France">France</option>
+                <option value="French Guiana">French Guiana</option>
+                <option value="French Polynesia">French Polynesia</option>
+                <option value="Gabon">Gabon</option>
+                <option value="Gambia">Gambia</option>
+                <option value="Georgia">Georgia</option>
+                <option value="Germany">Germany</option>
+                <option value="Ghana">Ghana</option>
+                <option value="Greece">Greece</option>
+                <option value="Grenada">Grenada</option>
+                <option value="Guadeloupe">Guadeloupe</option>
+                <option value="Guam">Guam</option>
+                <option value="Guatemala">Guatemala</option>
+                <option value="Guinea">Guinea</option>
+                <option value="Guyana">Guyana</option>
+                <option value="Haiti">Haiti</option>
+                <option value="Honduras">Honduras</option>
+                <option value="Hong Kong">Hong Kong</option>
+                <option value="Hungary">Hungary</option>
+                <option value="Iceland">Iceland</option>
+                <option value="India">India</option>
+                <option value="Indonesia">Indonesia</option>
+                <option value="Iran">Iran</option>
+                <option value="Iraq">Iraq</option>
+                <option value="Ireland">Ireland</option>
+                <option value="Israel">Israel</option>
+                <option value="Italy">Italy</option>
+                <option value="Jamaica">Jamaica</option>
+                <option value="Japan">Japan</option>
+                <option value="Jordan">Jordan</option>
+                <option value="Kazakhstan">Kazakhstan</option>
+                <option value="Kenya">Kenya</option>
+                <option value="Korea, South">Korea, South</option>
+                <option value="Kuwait">Kuwait</option>
+                <option value="Kyrgyzstan">Kyrgyzstan</option>
+                <option value="Laos">Laos</option>
+                <option value="Latvia">Latvia</option>
+                <option value="Lebanon">Lebanon</option>
+                <option value="Lesotho">Lesotho</option>
+                <option value="Liberia">Liberia</option>
+                <option value="Libya">Libya</option>
+                <option value="Liechtenstein">Liechtenstein</option>
+                <option value="Lithuania">Lithuania</option>
+                <option value="Luxembourg">Luxembourg</option>
+                <option value="Macau">Macau</option>
+                <option value="Macedonia">Macedonia</option>
+                <option value="Madagascar">Madagascar</option>
+                <option value="Malawi">Malawi</option>
+                <option value="Malaysia">Malaysia</option>
+                <option value="Maldives">Maldives</option>
+                <option value="Mali">Mali</option>
+                <option value="Malta">Malta</option>
+                <option value="Martinique">Martinique</option>
+                <option value="Mauritania">Mauritania</option>
+                <option value="Mauritius">Mauritius</option>
+                <option value="Mexico">Mexico</option>
+                <option value="Moldova">Moldova</option>
+                <option value="Monaco">Monaco</option>
+                <option value="Mongolia">Mongolia</option>
+                <option value="Montenegro">Montenegro</option>
+                <option value="Montserrat">Montserrat</option>
+                <option value="Morocco">Morocco</option>
+                <option value="Mozambique">Mozambique</option>
+                <option value="Myanmar">Myanmar</option>
+                <option value="Namibia">Namibia</option>
+                <option value="Nepal">Nepal</option>
+                <option value="Netherlands">Netherlands</option>
+                <option value="New Zealand">New Zealand</option>
+                <option value="Nicaragua">Nicaragua</option>
+                <option value="Niger">Niger</option>
+                <option value="Nigeria">Nigeria</option>
+                <option value="Norway">Norway</option>
+                <option value="Oman">Oman</option>
+                <option value="Pakistan">Pakistan</option>
+                <option value="Panama">Panama</option>
+                <option value="Papua New Guinea">Papua New Guinea</option>
+                <option value="Paraguay">Paraguay</option>
+                <option value="Peru">Peru</option>
+                <option value="Philippines">Philippines</option>
+                <option value="Poland">Poland</option>
+                <option value="Portugal">Portugal</option>
+                <option value="Puerto Rico">Puerto Rico</option>
+                <option value="Qatar">Qatar</option>
+                <option value="Romania">Romania</option>
+                <option value="Russia">Russia</option>
+                <option value="Rwanda">Rwanda</option>
+                <option value="Saudi Arabia">Saudi Arabia</option>
+                <option value="Senegal">Senegal</option>
+                <option value="Serbia">Serbia</option>
+                <option value="Seychelles">Seychelles</option>
+                <option value="Sierra Leone">Sierra Leone</option>
+                <option value="Singapore">Singapore</option>
+                <option value="Slovakia">Slovakia</option>
+                <option value="Slovenia">Slovenia</option>
+                <option value="Somalia">Somalia</option>
+                <option value="South Africa">South Africa</option>
+                <option value="Spain">Spain</option>
+                <option value="Sri Lanka">Sri Lanka</option>
+                <option value="Sudan">Sudan</option>
+                <option value="Suriname">Suriname</option>
+                <option value="Swaziland">Swaziland</option>
+                <option value="Sweden">Sweden</option>
+                <option value="Switzerland">Switzerland</option>
+                <option value="Taiwan">Taiwan</option>
+                <option value="Tajikistan">Tajikistan</option>
+                <option value="Tanzania">Tanzania</option>
+                <option value="Thailand">Thailand</option>
+                <option value="Togo">Togo</option>
+                <option value="Tonga">Tonga</option>
+                <option value="Trinidad and Tobago">Trinidad and Tobago</option>
+                <option value="Tunisia">Tunisia</option>
+                <option value="Turkey">Turkey</option>
+                <option value="Turkmenistan">Turkmenistan</option>
+                <option value="Uganda">Uganda</option>
+                <option value="Ukraine">Ukraine</option>
+                <option value="United Arab Emirates">United Arab Emirates</option>
+                <option value="United Kingdom">United Kingdom</option>
+                <option value="United States">United States</option>
+                <option value="Uruguay">Uruguay</option>
+                <option value="Uzbekistan">Uzbekistan</option>
+                <option value="Vanuatu">Vanuatu</option>
+                <option value="Venezuela">Venezuela</option>
+                <option value="Vietnam">Vietnam</option>
+                <option value="Yemen">Yemen</option>
+                <option value="Zambia">Zambia</option>
+                <option value="Zimbabwe">Zimbabwe</option>
+            </select>
+        </div>
+
+        <div class="repo-field">
+            <label for="modifyStaffPhoneNumber">Phone Number</label>
+            <div class="repo-phone-group">
+                <select id="modifyStaffCountryCode" class="repo-input country-code-select">
+                    <option value="+60">Malaysia (+60)</option>
+                    <option value="+1">United States / Canada (+1)</option>
+                    <option value="+93">Afghanistan (+93)</option>
+                    <option value="+355">Albania (+355)</option>
+                    <option value="+213">Algeria (+213)</option>
+                    <option value="+376">Andorra (+376)</option>
+                    <option value="+244">Angola (+244)</option>
+                    <option value="+1264">Anguilla (+1-264)</option>
+                    <option value="+1268">Antigua and Barbuda (+1-268)</option>
+                    <option value="+54">Argentina (+54)</option>
+                    <option value="+374">Armenia (+374)</option>
+                    <option value="+297">Aruba (+297)</option>
+                    <option value="+61">Australia (+61)</option>
+                    <option value="+43">Austria (+43)</option>
+                    <option value="+994">Azerbaijan (+994)</option>
+                    <option value="+1242">Bahamas (+1-242)</option>
+                    <option value="+973">Bahrain (+973)</option>
+                    <option value="+880">Bangladesh (+880)</option>
+                    <option value="+1246">Barbados (+1-246)</option>
+                    <option value="+375">Belarus (+375)</option>
+                    <option value="+32">Belgium (+32)</option>
+                    <option value="+501">Belize (+501)</option>
+                    <option value="+229">Benin (+229)</option>
+                    <option value="+1441">Bermuda (+1-441)</option>
+                    <option value="+975">Bhutan (+975)</option>
+                    <option value="+591">Bolivia (+591)</option>
+                    <option value="+387">Bosnia and Herzegovina (+387)</option>
+                    <option value="+267">Botswana (+267)</option>
+                    <option value="+55">Brazil (+55)</option>
+                    <option value="+673">Brunei (+673)</option>
+                    <option value="+359">Bulgaria (+359)</option>
+                    <option value="+226">Burkina Faso (+226)</option>
+                    <option value="+257">Burundi (+257)</option>
+                    <option value="+855">Cambodia (+855)</option>
+                    <option value="237">Cameroon (+237)</option>
+                    <option value="+238">Cape Verde (+238)</option>
+                    <option value="+1345">Cayman Islands (+1-345)</option>
+                    <option value="+236">Central African Republic (+236)</option>
+                    <option value="+235">Chad (+235)</option>
+                    <option value="+56">Chile (+56)</option>
+                    <option value="+86">China (+86)</option>
+                    <option value="+57">Colombia (+57)</option>
+                    <option value="+269">Comoros (+269)</option>
+                    <option value="+242">Congo (+242)</option>
+                    <option value="+506">Costa Rica (+506)</option>
+                    <option value="+385">Croatia (+385)</option>
+                    <option value="+53">Cuba (+53)</option>
+                    <option value="+357">Cyprus (+357)</option>
+                    <option value="+420">Czech Republic (+420)</option>
+                    <option value="+45">Denmark (+45)</option>
+                    <option value="+253">Djibouti (+253)</option>
+                    <option value="+1767">Dominica (+1-767)</option>
+                    <option value="+1809">Dominican Republic (+1-809)</option>
+                    <option value="+593">Ecuador (+593)</option>
+                    <option value="+20">Egypt (+20)</option>
+                    <option value="+503">El Salvador (+503)</option>
+                    <option value="+240">Equatorial Guinea (+240)</option>
+                    <option value="+291">Eritrea (+291)</option>
+                    <option value="+372">Estonia (+372)</option>
+                    <option value="+251">Ethiopia (+251)</option>
+                    <option value="+679">Fiji (+679)</option>
+                    <option value="+358">Finland (+358)</option>
+                    <option value="+33">France (+33)</option>
+                    <option value="+594">French Guiana (+594)</option>
+                    <option value="+689">French Polynesia (+689)</option>
+                    <option value="+241">Gabon (+241)</option>
+                    <option value="+220">Gambia (+220)</option>
+                    <option value="+995">Georgia (+995)</option>
+                    <option value="+49">Germany (+49)</option>
+                    <option value="+233">Ghana (+233)</option>
+                    <option value="+30">Greece (+30)</option>
+                    <option value="+1473">Grenada (+1-473)</option>
+                    <option value="+590">Guadeloupe (+590)</option>
+                    <option value="+1671">Guam (+1-671)</option>
+                    <option value="+502">Guatemala (+502)</option>
+                    <option value="+224">Guinea (+224)</option>
+                    <option value="+592">Guyana (+592)</option>
+                    <option value="+509">Haiti (+509)</option>
+                    <option value="+504">Honduras (+504)</option>
+                    <option value="+852">Hong Kong (+852)</option>
+                    <option value="+36">Hungary (+36)</option>
+                    <option value="+354">Iceland (+354)</option>
+                    <option value="+91">India (+91)</option>
+                    <option value="+62">Indonesia (+62)</option>
+                    <option value="+98">Iran (+98)</option>
+                    <option value="+964">Iraq (+964)</option>
+                    <option value="+353">Ireland (+353)</option>
+                    <option value="+972">Israel (+972)</option>
+                    <option value="+39">Italy (+39)</option>
+                    <option value="+1876">Jamaica (+1-876)</option>
+                    <option value="+81">Japan (+81)</option>
+                    <option value="+962">Jordan (+962)</option>
+                    <option value="+7">Kazakhstan (+7)</option>
+                    <option value="+254">Kenya (+254)</option>
+                    <option value="+82">Korea, South (+82)</option>
+                    <option value="+965">Kuwait (+965)</option>
+                    <option value="+996">Kyrgyzstan (+996)</option>
+                    <option value="+856">Laos (+856)</option>
+                    <option value="+371">Latvia (+371)</option>
+                    <option value="+961">Lebanon (+961)</option>
+                    <option value="+266">Lesotho (+266)</option>
+                    <option value="+231">Liberia (+231)</option>
+                    <option value="+218">Libya (+218)</option>
+                    <option value="+423">Liechtenstein (+423)</option>
+                    <option value="+370">Lithuania (+370)</option>
+                    <option value="+352">Luxembourg (+352)</option>
+                    <option value="+853">Macau (+853)</option>
+                    <option value="+389">Macedonia (+389)</option>
+                    <option value="+261">Madagascar (+261)</option>
+                    <option value="+265">Malawi (+265)</option>
+                    <option value="+960">Maldives (+960)</option>
+                    <option value="+223">Mali (+223)</option>
+                    <option value="+356">Malta (+356)</option>
+                    <option value="+596">Martinique (+596)</option>
+                    <option value="+222">Mauritania (+222)</option>
+                    <option value="+230">Mauritius (+230)</option>
+                    <option value="+52">Mexico (+52)</option>
+                    <option value="+373">Moldova (+373)</option>
+                    <option value="+377">Monaco (+377)</option>
+                    <option value="+976">Mongolia (+976)</option>
+                    <option value="+382">Montenegro (+382)</option>
+                    <option value="+1664">Montserrat (+1-664)</option>
+                    <option value="+212">Morocco (+212)</option>
+                    <option value="+258">Mozambique (+258)</option>
+                    <option value="+95">Myanmar (+95)</option>
+                    <option value="+264">Namibia (+264)</option>
+                    <option value="+977">Nepal (+977)</option>
+                    <option value="+31">Netherlands (+31)</option>
+                    <option value="+64">New Zealand (+64)</option>
+                    <option value="+505">Nicaragua (+505)</option>
+                    <option value="+227">Niger (+227)</option>
+                    <option value="+234">Nigeria (+234)</option>
+                    <option value="+47">Norway (+47)</option>
+                    <option value="+968">Oman (+968)</option>
+                    <option value="+92">Pakistan (+92)</option>
+                    <option value="+507">Panama (+507)</option>
+                    <option value="+675">Papua New Guinea (+675)</option>
+                    <option value="+595">Paraguay (+595)</option>
+                    <option value="+51">Peru (+51)</option>
+                    <option value="+63">Philippines (+63)</option>
+                    <option value="+48">Poland (+48)</option>
+                    <option value="+351">Portugal (+351)</option>
+                    <option value="+1787">Puerto Rico (+1-787)</option>
+                    <option value="+974">Qatar (+974)</option>
+                    <option value="+40">Romania (+40)</option>
+                    <option value="+7">Russia (+7)</option>
+                    <option value="+250">Rwanda (+250)</option>
+                    <option value="+966">Saudi Arabia (+966)</option>
+                    <option value="+221">Senegal (+221)</option>
+                    <option value="+381">Serbia (+381)</option>
+                    <option value="+248">Seychelles (+248)</option>
+                    <option value="+232">Sierra Leone (+232)</option>
+                    <option value="+65">Singapore (+65)</option>
+                    <option value="+421">Slovakia (+421)</option>
+                    <option value="+386">Slovenia (+386)</option>
+                    <option value="+252">Somalia (+252)</option>
+                    <option value="+27">South Africa (+27)</option>
+                    <option value="+34">Spain (+34)</option>
+                    <option value="+94">Sri Lanka (+94)</option>
+                    <option value="+249">Sudan (+249)</option>
+                    <option value="+597">Suriname (+597)</option>
+                    <option value="+268">Swaziland (+268)</option>
+                    <option value="+46">Sweden (+46)</option>
+                    <option value="+41">Switzerland (+41)</option>
+                    <option value="+886">Taiwan (+886)</option>
+                    <option value="+992">Tajikistan (+992)</option>
+                    <option value="+255">Tanzania (+255)</option>
+                    <option value="+66">Thailand (+66)</option>
+                    <option value="+228">Togo (+228)</option>
+                    <option value="+676">Tonga (+676)</option>
+                    <option value="+1868">Trinidad and Tobago (+1-868)</option>
+                    <option value="+216">Tunisia (+216)</option>
+                    <option value="+90">Turkey (+90)</option>
+                    <option value="+993">Turkmenistan (+993)</option>
+                    <option value="+256">Uganda (+256)</option>
+                    <option value="+380">Ukraine (+380)</option>
+                    <option value="+971">United Arab Emirates (+971)</option>
+                    <option value="+44">United Kingdom (+44)</option>
+                    <option value="+598">Uruguay (+598)</option>
+                    <option value="+998">Uzbekistan (+998)</option>
+                    <option value="+678">Vanuatu (+678)</option>
+                    <option value="+58">Venezuela (+58)</option>
+                    <option value="+84">Vietnam (+84)</option>
+                    <option value="+967">Yemen (+967)</option>
+                    <option value="+260">Zambia (+260)</option>
+                    <option value="+263">Zimbabwe (+263)</option>
+                </select>
+                <input type="text" id="modifyStaffPhoneNumber" class="repo-input phone-number-input" autocomplete="off" />
+            </div>
+            <span id="modifyStaffPhoneError" class="repo-field-error"></span>
+        </div>
+
+        <div class="repo-field">
+            <label for="modifyStaffEmail">Email</label>
+            <input type="text"
+                   id="modifyStaffEmail"
+                   class="repo-input"
+                   readonly
+                   disabled
+                   style="opacity: 0.65; cursor: not-allowed;"
+                   autocomplete="off" />
+        </div>
+
+        <div class="repo-field" style="margin-bottom: 22px;">
+            <label for="modifyStaffProfession">Profession</label>
+            <select id="modifyStaffProfession" class="repo-input">
+                <option value="">Select profession</option>
+                <option value="Admin">Admin</option>
+                <option value="Manager">Manager</option>
+                <option value="Supervisor">Supervisor</option>
+                <option value="Housekeeper">Housekeeper</option>
+                <option value="Technician">Technician</option>
+            </select>
+        </div>
+
+        <div class="repo-modal-actions">
+            <button type="button"
+                    id="btnSubmitModifyStaff"
+                    class="repo-modal-btn primary"
+                    onclick="submitModifyStaffAccount()"
+                    disabled>
+                Modify
+            </button>
+            <button type="button" class="repo-modal-btn" onclick="closeModifyStaffModal()">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== activation requests modals ===================== -->
 <div id="activationRequestsModal" class="staff-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="activationRequestsModalHeading">
     <div class="staff-modal-card" style="max-width: 520px;">
         <h3 id="activationRequestsModalHeading" class="staff-modal-heading">Activation Requests</h3>
@@ -581,7 +2200,6 @@
     </div>
 </div>
 
-<!-- 2nd pop-up modal: Generate 6-numbered code -->
 <div id="generateActivationCodeModal" class="staff-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="generateActivationCodeHeading">
     <div class="staff-modal-card">
         <h3 id="generateActivationCodeHeading" class="staff-modal-heading">Activation Code</h3>
@@ -605,7 +2223,6 @@
     </div>
 </div>
 
-<!-- 3rd pop-up modal: Wait for process to be completed -->
 <div id="activationCodeSentModal" class="staff-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="activationCodeSentHeading">
     <div class="staff-modal-card">
         <h3 id="activationCodeSentHeading" class="staff-modal-heading">Code Sent</h3>
@@ -613,11 +2230,10 @@
     </div>
 </div>
 
-<!-- 4th pop-up modal: Staff register process completed -->
 <div id="activationProcessCompletedModal" class="staff-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="activationProcessCompletedHeading">
     <div class="staff-modal-card">
         <h3 id="activationProcessCompletedHeading" class="staff-modal-heading">Process Completed</h3>
-        <p class="staff-modal-text">The staff register process is completed.</p>
+        <p id="activationProcessCompletedText" class="staff-modal-text">The staff register process is completed.</p>
         <div class="staff-modal-actions">
             <button type="button" class="staff-modal-btn primary" onclick="closeActivationProcessCompletedModal()">OK</button>
         </div>
@@ -627,8 +2243,8 @@
 <!-- ===================== existing account management modals ===================== -->
 <div id="deleteConfirmModal" class="repo-modal-overlay">
     <div class="repo-modal-card">
-        <h3 class="repo-modal-heading">Delete Account</h3>
-        <p class="repo-modal-text">Are you sure you want to permanently delete this account?</p>
+        <h3 class="repo-modal-heading">Archive Account</h3>
+        <p class="repo-modal-text">Are you sure you want to archive this account?</p>
         <div class="repo-modal-actions">
             <button type="button" id="btnConfirmDelete" class="repo-modal-btn primary" onclick="confirmDeleteAccount()">Yes</button>
             <button type="button" class="repo-modal-btn" onclick="closeDeleteConfirmModal()">No</button>
@@ -638,8 +2254,8 @@
 
 <div id="deleteSuccessModal" class="repo-modal-overlay">
     <div class="repo-modal-card">
-        <h3 class="repo-modal-heading">Account Deleted</h3>
-        <p class="repo-modal-text">This account is permanently removed from the database.</p>
+        <h3 class="repo-modal-heading">Account Archived</h3>
+        <p class="repo-modal-text">This account is archived from the database.</p>
         <div class="repo-modal-actions">
             <button type="button" class="repo-modal-btn primary" onclick="closeDeleteSuccessModal()">OK</button>
         </div>
@@ -801,22 +2417,1175 @@
 
 @section Scripts {
     <script>
+        const hasSelectedRolePage = @hasSelectedRole.ToString().ToLowerInvariant();
+        const isGuestSectionPage = @isGuestSection.ToString().ToLowerInvariant();
+        const currentSectionRole = @Html.Raw(JsonSerializer.Serialize(selectedRole ?? ""));
+
         let pendingDeleteUserEmail = null;
+        let pendingDeleteDisplayId = null;
+        let pendingRestoreArchiveEmail = null;
+        let pendingPermanentDeleteArchiveEmail = null;
         let pendingBlacklistUserEmail = null;
         let pendingUnblockUserEmail = null;
         let activeDropdownMenu = null;
         let activeDropdownAnchor = null;
+
+        // Archive Repository column sort state: { field: string | null, direction: 'asc' | 'desc' | '' }
+        let archiveSortState = { field: null, direction: "" };
+
+        // Modify staff state
+        let modifyStaffHasSavedChanges = false;
 
         // Activation requests state
         let cachedActivationRequests = [];
         let acknowledgedRequestIds = new Set();
         let activeActivationRequestId = null;
         let waitingCompletionRequestId = null;
+        let waitingCompletionRequestType = null;
+        let lastVerificationStatusesJson = null;
+        let isPageScrolling = false;
+        let pageScrollTimer = null;
+
+        const CREATED_STAFF_NAMES_STORAGE_KEY = "vier_created_staff_names";
 
         const blacklistMonthNames = [
             "January", "February", "March", "April", "May", "June",
             "July", "August", "September", "October", "November", "December"
         ];
+
+        // ===================== ARCHIVE REPOSITORY MODAL & FILTERS =====================
+        function updateArchiveSortHeaderIndicators() {
+            document.querySelectorAll(".archive-table thead th.archive-sortable-th").forEach(th => {
+                const indicator = th.querySelector(".sort-indicator");
+                if (!indicator) return;
+                const field = th.getAttribute("data-sort-field");
+                if (field && field === archiveSortState.field && archiveSortState.direction) {
+                    indicator.textContent = archiveSortState.direction === "asc" ? "▲" : "▼";
+                } else {
+                    indicator.textContent = "";
+                }
+            });
+        }
+
+        function cycleArchiveColumnSort(field) {
+            if (!field) return;
+            if (archiveSortState.field !== field) {
+                archiveSortState = { field: field, direction: "asc" };
+            } else if (archiveSortState.direction === "asc") {
+                archiveSortState = { field: field, direction: "desc" };
+            } else if (archiveSortState.direction === "desc") {
+                archiveSortState = { field: null, direction: "" };
+            } else {
+                archiveSortState = { field: field, direction: "asc" };
+            }
+            updateArchiveSortHeaderIndicators();
+            applyArchiveRepositoryFilters();
+        }
+
+        function openArchiveRepositoryModal() {
+            if (!hasSelectedRolePage) return;
+            closeAllAccountMenus();
+            const modal = document.getElementById("archiveRepositoryModal");
+            if (!modal) return;
+            const searchInput = document.getElementById("archiveRepositorySearchInput");
+            if (searchInput) {
+                searchInput.value = "";
+            }
+            archiveSortState = { field: null, direction: "" };
+            updateArchiveSortHeaderIndicators();
+            applyArchiveRepositoryFilters();
+            modal.style.display = "flex";
+        }
+
+        function closeArchiveRepositoryModal() {
+            closeAllAccountMenus();
+            const modal = document.getElementById("archiveRepositoryModal");
+            if (modal) modal.style.display = "none";
+        }
+
+        function appendArchivedAccountRow(record, idField) {
+            if (!hasSelectedRolePage || !record) return;
+            const accountId = String(record[idField] || "").trim();
+            if (!accountId) return;
+
+            const tbody = document.getElementById("archiveRepositoryTableBody");
+            if (!tbody) return;
+
+            const emptyRow = document.getElementById("archiveEmptyRow");
+            if (emptyRow) emptyRow.remove();
+
+            const noMatchRow = document.getElementById("archiveNoMatchRow");
+            if (noMatchRow) noMatchRow.remove();
+
+            const nextOriginalIndex = tbody.querySelectorAll("tr.archive-data-row").length;
+            const serializedEmail = JSON.stringify(record.email || "");
+            const normalizedEmail = escapeHtml(String(record.email || "").trim().toLowerCase());
+            const blacklistedClass = record.isBlacklisted ? " blacklisted-row" : "";
+            const isBlacklistedForever = Boolean(record.isBlacklisted && record.isBlacklistedForever);
+            const professionCellHtml = isGuestSectionPage
+                ? ""
+                : `<td>${escapeHtml(record.profession || "")}</td>`;
+            const restoreMenuItemHtml = isBlacklistedForever
+                ? ""
+                : `<li>
+                                       <button type="button"
+                                               class="dropdown-item"
+                                               onclick='showRestoreArchiveConfirmModal(${serializedEmail})'>
+                                           <span>Restore Account</span>
+                                       </button>
+                                   </li>`;
+
+            const rowHtml = `
+                                <tr class="archive-data-row${blacklistedClass}"
+                                    data-archive-email="${normalizedEmail}"
+                                    data-original-index="${nextOriginalIndex}">
+                                    <td><strong>${escapeHtml(accountId)}</strong></td>
+                                    <td>${escapeHtml(record.name)}</td>
+                                    <td>${escapeHtml(record.dateOfBirth)}</td>
+                                    <td>${escapeHtml(record.gender)}</td>
+                                    <td>${escapeHtml(record.country)}</td>
+                                    <td>${escapeHtml(record.phone)}</td>
+                                    <td class="col-email">${escapeHtml(record.email)}</td>
+                                    ${professionCellHtml}
+                                    <td class="col-date-created">${escapeHtml(record.dateArchived)}</td>
+                                    <td style="text-align: center;">
+                                        <div class="repo-dropdown">
+                                            <button type="button"
+                                                    class="repo-dropdown-btn"
+                                                    onclick="toggleAccountMenu(event, this)"
+                                                    aria-expanded="false"
+                                                    aria-label="Archived account options">
+                                                <i class="bx bx-dots-vertical-rounded"></i>
+                                            </button>
+                                            <ul class="repo-dropdown-menu">
+                                                ${restoreMenuItemHtml}
+                                                <li>
+                                                    <button type="button"
+                                                            class="dropdown-item"
+                                                            onclick='showPermanentDeleteArchiveConfirmModal(${serializedEmail})'>
+                                                        <span>Delete Account</span>
+                                                    </button>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+            tbody.insertAdjacentHTML("beforeend", rowHtml);
+            applyArchiveRepositoryFilters();
+        }
+
+        function parseArchiveDobTimestamp(dobText) {
+            const text = String(dobText || "").trim();
+            if (!text || text === "-") return null;
+            const parts = text.split("/");
+            if (parts.length !== 3) return null;
+            const day = parseInt(parts[0], 10);
+            const month = parseInt(parts[1], 10);
+            const year = parseInt(parts[2], 10);
+            if (isNaN(day) || isNaN(month) || isNaN(year)) return null;
+            return new Date(year, month - 1, day).getTime();
+        }
+
+        function parseArchiveDateTimeTimestamp(dtText) {
+            const text = String(dtText || "").trim();
+            if (!text || text === "-") return null;
+            const match = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})\s*(a\.m\.|p\.m\.|am|pm)$/i);
+            if (!match) return null;
+
+            const day = parseInt(match[1], 10);
+            const month = parseInt(match[2], 10);
+            const year = parseInt(match[3], 10);
+            let hour = parseInt(match[4], 10);
+            const minute = parseInt(match[5], 10);
+            const period = match[6].toLowerCase();
+
+            if (period === "p.m." || period === "pm") {
+                if (hour !== 12) hour += 12;
+            } else if (period === "a.m." || period === "am") {
+                if (hour === 12) hour = 0;
+            }
+
+            return new Date(year, month - 1, day, hour, minute, 0).getTime();
+        }
+
+        function parseArchivePhoneCountryFormat(phoneText) {
+            const text = String(phoneText || "").trim();
+            if (!text || text === "-") {
+                return { countryCode: Number.MAX_SAFE_INTEGER, subscriber: "", raw: "" };
+            }
+
+            const match = text.match(/^\+?(\d+)\s*(.*)$/);
+            if (match) {
+                const countryCode = parseInt(match[1], 10);
+                const subscriber = (match[2] || "").replace(/\s+/g, "");
+                return {
+                    countryCode: isNaN(countryCode) ? Number.MAX_SAFE_INTEGER : countryCode,
+                    subscriber: subscriber,
+                    raw: text
+                };
+            }
+
+            return { countryCode: Number.MAX_SAFE_INTEGER, subscriber: text, raw: text };
+        }
+
+        function compareNullableValues(valA, valB, direction) {
+            const emptyA = valA === null || valA === undefined || valA === "" || valA === "-";
+            const emptyB = valB === null || valB === undefined || valB === "" || valB === "-";
+            if (emptyA && emptyB) return 0;
+            if (emptyA) return 1;
+            if (emptyB) return -1;
+
+            let cmp = 0;
+            if (typeof valA === "number" && typeof valB === "number") {
+                cmp = valA - valB;
+            } else {
+                cmp = String(valA).localeCompare(String(valB), undefined, { sensitivity: "base", numeric: true });
+            }
+            return direction === "desc" ? -cmp : cmp;
+        }
+
+        function compareArchiveRows(rowA, rowB, sortKey) {
+            if (!sortKey) {
+                const idxA = parseInt(rowA.getAttribute("data-original-index") || "0", 10);
+                const idxB = parseInt(rowB.getAttribute("data-original-index") || "0", 10);
+                return idxA - idxB;
+            }
+
+            const lastDash = sortKey.lastIndexOf("-");
+            const field = sortKey.substring(0, lastDash);
+            const direction = sortKey.substring(lastDash + 1);
+            const archivedCellIndex = isGuestSectionPage ? 7 : 8;
+
+            const cellText = (row, index) =>
+                row.cells[index] ? row.cells[index].textContent.trim() : "";
+
+            switch (field) {
+                case "id":
+                    return compareNullableValues(cellText(rowA, 0), cellText(rowB, 0), direction);
+                case "name":
+                    return compareNullableValues(cellText(rowA, 1), cellText(rowB, 1), direction);
+                case "dob":
+                    return compareNullableValues(
+                        parseArchiveDobTimestamp(cellText(rowA, 2)),
+                        parseArchiveDobTimestamp(cellText(rowB, 2)),
+                        direction
+                    );
+                case "gender":
+                    return compareNullableValues(cellText(rowA, 3), cellText(rowB, 3), direction);
+                case "country":
+                    return compareNullableValues(cellText(rowA, 4), cellText(rowB, 4), direction);
+                case "phone": {
+                    const pA = parseArchivePhoneCountryFormat(cellText(rowA, 5));
+                    const pB = parseArchivePhoneCountryFormat(cellText(rowB, 5));
+                    if (pA.countryCode !== pB.countryCode) {
+                        const codeCmp = pA.countryCode - pB.countryCode;
+                        return direction === "desc" ? -codeCmp : codeCmp;
+                    }
+                    return compareNullableValues(pA.subscriber, pB.subscriber, direction);
+                }
+                case "email":
+                    return compareNullableValues(cellText(rowA, 6), cellText(rowB, 6), direction);
+                case "profession":
+                    return isGuestSectionPage
+                        ? 0
+                        : compareNullableValues(cellText(rowA, 7), cellText(rowB, 7), direction);
+                case "archived":
+                    return compareNullableValues(
+                        parseArchiveDateTimeTimestamp(cellText(rowA, archivedCellIndex)),
+                        parseArchiveDateTimeTimestamp(cellText(rowB, archivedCellIndex)),
+                        direction
+                    );
+                default:
+                    return 0;
+            }
+        }
+
+        function applyArchiveRepositoryFilters() {
+            const searchInput = document.getElementById("archiveRepositorySearchInput");
+            const tbody = document.getElementById("archiveRepositoryTableBody");
+            if (!tbody) return;
+
+            const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
+            const sortKey = (archiveSortState.field && archiveSortState.direction)
+                ? `${archiveSortState.field}-${archiveSortState.direction}`
+                : "";
+            const colSpan = isGuestSectionPage ? 9 : 10;
+
+            const dataRows = Array.from(tbody.querySelectorAll("tr.archive-data-row"));
+
+            const existingNoMatch = document.getElementById("archiveNoMatchRow");
+            if (existingNoMatch) existingNoMatch.remove();
+
+            if (dataRows.length === 0) {
+                if (!document.getElementById("archiveEmptyRow")) {
+                    tbody.innerHTML = `<tr id="archiveEmptyRow"><td colspan="${colSpan}" class="repo-empty-cell">No archived accounts found.</td></tr>`;
+                }
+                return;
+            }
+
+            dataRows.sort((a, b) => compareArchiveRows(a, b, sortKey));
+            dataRows.forEach(row => tbody.appendChild(row));
+
+            let visibleCount = 0;
+            dataRows.forEach(row => {
+                const rowText = (row.textContent || "").toLowerCase();
+                const isMatch = query === "" || rowText.includes(query);
+
+                row.style.display = isMatch ? "" : "none";
+                if (isMatch) visibleCount++;
+            });
+
+            if (visibleCount === 0) {
+                const noMatchMsg = isGuestSectionPage
+                    ? "No matching archived guest accounts found."
+                    : "No matching archived staff accounts found.";
+                tbody.insertAdjacentHTML(
+                    "beforeend",
+                    `<tr id="archiveNoMatchRow"><td colspan="${colSpan}" class="repo-empty-cell">${noMatchMsg}</td></tr>`
+                );
+            }
+        }
+
+        function filterArchiveRepositoryRows() {
+            applyArchiveRepositoryFilters();
+        }
+
+        // ===================== ARCHIVE RESTORE & PERMANENT DELETE MODALS =====================
+        function showRestoreArchiveConfirmModal(email) {
+            closeAllAccountMenus();
+            pendingRestoreArchiveEmail = email;
+            const modal = document.getElementById("restoreArchiveConfirmModal");
+            if (modal) modal.style.display = "flex";
+        }
+
+        function closeRestoreArchiveConfirmModal() {
+            pendingRestoreArchiveEmail = null;
+            const modal = document.getElementById("restoreArchiveConfirmModal");
+            if (modal) modal.style.display = "none";
+        }
+
+        async function confirmRestoreArchivedAccount() {
+            if (!pendingRestoreArchiveEmail) return;
+
+            const btnYes = document.getElementById("btnConfirmRestoreArchive");
+            btnYes.disabled = true;
+
+            const restoreUrl = isGuestSectionPage
+                ? "@Url.Action("RestoreArchivedGuest", "Admin")"
+                : "@Url.Action("RestoreArchivedStaff", "Admin")";
+
+            try {
+                const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+                const token = tokenInput ? tokenInput.value : "";
+
+                const params = new URLSearchParams();
+                params.append("email", pendingRestoreArchiveEmail);
+
+                const response = await fetch(restoreUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        "RequestVerificationToken": token
+                    },
+                    body: params.toString()
+                });
+
+                if (response.ok) {
+                    closeRestoreArchiveConfirmModal();
+                    const successModal = document.getElementById("restoreArchiveSuccessModal");
+                    if (successModal) successModal.style.display = "flex";
+                } else {
+                    const err = await response.json().catch(() => null);
+                    alert(err?.message || "Unable to restore this account.");
+                }
+            } finally {
+                btnYes.disabled = false;
+            }
+        }
+
+        function closeRestoreArchiveSuccessModal() {
+            const modal = document.getElementById("restoreArchiveSuccessModal");
+            if (modal) modal.style.display = "none";
+            window.location.reload();
+        }
+
+        function showPermanentDeleteArchiveConfirmModal(email) {
+            closeAllAccountMenus();
+            pendingPermanentDeleteArchiveEmail = email;
+            const modal = document.getElementById("permanentDeleteArchiveConfirmModal");
+            if (modal) modal.style.display = "flex";
+        }
+
+        function closePermanentDeleteArchiveConfirmModal() {
+            pendingPermanentDeleteArchiveEmail = null;
+            const modal = document.getElementById("permanentDeleteArchiveConfirmModal");
+            if (modal) modal.style.display = "none";
+        }
+
+        function removeArchivedAccountRowFromDom(email) {
+            const tbody = document.getElementById("archiveRepositoryTableBody");
+            if (!tbody || !email) return;
+
+            const normalized = String(email).trim().toLowerCase();
+            let targetRow = tbody.querySelector(`tr.archive-data-row[data-archive-email="${CSS.escape(normalized)}"]`);
+
+            if (!targetRow) {
+                targetRow = Array.from(tbody.querySelectorAll("tr.archive-data-row")).find(row => {
+                    const emailCell = row.querySelector(".col-email");
+                    return emailCell && emailCell.textContent.trim().toLowerCase() === normalized;
+                });
+            }
+
+            if (targetRow) {
+                targetRow.remove();
+            }
+
+            const createStaffModal = document.getElementById("createStaffModal");
+            if (createStaffModal) {
+                try {
+                    const existing = JSON.parse(createStaffModal.dataset.existingEmails || "[]")
+                        .filter(e => String(e).toLowerCase() !== normalized);
+                    createStaffModal.dataset.existingEmails = JSON.stringify(existing);
+
+                    const guests = JSON.parse(createStaffModal.dataset.guestEmails || "[]")
+                        .filter(e => String(e).toLowerCase() !== normalized);
+                    createStaffModal.dataset.guestEmails = JSON.stringify(guests);
+                } catch { }
+            }
+
+            applyArchiveRepositoryFilters();
+        }
+
+        async function confirmPermanentDeleteArchivedAccount() {
+            if (!pendingPermanentDeleteArchiveEmail) return;
+
+            const emailToDelete = pendingPermanentDeleteArchiveEmail;
+            const btnYes = document.getElementById("btnConfirmPermanentDeleteArchive");
+            btnYes.disabled = true;
+
+            const deleteUrl = isGuestSectionPage
+                ? "@Url.Action("DeleteArchivedGuest", "Admin")"
+                : "@Url.Action("DeleteArchivedStaff", "Admin")";
+
+            try {
+                const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+                const token = tokenInput ? tokenInput.value : "";
+
+                const params = new URLSearchParams();
+                params.append("email", emailToDelete);
+
+                const response = await fetch(deleteUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        "RequestVerificationToken": token
+                    },
+                    body: params.toString()
+                });
+
+                if (response.ok) {
+                    closePermanentDeleteArchiveConfirmModal();
+                    removeArchivedAccountRowFromDom(emailToDelete);
+                    const successModal = document.getElementById("permanentDeleteArchiveSuccessModal");
+                    if (successModal) successModal.style.display = "flex";
+                } else {
+                    const err = await response.json().catch(() => null);
+                    alert(err?.message || "Unable to delete this account.");
+                }
+            } finally {
+                btnYes.disabled = false;
+            }
+        }
+
+        function closePermanentDeleteArchiveSuccessModal() {
+            const modal = document.getElementById("permanentDeleteArchiveSuccessModal");
+            if (modal) modal.style.display = "none";
+        }
+
+        function getCreatedStaffNamesMap() {
+            try {
+                const raw = localStorage.getItem(CREATED_STAFF_NAMES_STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : {};
+                return parsed && typeof parsed === "object" ? parsed : {};
+            } catch {
+                return {};
+            }
+        }
+
+        function saveCreatedStaffName(email, name) {
+            const normalizedEmail = String(email || "").trim().toLowerCase();
+            const trimmedName = String(name || "").trim();
+            if (!normalizedEmail || !trimmedName) return;
+
+            try {
+                const map = getCreatedStaffNamesMap();
+                map[normalizedEmail] = trimmedName;
+                localStorage.setItem(CREATED_STAFF_NAMES_STORAGE_KEY, JSON.stringify(map));
+            } catch { }
+        }
+
+        function removeCreatedStaffName(email) {
+            const normalizedEmail = String(email || "").trim().toLowerCase();
+            if (!normalizedEmail) return;
+
+            try {
+                const map = getCreatedStaffNamesMap();
+                if (Object.prototype.hasOwnProperty.call(map, normalizedEmail)) {
+                    delete map[normalizedEmail];
+                    localStorage.setItem(CREATED_STAFF_NAMES_STORAGE_KEY, JSON.stringify(map));
+                }
+            } catch { }
+        }
+
+        function getLockedCreatedStaffName(email, fallbackName) {
+            const normalizedEmail = String(email || "").trim().toLowerCase();
+            const map = getCreatedStaffNamesMap();
+            if (normalizedEmail && Object.prototype.hasOwnProperty.call(map, normalizedEmail) && map[normalizedEmail]) {
+                return map[normalizedEmail];
+            }
+            return String(fallbackName || "").trim();
+        }
+
+        function applyLockedNamesToExistingVerificationDom() {
+            const map = getCreatedStaffNamesMap();
+            document.querySelectorAll(".verification-dropdown-item[data-verification-email]").forEach(item => {
+                const email = (item.getAttribute("data-verification-email") || "").trim().toLowerCase();
+                if (!email) return;
+
+                if (!Object.prototype.hasOwnProperty.call(map, email)) {
+                    const initialName = (item.getAttribute("data-created-name") || "").trim();
+                    if (initialName) {
+                        saveCreatedStaffName(email, initialName);
+                        map[email] = initialName;
+                    }
+                }
+
+                const lockedName = map[email];
+                if (lockedName) {
+                    const headerLabel = item.querySelector(".verification-header-label");
+                    if (headerLabel) {
+                        headerLabel.textContent = `Verification for ${lockedName}`;
+                    }
+                    const bodyName = item.querySelector(".verification-body-name");
+                    if (bodyName) {
+                        bodyName.textContent = lockedName;
+                    }
+                }
+            });
+        }
+
+        function markPageScrolling() {
+            isPageScrolling = true;
+            if (pageScrollTimer) clearTimeout(pageScrollTimer);
+            pageScrollTimer = setTimeout(function() {
+                isPageScrolling = false;
+            }, 180);
+        }
+
+        // ===================== ACCOUNT VERIFICATION STATUS DROPDOWN & MODAL =====================
+        function toggleVerificationDropdown(button, event) {
+            if (event) {
+                event.stopPropagation();
+            }
+            if (isPageScrolling) return;
+
+            const item = button.closest(".verification-dropdown-item");
+            if (!item) return;
+            const body = item.querySelector(".verification-dropdown-body");
+            if (!body) return;
+
+            const isExpanded = button.getAttribute("aria-expanded") === "true";
+            button.setAttribute("aria-expanded", isExpanded ? "false" : "true");
+            body.classList.toggle("is-expanded", !isExpanded);
+        }
+
+        function buildVerificationItemMarkup(name, email, profession, isVerified, isOpen) {
+            const lockedName = getLockedCreatedStaffName(email, name);
+            const safeName = escapeHtml(lockedName);
+            const safeEmail = escapeHtml(email);
+            const safeProfession = escapeHtml(profession);
+            const normalizedEmail = escapeHtml(email.trim().toLowerCase());
+            const statusClass = isVerified ? "status-complete" : "status-pending";
+            const statusText = isVerified ? "Verification complete." : "Pending verification.";
+            const disabledAttr = isVerified ? "" : "disabled";
+            const expandedAttr = isOpen ? "true" : "false";
+            const bodyOpenClass = isOpen ? " is-expanded" : "";
+
+            return `
+                                <div class="verification-dropdown-item ${statusClass}" data-verification-email="${normalizedEmail}" data-created-name="${safeName}">
+                                    <button type="button"
+                                            class="verification-dropdown-toggle"
+                                            aria-expanded="${expandedAttr}"
+                                            onclick="toggleVerificationDropdown(this, event)">
+                                        <span class="verification-header-label">Verification for ${safeName}</span>
+                                        <i class="bx bx-chevron-down chevron-icon"></i>
+                                    </button>
+                                    <div class="verification-dropdown-body${bodyOpenClass}">
+                                        <p><strong>Name:</strong> <span class="verification-body-name">${safeName}</span></p>
+                                        <p><strong>Email:</strong> ${safeEmail}</p>
+                                        <p><strong>Profession:</strong> ${safeProfession}</p>
+                                        <p>
+                                            <strong>Status:</strong> <span class="verification-status-text">${statusText}</span>
+                                            <button type="button"
+                                                    class="verification-finish-btn"
+                                                    onclick='finishStaffVerification(${JSON.stringify(email)})'
+                                                    ${disabledAttr}>
+                                                Finish
+                                            </button>
+                                        </p>
+                                    </div>
+                                </div>
+                            `;
+        }
+
+        function appendPendingVerificationEntry(name, email, profession) {
+            saveCreatedStaffName(email, name);
+            lastVerificationStatusesJson = null;
+            const itemMarkup = buildVerificationItemMarkup(name, email, profession, false, false);
+
+            const sectionContainer = document.getElementById("accountVerificationStatusContainer");
+            if (sectionContainer) {
+                let list = sectionContainer.querySelector(".verification-dropdown-list");
+                if (!list) {
+                    sectionContainer.innerHTML = `<div class="verification-dropdown-list"></div>`;
+                    list = sectionContainer.querySelector(".verification-dropdown-list");
+                }
+                const existing = list.querySelector(`[data-verification-email="${CSS.escape(email.trim().toLowerCase())}"]`);
+                if (existing) existing.remove();
+                list.insertAdjacentHTML("beforeend", itemMarkup);
+            }
+
+            const modalBody = document.getElementById("accountVerificationStatusModalBody");
+            if (modalBody) {
+                let modalList = modalBody.querySelector(".verification-dropdown-list");
+                if (!modalList) {
+                    modalBody.innerHTML = `<div class="verification-dropdown-list" style="padding: 0 0 18px;"></div>`;
+                    modalList = modalBody.querySelector(".verification-dropdown-list");
+                }
+                const existingModalItem = modalList.querySelector(`[data-verification-email="${CSS.escape(email.trim().toLowerCase())}"]`);
+                if (existingModalItem) existingModalItem.remove();
+                modalList.insertAdjacentHTML("beforeend", itemMarkup);
+            }
+        }
+
+        function syncVerificationStatusList(statuses) {
+            const rawStatuses = Array.isArray(statuses) ? statuses : [];
+            const normalizedStatuses = rawStatuses.map(s => ({
+                ...s,
+                name: getLockedCreatedStaffName(s.email, s.name)
+            }));
+
+            const nextJson = JSON.stringify(normalizedStatuses);
+            if (nextJson === lastVerificationStatusesJson) {
+                return;
+            }
+            lastVerificationStatusesJson = nextJson;
+
+            const openEmails = new Set();
+            document.querySelectorAll("#accountVerificationStatusContainer .verification-dropdown-item").forEach(item => {
+                const toggle = item.querySelector(".verification-dropdown-toggle");
+                if (toggle && toggle.getAttribute("aria-expanded") === "true") {
+                    openEmails.add(item.getAttribute("data-verification-email") || "");
+                }
+            });
+
+            const sectionContainer = document.getElementById("accountVerificationStatusContainer");
+            if (sectionContainer) {
+                if (normalizedStatuses.length === 0) {
+                    sectionContainer.innerHTML = `<div class="repo-empty-cell">Currently no listed accounts.</div>`;
+                } else {
+                    const html = normalizedStatuses.map(s => {
+                        const normEmail = String(s.email || "").trim().toLowerCase();
+                        return buildVerificationItemMarkup(
+                            s.name,
+                            s.email,
+                            s.profession,
+                            Boolean(s.isVerified),
+                            openEmails.has(normEmail)
+                        );
+                    }).join("");
+                    sectionContainer.innerHTML = `<div class="verification-dropdown-list">${html}</div>`;
+                }
+            }
+
+            const modalBody = document.getElementById("accountVerificationStatusModalBody");
+            if (modalBody) {
+                if (normalizedStatuses.length === 0) {
+                    modalBody.innerHTML = `<p id="accountVerificationStatusText" class="repo-modal-text">Currently no listed accounts.</p>`;
+                } else {
+                    const html = normalizedStatuses.map(s => {
+                        const normEmail = String(s.email || "").trim().toLowerCase();
+                        return buildVerificationItemMarkup(
+                            s.name,
+                            s.email,
+                            s.profession,
+                            Boolean(s.isVerified),
+                            openEmails.has(normEmail)
+                        );
+                    }).join("");
+                    modalBody.innerHTML = `<div class="verification-dropdown-list" style="padding: 0 0 18px;">${html}</div>`;
+                }
+            }
+        }
+
+        async function finishStaffVerification(email) {
+            if (!email) return;
+
+            try {
+                const response = await fetch("@Url.Action("FinishStaffVerification", "Admin")", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email: email })
+                });
+
+                if (response.ok) {
+                    removeCreatedStaffName(email);
+                    lastVerificationStatusesJson = null;
+                    const normalized = email.trim().toLowerCase();
+
+                    const sectionContainer = document.getElementById("accountVerificationStatusContainer");
+                    if (sectionContainer) {
+                        const item = sectionContainer.querySelector(`[data-verification-email="${CSS.escape(normalized)}"]`);
+                        if (item) item.remove();
+
+                        const remaining = sectionContainer.querySelectorAll(".verification-dropdown-item");
+                        if (remaining.length === 0) {
+                            sectionContainer.innerHTML = `<div class="repo-empty-cell">Currently no listed accounts.</div>`;
+                        }
+                    }
+
+                    const modalBody = document.getElementById("accountVerificationStatusModalBody");
+                    if (modalBody) {
+                        const modalItem = modalBody.querySelector(`[data-verification-email="${CSS.escape(normalized)}"]`);
+                        if (modalItem) modalItem.remove();
+
+                        const remainingModal = modalBody.querySelectorAll(".verification-dropdown-item");
+                        if (remainingModal.length === 0) {
+                            modalBody.innerHTML = `<p id="accountVerificationStatusText" class="repo-modal-text">Currently no listed accounts.</p>`;
+                        }
+                    }
+                }
+            } catch {
+                // Ignore transient network errors
+            }
+        }
+
+        function openAccountVerificationStatusModal() {
+            closeAllAccountMenus();
+            document.getElementById("accountVerificationStatusModal").style.display = "flex";
+        }
+
+        function closeAccountVerificationStatusModal() {
+            document.getElementById("accountVerificationStatusModal").style.display = "none";
+        }
+
+        // ===================== CREATE STAFF MODAL =====================
+        const createStaffPhoneRegex = /^\d{7,15}$/;
+        const createStaffPhoneHasAlphabetRegex = /[a-zA-Z]/;
+        const createStaffEmailRegex = /^[^\s\x40]+\x40[^\s\x40]+\.[^\s\x40]+$/;
+
+        function isCreateStaffLeapYear(year) {
+            return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+        }
+
+        function getCreateStaffMaxDaysInMonth(monthStr, yearStr) {
+            if (!monthStr) return 31;
+
+            const month = parseInt(monthStr, 10);
+            if (month === 2) {
+                if (!yearStr) return 28;
+                const year = parseInt(yearStr, 10);
+                return isCreateStaffLeapYear(year) ? 29 : 28;
+            }
+
+            if ([4, 6, 9, 11].includes(month)) {
+                return 30;
+            }
+
+            return 31;
+        }
+
+        function updateCreateStaffDobDayOptions() {
+            const daySelect = document.getElementById("createStaffDobDay");
+            const monthSelect = document.getElementById("createStaffDobMonth");
+            const yearSelect = document.getElementById("createStaffDobYear");
+            if (!daySelect || !monthSelect || !yearSelect) return;
+
+            const prevDay = daySelect.value;
+            const maxDay = getCreateStaffMaxDaysInMonth(monthSelect.value, yearSelect.value);
+
+            daySelect.innerHTML = '<option value="">Day</option>';
+            for (let d = 1; d <= maxDay; d++) {
+                const opt = document.createElement("option");
+                opt.value = String(d);
+                opt.textContent = String(d);
+                daySelect.appendChild(opt);
+            }
+
+            if (prevDay && parseInt(prevDay, 10) <= maxDay) {
+                daySelect.value = prevDay;
+            } else {
+                daySelect.value = "";
+            }
+        }
+
+        function isValidCreateStaffDate(yearStr, monthStr, dayStr) {
+            if (!yearStr || !monthStr || !dayStr) return false;
+            const year = parseInt(yearStr, 10);
+            const month = parseInt(monthStr, 10);
+            const day = parseInt(dayStr, 10);
+
+            const date = new Date(year, month - 1, day);
+            return (
+                date.getFullYear() === year &&
+                date.getMonth() === month - 1 &&
+                date.getDate() === day
+            );
+        }
+
+        function validateCreateStaffForm() {
+            const modal = document.getElementById("createStaffModal");
+            if (!modal) return;
+
+            const existingEmails = new Set(JSON.parse(modal.dataset.existingEmails || "[]"));
+            const blacklistedEmails = JSON.parse(modal.dataset.blacklistedEmails || "{}");
+            const guestEmails = new Set(
+                (JSON.parse(modal.dataset.guestEmails || "[]") || []).map(e => String(e).toLowerCase())
+            );
+
+            const name = document.getElementById("createStaffName").value.trim();
+            const dobDay = document.getElementById("createStaffDobDay").value;
+            const dobMonth = document.getElementById("createStaffDobMonth").value;
+            const dobYear = document.getElementById("createStaffDobYear").value;
+            const gender = document.getElementById("createStaffGender").value;
+            const country = document.getElementById("createStaffCountry").value;
+            const rawPhone = document.getElementById("createStaffPhoneNumber").value;
+            const phoneNumber = rawPhone.trim();
+            const email = document.getElementById("createStaffEmail").value.trim();
+            const normalizedEmail = email.toLowerCase();
+            const profession = document.getElementById("createStaffProfession").value;
+
+            const phoneErrorSpan = document.getElementById("createStaffPhoneError");
+            const emailErrorSpan = document.getElementById("createStaffEmailError");
+            const btnSubmit = document.getElementById("btnSubmitCreateStaff");
+
+            const hasPhoneAlphabet = createStaffPhoneHasAlphabetRegex.test(rawPhone);
+            const isPhoneValid = !hasPhoneAlphabet && createStaffPhoneRegex.test(phoneNumber);
+
+            if (hasPhoneAlphabet) {
+                phoneErrorSpan.textContent = "Wrong format.";
+            } else {
+                phoneErrorSpan.textContent = "";
+            }
+
+            let isEmailValid = false;
+            let isEmailBlocked = false;
+
+            if (email.length > 0) {
+                if (!createStaffEmailRegex.test(email)) {
+                    emailErrorSpan.textContent = "Wrong format.";
+                } else if (guestEmails.has(normalizedEmail)) {
+                    emailErrorSpan.textContent = "Guest accounts are prohibited from entering the staff portal page.";
+                    isEmailBlocked = true;
+                } else if (Object.prototype.hasOwnProperty.call(blacklistedEmails, normalizedEmail)) {
+                    emailErrorSpan.textContent = blacklistedEmails[normalizedEmail];
+                    isEmailBlocked = true;
+                } else if (existingEmails.has(normalizedEmail)) {
+                    emailErrorSpan.textContent = "This email is already registered.";
+                    isEmailBlocked = true;
+                } else {
+                    emailErrorSpan.textContent = "";
+                    isEmailValid = true;
+                }
+            } else {
+                emailErrorSpan.textContent = "";
+            }
+
+            const isDobValid = isValidCreateStaffDate(dobYear, dobMonth, dobDay);
+            const isFilled = name !== "" &&
+                isDobValid &&
+                gender !== "" &&
+                country !== "" &&
+                phoneNumber !== "" &&
+                email !== "" &&
+                profession !== "";
+
+            btnSubmit.disabled = !(
+                isFilled &&
+                !hasPhoneAlphabet &&
+                isPhoneValid &&
+                isEmailValid &&
+                !isEmailBlocked
+            );
+        }
+
+        function openCreateStaffModal() {
+            closeAllAccountMenus();
+
+            document.getElementById("createStaffName").value = "";
+            document.getElementById("createStaffDobDay").value = "";
+            document.getElementById("createStaffDobMonth").value = "";
+            document.getElementById("createStaffDobYear").value = "";
+            document.getElementById("createStaffGender").value = "";
+            document.getElementById("createStaffCountry").value = "";
+            document.getElementById("createStaffCountryCode").value = "+60";
+            document.getElementById("createStaffPhoneNumber").value = "";
+            document.getElementById("createStaffEmail").value = "";
+            document.getElementById("createStaffProfession").value = "";
+
+            document.getElementById("createStaffPhoneError").textContent = "";
+            document.getElementById("createStaffEmailError").textContent = "";
+
+            const generalError = document.getElementById("createStaffGeneralError");
+            generalError.textContent = "";
+            generalError.style.display = "none";
+
+            updateCreateStaffDobDayOptions();
+            document.getElementById("btnSubmitCreateStaff").disabled = true;
+            document.getElementById("createStaffModal").style.display = "flex";
+        }
+
+        function closeCreateStaffModal() {
+            document.getElementById("createStaffModal").style.display = "none";
+        }
+
+        async function submitCreateStaffAccount() {
+            const btnSubmit = document.getElementById("btnSubmitCreateStaff");
+            const generalError = document.getElementById("createStaffGeneralError");
+            if (btnSubmit.disabled) return;
+
+            btnSubmit.disabled = true;
+            generalError.style.display = "none";
+
+            const enteredName = document.getElementById("createStaffName").value.trim();
+            const enteredEmail = document.getElementById("createStaffEmail").value.trim();
+            const enteredProfession = document.getElementById("createStaffProfession").value;
+
+            try {
+                const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+                const token = tokenInput ? tokenInput.value : "";
+
+                const params = new URLSearchParams();
+                params.append("name", enteredName);
+                params.append("dobDay", document.getElementById("createStaffDobDay").value);
+                params.append("dobMonth", document.getElementById("createStaffDobMonth").value);
+                params.append("dobYear", document.getElementById("createStaffDobYear").value);
+                params.append("gender", document.getElementById("createStaffGender").value);
+                params.append("country", document.getElementById("createStaffCountry").value);
+                params.append("countryCode", document.getElementById("createStaffCountryCode").value);
+                params.append("phoneNumber", document.getElementById("createStaffPhoneNumber").value.trim());
+                params.append("email", enteredEmail);
+                params.append("profession", enteredProfession);
+
+                const response = await fetch("@Url.Action("CreateStaff", "Admin")", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        "RequestVerificationToken": token
+                    },
+                    body: params.toString()
+                });
+
+                const data = await response.json().catch(() => null);
+                if (response.ok && data?.success) {
+                    closeCreateStaffModal();
+                    saveCreatedStaffName(enteredEmail, enteredName);
+                    appendPendingVerificationEntry(enteredName, enteredEmail, data.profession || enteredProfession);
+                    document.getElementById("createStaffSuccessModal").style.display = "flex";
+                } else {
+                    const errorMessage = data?.message || "Unable to create staff account.";
+                    if (errorMessage === "Failure sending link.") {
+                        document.getElementById("createStaffEmailError").textContent = errorMessage;
+                        btnSubmit.disabled = false;
+                    } else {
+                        generalError.textContent = errorMessage;
+                        generalError.style.display = "block";
+                        validateCreateStaffForm();
+                    }
+                }
+            } catch {
+                generalError.textContent = "Network error while creating staff account.";
+                generalError.style.display = "block";
+                validateCreateStaffForm();
+            }
+        }
+
+        function closeCreateStaffSuccessModal() {
+            document.getElementById("createStaffSuccessModal").style.display = "none";
+            window.location.reload();
+        }
+
+        // ===================== MODIFY STAFF MODAL =====================
+        function updateModifyStaffDobDayOptions() {
+            const daySelect = document.getElementById("modifyStaffDobDay");
+            const monthSelect = document.getElementById("modifyStaffDobMonth");
+            const yearSelect = document.getElementById("modifyStaffDobYear");
+            if (!daySelect || !monthSelect || !yearSelect) return;
+
+            const prevDay = daySelect.value;
+            const maxDay = getCreateStaffMaxDaysInMonth(monthSelect.value, yearSelect.value);
+
+            daySelect.innerHTML = '<option value="">Day</option>';
+            for (let d = 1; d <= maxDay; d++) {
+                const opt = document.createElement("option");
+                opt.value = String(d);
+                opt.textContent = String(d);
+                daySelect.appendChild(opt);
+            }
+
+            if (prevDay && parseInt(prevDay, 10) <= maxDay) {
+                daySelect.value = prevDay;
+            } else {
+                daySelect.value = "";
+            }
+        }
+
+        function validateModifyStaffForm() {
+            const modal = document.getElementById("modifyStaffModal");
+            if (!modal) return;
+
+            const name = document.getElementById("modifyStaffName").value.trim();
+            const dobDay = document.getElementById("modifyStaffDobDay").value;
+            const dobMonth = document.getElementById("modifyStaffDobMonth").value;
+            const dobYear = document.getElementById("modifyStaffDobYear").value;
+            const gender = document.getElementById("modifyStaffGender").value;
+            const country = document.getElementById("modifyStaffCountry").value;
+            const rawPhone = document.getElementById("modifyStaffPhoneNumber").value;
+            const phoneNumber = rawPhone.trim();
+            const email = document.getElementById("modifyStaffEmail").value.trim();
+            const profession = document.getElementById("modifyStaffProfession").value;
+
+            const phoneErrorSpan = document.getElementById("modifyStaffPhoneError");
+            const btnSubmit = document.getElementById("btnSubmitModifyStaff");
+
+            const hasPhoneAlphabet = createStaffPhoneHasAlphabetRegex.test(rawPhone);
+            const isPhoneValid = !hasPhoneAlphabet && createStaffPhoneRegex.test(phoneNumber);
+
+            phoneErrorSpan.textContent = hasPhoneAlphabet ? "Wrong format." : "";
+
+            const isDobValid = isValidCreateStaffDate(dobYear, dobMonth, dobDay);
+            const isFilled = name !== "" &&
+                isDobValid &&
+                gender !== "" &&
+                country !== "" &&
+                phoneNumber !== "" &&
+                email !== "" &&
+                profession !== "";
+
+            btnSubmit.disabled = !(isFilled && !hasPhoneAlphabet && isPhoneValid);
+        }
+
+        function openModifyStaffModal(profile) {
+            closeAllAccountMenus();
+            if (!profile) return;
+
+            modifyStaffHasSavedChanges = false;
+
+            const successMsg = document.getElementById("modifyStaffSuccessMessage");
+            if (successMsg) successMsg.style.display = "none";
+
+            const generalError = document.getElementById("modifyStaffGeneralError");
+            if (generalError) {
+                generalError.textContent = "";
+                generalError.style.display = "none";
+            }
+
+            document.getElementById("modifyStaffPhoneError").textContent = "";
+            document.getElementById("modifyStaffName").value = profile.name || "";
+
+            const monthEl = document.getElementById("modifyStaffDobMonth");
+            const yearEl = document.getElementById("modifyStaffDobYear");
+            const dayEl = document.getElementById("modifyStaffDobDay");
+
+            monthEl.value = profile.dobMonth ? String(profile.dobMonth) : "";
+            yearEl.value = profile.dobYear ? String(profile.dobYear) : "";
+            updateModifyStaffDobDayOptions();
+            dayEl.value = profile.dobDay ? String(profile.dobDay) : "";
+
+            document.getElementById("modifyStaffGender").value = profile.gender || "";
+            document.getElementById("modifyStaffCountry").value = profile.country || "";
+            document.getElementById("modifyStaffCountryCode").value = profile.countryCode || "+60";
+            document.getElementById("modifyStaffPhoneNumber").value = profile.phoneNumber || "";
+            document.getElementById("modifyStaffEmail").value = profile.email || "";
+            document.getElementById("modifyStaffProfession").value = profile.profession || "";
+
+            validateModifyStaffForm();
+            document.getElementById("modifyStaffModal").style.display = "flex";
+        }
+
+        function closeModifyStaffModal() {
+            document.getElementById("modifyStaffModal").style.display = "none";
+            if (modifyStaffHasSavedChanges) {
+                window.location.reload();
+            }
+        }
+
+        async function submitModifyStaffAccount() {
+            const btnSubmit = document.getElementById("btnSubmitModifyStaff");
+            const generalError = document.getElementById("modifyStaffGeneralError");
+            const successMsg = document.getElementById("modifyStaffSuccessMessage");
+            if (btnSubmit.disabled) return;
+
+            btnSubmit.disabled = true;
+            generalError.style.display = "none";
+
+            const staffEmail = document.getElementById("modifyStaffEmail").value.trim();
+
+            try {
+                const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+                const token = tokenInput ? tokenInput.value : "";
+
+                const params = new URLSearchParams();
+                params.append("email", staffEmail);
+                params.append("name", document.getElementById("modifyStaffName").value.trim());
+                params.append("dobDay", document.getElementById("modifyStaffDobDay").value);
+                params.append("dobMonth", document.getElementById("modifyStaffDobMonth").value);
+                params.append("dobYear", document.getElementById("modifyStaffDobYear").value);
+                params.append("gender", document.getElementById("modifyStaffGender").value);
+                params.append("country", document.getElementById("modifyStaffCountry").value);
+                params.append("countryCode", document.getElementById("modifyStaffCountryCode").value);
+                params.append("phoneNumber", document.getElementById("modifyStaffPhoneNumber").value.trim());
+                params.append("profession", document.getElementById("modifyStaffProfession").value);
+
+                const response = await fetch("@Url.Action("ModifyStaff", "Admin")", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded",
+                        "RequestVerificationToken": token
+                    },
+                    body: params.toString()
+                });
+
+                const data = await response.json().catch(() => null);
+                if (response.ok && data?.success) {
+                    modifyStaffHasSavedChanges = true;
+                    successMsg.style.display = "block";
+
+                    if (data.staff) {
+                        saveCreatedStaffName(data.staff.email, data.staff.name);
+                        const row = document.querySelector(`.repo-table tbody tr[data-user-email="${CSS.escape(staffEmail.toLowerCase())}"]`);
+                        if (row && row.cells.length >= 6) {
+                            row.cells[1].textContent = data.staff.name;
+                            row.cells[2].textContent = data.staff.dateOfBirth;
+                            row.cells[3].textContent = data.staff.gender;
+                            row.cells[4].textContent = data.staff.country;
+                            row.cells[5].textContent = data.staff.phone;
+                        }
+                    }
+
+                    validateModifyStaffForm();
+                } else {
+                    generalError.textContent = data?.message || "Unable to modify staff account.";
+                    generalError.style.display = "block";
+                    validateModifyStaffForm();
+                }
+            } catch {
+                generalError.textContent = "Network error while modifying staff account.";
+                generalError.style.display = "block";
+                validateModifyStaffForm();
+            }
+        }
 
         function escapeHtml(text) {
             const div = document.createElement("div");
@@ -891,6 +3660,18 @@
                 const data = await response.json();
                 cachedActivationRequests = Array.isArray(data.requests) ? data.requests : [];
 
+                if (Array.isArray(data.pendingVerificationEmails)) {
+                    const pendingSet = new Set(data.pendingVerificationEmails.map(e => String(e).toLowerCase()));
+                    document.querySelectorAll(".repo-table tbody tr[data-user-email]").forEach(row => {
+                        const rowEmail = row.getAttribute("data-user-email") || "";
+                        row.classList.toggle("pending-verification-row", pendingSet.has(rowEmail));
+                    });
+                }
+
+                if (Array.isArray(data.verificationStatuses)) {
+                    syncVerificationStatusList(data.verificationStatuses);
+                }
+
                 const activeIds = new Set(cachedActivationRequests.map(r => r.requestId));
                 for (const id of Array.from(acknowledgedRequestIds)) {
                     if (!activeIds.has(id)) {
@@ -958,7 +3739,9 @@
                 });
 
                 if (response.ok) {
+                    const matchedRequest = cachedActivationRequests.find(r => r.requestId === activeActivationRequestId);
                     waitingCompletionRequestId = activeActivationRequestId;
+                    waitingCompletionRequestType = matchedRequest ? matchedRequest.requestType : null;
                     activeActivationRequestId = null;
 
                     try {
@@ -992,7 +3775,17 @@
                 const data = await response.json();
 
                 if (data && data.completed) {
+                    const completedType = waitingCompletionRequestType;
                     waitingCompletionRequestId = null;
+                    waitingCompletionRequestType = null;
+
+                    const completedTextEl = document.getElementById("activationProcessCompletedText");
+                    if (completedTextEl) {
+                        completedTextEl.textContent = completedType === "VerifyProfile"
+                            ? "The staff register process is completed. The staff account is now fully verified."
+                            : "The staff register process is completed.";
+                    }
+
                     document.getElementById("activationCodeSentModal").style.display = "none";
                     document.getElementById("activationProcessCompletedModal").style.display = "flex";
                     fetchActivationRequests();
@@ -1055,14 +3848,16 @@
             }
         }
 
-        function showDeleteConfirmModal(userEmail) {
+        function showDeleteConfirmModal(userEmail, displayId) {
             closeAllAccountMenus();
             pendingDeleteUserEmail = userEmail;
+            pendingDeleteDisplayId = displayId || null;
             document.getElementById("deleteConfirmModal").style.display = "flex";
         }
 
         function closeDeleteConfirmModal() {
             pendingDeleteUserEmail = null;
+            pendingDeleteDisplayId = null;
             document.getElementById("deleteConfirmModal").style.display = "none";
         }
 
@@ -1076,21 +3871,35 @@
                 const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
                 const token = tokenInput ? tokenInput.value : "";
 
+                const params = new URLSearchParams();
+                params.append("email", pendingDeleteUserEmail);
+                params.append("sectionRole", currentSectionRole);
+                if (pendingDeleteDisplayId) {
+                    params.append("displayId", pendingDeleteDisplayId);
+                }
+
                 const response = await fetch("@Url.Action("DeleteAccount", "Admin")", {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/x-www-form-urlencoded",
                         "RequestVerificationToken": token
                     },
-                    body: `email=${encodeURIComponent(pendingDeleteUserEmail)}`
+                    body: params.toString()
                 });
 
                 if (response.ok) {
+                    const data = await response.json().catch(() => null);
+                    if (isGuestSectionPage && data && data.archivedGuest) {
+                        appendArchivedAccountRow(data.archivedGuest, "guestId");
+                    } else if (!isGuestSectionPage && data && data.archivedStaff) {
+                        appendArchivedAccountRow(data.archivedStaff, "staffId");
+                    }
+                    removeCreatedStaffName(pendingDeleteUserEmail);
                     closeDeleteConfirmModal();
                     document.getElementById("deleteSuccessModal").style.display = "flex";
                 } else {
                     const err = await response.json().catch(() => null);
-                    alert(err?.message || "Unable to delete this account.");
+                    alert(err?.message || "Unable to archive this account.");
                 }
             } finally {
                 btnYes.disabled = false;
@@ -1138,7 +3947,6 @@
             const parsedPrevMonth = prevMonth ? parseInt(prevMonth, 10) : null;
             const parsedPrevDay = prevDay ? parseInt(prevDay, 10) : null;
 
-            // 1. Determine minimum valid Year based on selected Month (and Day if current month)
             let minYear = currentYear;
             if (parsedPrevMonth) {
                 if (parsedPrevMonth < currentMonth) {
@@ -1165,7 +3973,6 @@
             const activeYear = yearSelect.value ? parseInt(yearSelect.value, 10) : null;
             const isCurrentYear = activeYear === currentYear;
 
-            // 2. Determine minimum valid Month based on active Year
             const minMonth = isCurrentYear ? currentMonth : 1;
 
             monthSelect.innerHTML = '<option value="">Month</option>';
@@ -1184,7 +3991,6 @@
 
             const activeMonth = monthSelect.value ? parseInt(monthSelect.value, 10) : null;
 
-            // 3. Determine valid Day range based on active Year and Month
             const isCurrentYearAndMonth = isCurrentYear && activeMonth === currentMonth;
             const minDay = isCurrentYearAndMonth ? currentDay : 1;
             const maxDay = getMaxBlacklistDaysInMonth(activeMonth, activeYear);
@@ -1438,18 +4244,28 @@
             }
         });
 
-        window.addEventListener("scroll", closeAllAccountMenus, true);
+        window.addEventListener("scroll", function() {
+            markPageScrolling();
+            closeAllAccountMenus();
+        }, true);
+        window.addEventListener("wheel", markPageScrolling, { passive: true });
+        window.addEventListener("touchmove", markPageScrolling, { passive: true });
         window.addEventListener("resize", closeAllAccountMenus);
 
         window.addEventListener("storage", function(e) {
             if (e.key === "vier_staff_activation_ping") {
                 fetchActivationRequests();
             } else if (e.key === "vier_staff_activation_completed") {
-                checkWaitingActivationCompletion();
+                fetchActivationRequests();
+                if (waitingCompletionRequestId) {
+                    checkWaitingActivationCompletion();
+                }
             }
         });
 
         document.addEventListener("DOMContentLoaded", function() {
+            applyLockedNamesToExistingVerificationDom();
+
             const genInput = document.getElementById("generatedActivationCodeInput");
             const btnSend = document.getElementById("btnSendActivationCode");
             if (genInput && btnSend) {
@@ -1460,6 +4276,52 @@
                 });
             }
 
+            const createStaffMonth = document.getElementById("createStaffDobMonth");
+            const createStaffYear = document.getElementById("createStaffDobYear");
+            if (createStaffMonth && createStaffYear) {
+                createStaffMonth.addEventListener("change", function() {
+                    updateCreateStaffDobDayOptions();
+                    validateCreateStaffForm();
+                });
+                createStaffYear.addEventListener("change", function() {
+                    updateCreateStaffDobDayOptions();
+                    validateCreateStaffForm();
+                });
+            }
+
+            const createStaffModal = document.getElementById("createStaffModal");
+            if (createStaffModal) {
+                createStaffModal.querySelectorAll("input, select").forEach(el => {
+                    if (el !== createStaffMonth && el !== createStaffYear) {
+                        el.addEventListener("input", validateCreateStaffForm);
+                        el.addEventListener("change", validateCreateStaffForm);
+                    }
+                });
+            }
+
+            const modifyStaffMonth = document.getElementById("modifyStaffDobMonth");
+            const modifyStaffYear = document.getElementById("modifyStaffDobYear");
+            if (modifyStaffMonth && modifyStaffYear) {
+                modifyStaffMonth.addEventListener("change", function() {
+                    updateModifyStaffDobDayOptions();
+                    validateModifyStaffForm();
+                });
+                modifyStaffYear.addEventListener("change", function() {
+                    updateModifyStaffDobDayOptions();
+                    validateModifyStaffForm();
+                });
+            }
+
+            const modifyStaffModal = document.getElementById("modifyStaffModal");
+            if (modifyStaffModal) {
+                modifyStaffModal.querySelectorAll("input, select").forEach(el => {
+                    if (el !== modifyStaffMonth && el !== modifyStaffYear) {
+                        el.addEventListener("input", validateModifyStaffForm);
+                        el.addEventListener("change", validateModifyStaffForm);
+                    }
+                });
+            }
+
             fetchActivationRequests();
             setInterval(function() {
                 fetchActivationRequests();
@@ -1467,6 +4329,15 @@
             }, 1200);
 
             [
+                ["archiveRepositoryModal", closeArchiveRepositoryModal],
+                ["restoreArchiveConfirmModal", closeRestoreArchiveConfirmModal],
+                ["restoreArchiveSuccessModal", closeRestoreArchiveSuccessModal],
+                ["permanentDeleteArchiveConfirmModal", closePermanentDeleteArchiveConfirmModal],
+                ["permanentDeleteArchiveSuccessModal", closePermanentDeleteArchiveSuccessModal],
+                ["accountVerificationStatusModal", closeAccountVerificationStatusModal],
+                ["createStaffModal", closeCreateStaffModal],
+                ["createStaffSuccessModal", closeCreateStaffSuccessModal],
+                ["modifyStaffModal", closeModifyStaffModal],
                 ["deleteConfirmModal", closeDeleteConfirmModal],
                 ["deleteSuccessModal", closeDeleteSuccessModal],
                 ["blacklistModal", closeBlacklistModal],
